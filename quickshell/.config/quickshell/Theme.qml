@@ -51,6 +51,15 @@ QtObject {
     readonly property color accent: cal14
     readonly property color textAlt: cal15
 
+    // ---- Status section colors ----------------------------------------
+    // Each logical section of the stats pill gets one color; all pills in
+    // a section share it so related readings read as a group at a glance.
+    readonly property color statusCompute: "#d94f90"   // Kernel, CPU, GPU          (Celeste Pink)
+    readonly property color statusStorage: "#4deeea"   // Memory, Disk               (Icy Cyan)
+    readonly property color statusNetwork: "#52eb9e"   // Ethernet, WiFi, Tailscale  (Aurora Green)
+    readonly property color statusHardware: "#ff9f1c"  // Brightness, Keyboard, Battery (Campfire Orange)
+    readonly property color statusAudio: "#f5bc69"     // Mic, Volume                (Amber)
+
     // Common derived/composite colors used by multiple components
     readonly property color osdBgColor: Qt.rgba(surface.r, surface.g, surface.b, 0.85)
     readonly property color overlayDim: "#AA0a0612"

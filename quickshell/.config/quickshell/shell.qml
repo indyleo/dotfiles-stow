@@ -1130,7 +1130,7 @@ ShellRoot {
 
                                 Text {
                                     text: root.kernelIcon
-                                    color: root.cal9
+                                    color: Theme.statusCompute
                                     font.pixelSize: root.fontSize + 2
                                     font.family: root.fontFamily
                                     anchors.verticalCenter: parent.verticalCenter   // center within the Row
@@ -1154,7 +1154,7 @@ ShellRoot {
                                         anchors.leftMargin: 6
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: root.kernelVersion
-                                        color: root.cal9
+                                        color: Theme.statusCompute
                                         font.pixelSize: root.fontSize
                                         font.family: root.fontFamily
                                         opacity: parent.width > 5 ? 1 : 0
@@ -1196,7 +1196,7 @@ ShellRoot {
                                 readonly property bool expanded: pinned || hovered
                                 Text {
                                     text: root.cpuIcon
-                                    color: root.cal9
+                                    color: Theme.statusCompute
                                     font.pixelSize: root.fontSize + 2
                                     font.family: root.fontFamily
                                     anchors.verticalCenter: parent.verticalCenter
@@ -1218,7 +1218,7 @@ ShellRoot {
                                         anchors.leftMargin: 6
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: root.cpuText
-                                        color: root.cal9
+                                        color: Theme.statusCompute
                                         font.pixelSize: root.fontSize
                                         font.family: root.fontFamily
                                         opacity: parent.width > 5 ? 1 : 0
@@ -1256,7 +1256,7 @@ ShellRoot {
                                 readonly property bool expanded: pinned || hovered
                                 Text {
                                     text: root.gpuIcon
-                                    color: root.cal9
+                                    color: Theme.statusCompute
                                     font.pixelSize: root.fontSize + 2
                                     font.family: root.fontFamily
                                     anchors.verticalCenter: parent.verticalCenter
@@ -1278,7 +1278,7 @@ ShellRoot {
                                         anchors.leftMargin: 6
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: root.gpuText
-                                        color: root.cal9
+                                        color: Theme.statusCompute
                                         font.pixelSize: root.fontSize
                                         font.family: root.fontFamily
                                         opacity: parent.width > 5 ? 1 : 0
@@ -1322,7 +1322,7 @@ ShellRoot {
                                 readonly property bool expanded: pinned || hovered
                                 Text {
                                     text: root.memIcon
-                                    color: root.cal7
+                                    color: Theme.statusStorage
                                     font.pixelSize: root.fontSize + 2
                                     font.family: root.fontFamily
                                     anchors.verticalCenter: parent.verticalCenter
@@ -1344,7 +1344,7 @@ ShellRoot {
                                         anchors.leftMargin: 6
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: root.memText
-                                        color: root.cal7
+                                        color: Theme.statusStorage
                                         font.pixelSize: root.fontSize
                                         font.family: root.fontFamily
                                         opacity: parent.width > 5 ? 1 : 0
@@ -1386,7 +1386,7 @@ ShellRoot {
                                 readonly property bool expanded: pinned || hovered
                                 Text {
                                     text: root.diskIcon
-                                    color: root.cal7
+                                    color: Theme.statusStorage
                                     font.pixelSize: root.fontSize + 2
                                     font.family: root.fontFamily
                                     anchors.verticalCenter: parent.verticalCenter
@@ -1408,7 +1408,7 @@ ShellRoot {
                                         anchors.leftMargin: 6
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: root.diskText
-                                        color: root.cal7
+                                        color: Theme.statusStorage
                                         font.pixelSize: root.fontSize
                                         font.family: root.fontFamily
                                         opacity: parent.width > 5 ? 1 : 0
@@ -1454,7 +1454,7 @@ ShellRoot {
                                 readonly property bool expanded: pinned || hovered
                                 Text {
                                     text: bright.icon
-                                    color: root.cal10
+                                    color: Theme.statusHardware
                                     font.pixelSize: root.fontSize + 2
                                     font.family: root.fontFamily
                                     anchors.verticalCenter: parent.verticalCenter
@@ -1476,7 +1476,7 @@ ShellRoot {
                                         anchors.leftMargin: 6
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: bright.text
-                                        color: root.cal10
+                                        color: Theme.statusHardware
                                         font.pixelSize: root.fontSize
                                         font.family: root.fontFamily
                                         opacity: parent.width > 5 ? 1 : 0
@@ -1523,7 +1523,7 @@ ShellRoot {
                                 readonly property bool expanded: pinned || hovered
                                 Text {
                                     text: root.kbdIcon
-                                    color: root.cal10
+                                    color: Theme.statusHardware
                                     font.pixelSize: root.fontSize + 2
                                     font.family: root.fontFamily
                                     anchors.verticalCenter: parent.verticalCenter
@@ -1545,7 +1545,7 @@ ShellRoot {
                                         anchors.leftMargin: 6
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: root.kbdText
-                                        color: root.cal10
+                                        color: Theme.statusHardware
                                         font.pixelSize: root.fontSize
                                         font.family: root.fontFamily
                                         opacity: parent.width > 5 ? 1 : 0
@@ -1608,7 +1608,7 @@ ShellRoot {
                                 readonly property bool expanded: pinned || hovered
                                 Text {
                                     text: battery.icon
-                                    color: root.cal10
+                                    color: Theme.statusHardware
                                     font.pixelSize: root.fontSize + 2
                                     font.family: root.fontFamily
                                     anchors.verticalCenter: parent.verticalCenter
@@ -1630,7 +1630,7 @@ ShellRoot {
                                         anchors.leftMargin: 6
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: battery.text
-                                        color: root.cal10
+                                        color: Theme.statusHardware
                                         font.pixelSize: root.fontSize
                                         font.family: root.fontFamily
                                         opacity: parent.width > 5 ? 1 : 0
@@ -1676,7 +1676,7 @@ ShellRoot {
                                 readonly property bool expanded: pinned || hovered
                                 Text {
                                     text: root.ethIcon
-                                    color: root.cal13
+                                    color: Theme.statusNetwork
                                     font.pixelSize: root.fontSize + 2
                                     font.family: root.fontFamily
                                     anchors.verticalCenter: parent.verticalCenter
@@ -1698,7 +1698,7 @@ ShellRoot {
                                         anchors.leftMargin: 6
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: root.ethText
-                                        color: root.cal13
+                                        color: Theme.statusNetwork
                                         font.pixelSize: root.fontSize
                                         font.family: root.fontFamily
                                         opacity: parent.width > 5 ? 1 : 0
@@ -1742,7 +1742,7 @@ ShellRoot {
                                 readonly property bool expanded: pinned || hovered
                                 Text {
                                     text: root.wifiIcon
-                                    color: root.cal13
+                                    color: Theme.statusNetwork
                                     font.pixelSize: root.fontSize + 2
                                     font.family: root.fontFamily
                                     anchors.verticalCenter: parent.verticalCenter
@@ -1763,7 +1763,7 @@ ShellRoot {
                                         anchors.left: parent.left
                                         anchors.leftMargin: 6
                                         anchors.verticalCenter: parent.verticalCenter
-                                        text: root.wifiText
+                                        text: Theme.statusNetwork
                                         color: root.cal13
                                         font.pixelSize: root.fontSize
                                         font.family: root.fontFamily
@@ -1810,7 +1810,7 @@ ShellRoot {
                                 readonly property bool expanded: pinned || hovered
                                 Text {
                                     text: root.tailIcon
-                                    color: root.cal13
+                                    color: Theme.statusNetwork
                                     font.pixelSize: root.fontSize + 2
                                     font.family: root.fontFamily
                                     anchors.verticalCenter: parent.verticalCenter
@@ -1832,7 +1832,7 @@ ShellRoot {
                                         anchors.leftMargin: 6
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: root.tailText
-                                        color: root.cal13
+                                        color: Theme.statusNetwork
                                         font.pixelSize: root.fontSize
                                         font.family: root.fontFamily
                                         opacity: parent.width > 5 ? 1 : 0
@@ -1876,7 +1876,7 @@ ShellRoot {
                                 readonly property bool expanded: pinned || hovered
                                 Text {
                                     text: audio.micIcon
-                                    color: root.cal14
+                                    color: Theme.statusAudio
                                     font.pixelSize: root.fontSize + 2
                                     font.family: root.fontFamily
                                     anchors.verticalCenter: parent.verticalCenter
@@ -1898,7 +1898,7 @@ ShellRoot {
                                         anchors.leftMargin: 6
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: audio.micText
-                                        color: root.cal14
+                                        color: Theme.statusAudio
                                         font.pixelSize: root.fontSize
                                         font.family: root.fontFamily
                                         opacity: parent.width > 5 ? 1 : 0
@@ -1947,7 +1947,7 @@ ShellRoot {
                                 readonly property bool expanded: pinned || hovered
                                 Text {
                                     text: audio.volIcon
-                                    color: root.cal14
+                                    color: Theme.statusAudio
                                     font.pixelSize: root.fontSize + 2
                                     font.family: root.fontFamily
                                     anchors.verticalCenter: parent.verticalCenter
@@ -1969,7 +1969,7 @@ ShellRoot {
                                         anchors.leftMargin: 6
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: audio.volText
-                                        color: root.cal14
+                                        color: Theme.statusAudio
                                         font.pixelSize: root.fontSize
                                         font.family: root.fontFamily
                                         opacity: parent.width > 5 ? 1 : 0
