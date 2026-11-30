@@ -13,15 +13,15 @@
 		}
 	},
 	"display": {
-		"separator": " ",
+		"separator": "  ",
 		"color": {
 			"keys": "#4deeea",
 			"output": "default"
 		},
 		"key": {
-			"width": 8,
-			"type": "string",
-			"paddingLeft": 0
+			"width": 0,
+			"type": "icon",
+			"paddingLeft": 1
 		},
 		"brightColor": true
 	},
@@ -35,99 +35,100 @@
 			}
 		},
 		{
-			"type": "separator"
+			"type": "custom",
+			"format": "╭──────────── Software ────────────"
 		},
 		{
 			"type": "os",
-			"key": "os"
-		},
-		{
-			"type": "host",
-			"key": "host"
+			"keyIcon": ""
 		},
 		{
 			"type": "kernel",
-			"key": "kernel"
-		},
-		{
-			"type": "uptime",
-			"key": "uptime"
+			"keyIcon": ""
 		},
 		{
 			"type": "packages",
-			"key": "pkgs"
+			"keyIcon": "󰏕"
 		},
 		{
 			"type": "shell",
-			"key": "shell"
-		},
-		{
-			"type": "display",
-			"key": "display"
-		},
-		{
-			"type": "de",
-			"key": "de"
-		},
-		{
-			"type": "wm",
-			"key": "wm"
-		},
-		{
-			"type": "wmtheme",
-			"key": "wmtheme"
-		},
-		{
-			"type": "theme",
-			"key": "theme"
-		},
-		{
-			"type": "icons",
-			"key": "icons"
-		},
-		{
-			"type": "font",
-			"key": "font"
-		},
-		{
-			"type": "cursor",
-			"key": "cursor"
+			"keyIcon": "󰨊"
 		},
 		{
 			"type": "terminal",
-			"key": "term"
+			"keyIcon": ""
+		},
+		{
+			"type": "wm",
+			"keyIcon": ""
+		},
+		{
+			"type": "theme",
+			"keyIcon": "󰔎"
+		},
+		{
+			"type": "icons",
+			"keyIcon": ""
+		},
+		{
+			"type": "cursor",
+			"keyIcon": "󰇀"
+		},
+		{
+			"type": "font",
+			"keyIcon": ""
 		},
 		{
 			"type": "terminalfont",
-			"key": "termfont"
+			"keyIcon": ""
+		},
+		{
+			"type": "custom",
+			"format": "├──────────── Hardware ────────────"
+		},
+		{
+			"type": "host",
+			"keyIcon": ""
 		},
 		{
 			"type": "cpu",
-			"key": "cpu"
+			"keyIcon": ""
 		},
 		{
 			"type": "gpu",
-			"key": "gpu"
+			"keyIcon": "󰢮"
 		},
 		{
 			"type": "memory",
-			"key": "memory"
+			"keyIcon": ""
 		},
 		{
 			"type": "swap",
-			"key": "swap"
+			"keyIcon": "󰾴"
 		},
 		{
 			"type": "disk",
-			"key": "disk"
+			"keyIcon": "󰋊"
 		},
 		{
 			"type": "battery",
-			"key": "battery"
+			"keyIcon": ""
 		},
 		{
-			"type": "locale",
-			"key": "locale"
+			"type": "custom",
+			"format": "├───────────── Uptime ─────────────"
+		},
+		{
+			"type": "uptime",
+			"keyIcon": "󰥔 "
+		},
+		{
+			"type": "custom",
+			"format": "╰──────────────────────────────────"
+		},
+		{
+			"type": "colors",
+			"symbol": "circle"
 		},
 		{
 			"type": "break"
