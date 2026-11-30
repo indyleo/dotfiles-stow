@@ -728,22 +728,37 @@ ShellRoot {
                             Layout.preferredWidth: 22
                             Layout.preferredHeight: 22
                             Layout.alignment: Qt.AlignVCenter
+
+                            // Default animation - paused while hovering
                             AnimatedImage {
-                                id: profileImg
+                                id: profileImgDefault
                                 anchors.fill: parent
                                 source: "icon.gif"
                                 fillMode: Image.PreserveAspectCrop
                                 visible: false
+                                playing: !profileMouse.containsMouse
                             }
+
+                            // Hover animation - only plays while hovered
+                            AnimatedImage {
+                                id: profileImgHover
+                                anchors.fill: parent
+                                source: "icon-hover.gif"
+                                fillMode: Image.PreserveAspectCrop
+                                visible: false
+                                playing: profileMouse.containsMouse
+                            }
+
                             Rectangle {
                                 id: profileMask
                                 anchors.fill: parent
                                 radius: width / 2
                                 visible: false
                             }
+
                             OpacityMask {
                                 anchors.fill: parent
-                                source: profileImg
+                                source: profileMouse.containsMouse ? profileImgHover : profileImgDefault
                                 maskSource: profileMask
                             }
                         }
@@ -850,6 +865,7 @@ ShellRoot {
                     }
 
                     MouseArea {
+                        id: profileMouse
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
                         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
