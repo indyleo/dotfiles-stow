@@ -324,7 +324,7 @@ Item {
                     return;
                 }
 
-                proc.command = ["linux-wallpaperengine", "--screen-root", screenName, "--bg", engineId, "--fps", fpsWall, "--scaling", "stretch", "--disable-mouse", "--silent"];
+                proc.command = ["linux-wallpaperengine", "--screen-root", screenName, "--bg", engineId, "--fps", fpsWall, "--scaling", "stretch", "--disable-mouse", "--silent", "--no-fullscreen-pause"];
 
                 // Force a restart even if it's already running the
                 // previous id, same pattern as pickProc above.
@@ -456,7 +456,7 @@ Item {
                 right: true
             }
 
-            color: "black"
+            color: Theme.background
 
             // Hidden in wallpaper-engine / life-wallpaper modes - no
             // surface fighting the external process's own layer.

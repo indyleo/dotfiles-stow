@@ -184,13 +184,13 @@ PanelWindow {
         id: regionOverlay
         anchors.fill: parent
         visible: root.visible && selectorMode !== "ocr-result"
-        color: Qt.rgba(0, 0, 0, 0.3)
+        color: Theme.withAlpha(Theme.background, 0.3)
         focus: true
 
         Rectangle {
             id: selectionRect
-            color: Qt.rgba(1, 1, 1, 0.2)
-            border.color: "white"
+            color: Theme.withAlpha(Theme.accent, 0.2)
+            border.color: Theme.accent
             border.width: 2
             visible: false
         }
@@ -199,7 +199,7 @@ PanelWindow {
             id: colorCursor
             width: 2
             height: 2
-            color: "white"
+            color: Theme.magenta
             visible: selectorMode === "color"
             x: -1
             y: -1

@@ -53,15 +53,15 @@ special_max_secs = 180
 stamp_min_secs = 150
 stamp_max_secs = 300
 
-# Palette (Gruvbox defaults)
-bg = "#282828"
-newborn = "#fabd2f"
-mature = "#b8bb26"
-old = "#fe8019"
-ancient = "#fb4934"
-dying = "#458588"         # Brian's Brain dying cells
-rain_color = "#689d6a"
-overlay_color = "#a89984"
+# Palette (Deep Indigo / Aurora)
+bg = "#0a0612"            # Deep Indigo
+newborn = "#f5bc69"       # Amber (the "yellow" slot)
+mature = "#52eb9e"        # Aurora Green
+old = "#ff9f1c"           # Campfire Orange
+ancient = "#d94f90"       # Celeste Pink
+dying = "#40c0bf"         # Icy Cyan, dimmed (Brian's Brain)
+rain_color = "#32845f"    # Aurora Green, darker
+overlay_color = "#7e8293" # Muted text (fg3)
 
 # ---- Liveliness: keep things happening without ever wiping the board ----
 local_calm_secs = 12       # a tile of the board with nothing moving for this long gets new life (0 = off)

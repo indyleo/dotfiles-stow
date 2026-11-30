@@ -529,9 +529,9 @@ Item {
         Rectangle {
             anchors.fill: parent
             radius: 13
-            color: "#282828"
+            color: Theme.background
             border.width: 2
-            border.color: "#504945"
+            border.color: Theme.surfaceAlt
 
             ColumnLayout {
                 anchors.fill: parent
@@ -546,13 +546,13 @@ Item {
                         Layout.preferredHeight: 26
                         Layout.preferredWidth: clipHeaderText.implicitWidth + 20
                         radius: 13
-                        color: "#3c3836"
+                        color: Theme.surface
 
                         Text {
                             id: clipHeaderText
                             anchors.centerIn: parent
                             text: " Clipboard"
-                            color: "#d5c4a1"
+                            color: Theme.textSubtle
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 13
                             font.bold: true
@@ -567,14 +567,14 @@ Item {
                         Layout.preferredHeight: 26
                         Layout.preferredWidth: clearText.implicitWidth + 20
                         radius: 13
-                        color: "#3c3836"
+                        color: Theme.surface
                         visible: root.activeTab === "history"
 
                         Text {
                             id: clearText
                             anchors.centerIn: parent
                             text: "Clear"
-                            color: "#fb4934"
+                            color: Theme.danger
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 13
                             font.bold: true
@@ -594,12 +594,12 @@ Item {
                                 }
                             }
                             onEntered: {
-                                parent.color = "#7c6f64";
-                                parent.border.color = "#fe8019";
+                                parent.color = Theme.buttonHoverBg;
+                                parent.border.color = Theme.hoverBorder;
                             }
                             onExited: {
-                                parent.color = "#504945";
-                                parent.border.color = "#7c6f64";
+                                parent.color = Theme.buttonBg;
+                                parent.border.color = Theme.border;
                             }
                         }
                     }
@@ -614,13 +614,13 @@ Item {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 26
                         radius: 8
-                        color: root.activeTab === "history" ? "#504945" : "#3c3836"
+                        color: root.activeTab === "history" ? Theme.surfaceAlt : Theme.surface
                         border.width: root.activeTab === "history" ? 1 : 0
-                        border.color: "#fabd2f"
+                        border.color: Theme.focusBorder
                         Text {
                             anchors.centerIn: parent
                             text: "History"
-                            color: "#ebdbb2"
+                            color: Theme.text
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 12
                             font.bold: root.activeTab === "history"
@@ -635,10 +635,10 @@ Item {
                                 searchInput.text = "";
                             }
                             onEntered: {
-                                parent.color = "#7c6f64";
+                                parent.color = Theme.buttonHoverBg;
                             }
                             onExited: {
-                                parent.color = "#504945";
+                                parent.color = Theme.buttonBg;
                             }
                         }
                     }
@@ -646,13 +646,13 @@ Item {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 26
                         radius: 8
-                        color: root.activeTab === "snippets" ? "#504945" : "#3c3836"
+                        color: root.activeTab === "snippets" ? Theme.surfaceAlt : Theme.surface
                         border.width: root.activeTab === "snippets" ? 1 : 0
-                        border.color: "#fabd2f"
+                        border.color: Theme.focusBorder
                         Text {
                             anchors.centerIn: parent
                             text: "Snippets" + (root.snippets.length > 0 ? " (" + root.snippets.length + ")" : "")
-                            color: "#ebdbb2"
+                            color: Theme.text
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 12
                             font.bold: root.activeTab === "snippets"
@@ -668,10 +668,10 @@ Item {
                                 newSnippetNameInput.text = "";
                             }
                             onEntered: {
-                                parent.color = "#7c6f64";
+                                parent.color = Theme.buttonHoverBg;
                             }
                             onExited: {
-                                parent.color = "#504945";
+                                parent.color = Theme.buttonBg;
                             }
                         }
                     }
@@ -682,9 +682,9 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 30
                     radius: 10
-                    color: "#3c3836"
+                    color: Theme.surface
                     border.width: 1
-                    border.color: searchInput.activeFocus ? "#fabd2f" : "#504945"
+                    border.color: searchInput.activeFocus ? Theme.focusBorder : Theme.surfaceAlt
 
                     RowLayout {
                         anchors.fill: parent
@@ -693,7 +693,7 @@ Item {
                         spacing: 6
                         Text {
                             text: ""
-                            color: "#7c6f64"
+                            color: Theme.border
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 12
                         }
@@ -702,7 +702,7 @@ Item {
                             Layout.fillWidth: true
                             text: root.searchText
                             onTextEdited: root.searchText = text
-                            color: "#ebdbb2"
+                            color: Theme.text
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 13
                             clip: true
@@ -710,7 +710,7 @@ Item {
                         Text {
                             visible: root.searchText !== ""
                             text: "✕"
-                            color: "#7c6f64"
+                            color: Theme.border
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 11
                             MouseArea {
@@ -729,7 +729,7 @@ Item {
                 Rectangle {
                     Layout.fillWidth: true
                     height: 1
-                    color: "#504945"
+                    color: Theme.surfaceAlt
                 }
 
                 ListView {
@@ -744,7 +744,7 @@ Item {
                         visible: root.filteredEntries.length === 0
                         anchors.centerIn: parent
                         text: root.searchText !== "" ? "No matches" : "No clipboard items"
-                        color: "#bdae93"
+                        color: Theme.textAlt
                         font.family: "JetBrainsMono Nerd Font"
                         font.pixelSize: 13
                     }
@@ -754,7 +754,7 @@ Item {
                         width: ListView.view.width
                         height: clipRow.implicitHeight + 12
                         radius: 13
-                        color: "#3c3836"
+                        color: Theme.surface
 
                         RowLayout {
                             id: clipRow
@@ -771,7 +771,7 @@ Item {
                                 Rectangle {
                                     anchors.fill: parent
                                     radius: 6
-                                    color: "#282828"
+                                    color: Theme.background
                                 }
 
                                 Image {
@@ -787,7 +787,7 @@ Item {
                                     anchors.centerIn: parent
                                     visible: thumb.status !== Image.Ready
                                     text: ""
-                                    color: "#bdae93"
+                                    color: Theme.textAlt
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 13
                                 }
@@ -813,7 +813,7 @@ Item {
                                             return "Image: " + (modelData.imagePath !== undefined ? modelData.imagePath.split("/").pop() : "");
                                         return "";
                                     }
-                                    color: "#ebdbb2"
+                                    color: Theme.text
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 13
                                     font.bold: false
@@ -828,7 +828,7 @@ Item {
                             Text {
                                 visible: modelData.type === "html"
                                 text: "\uf06e"
-                                color: "#83a598"
+                                color: Theme.info
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 13
                                 Layout.alignment: Qt.AlignVCenter
@@ -844,7 +844,7 @@ Item {
                             Text {
                                 visible: modelData.type === "text" || modelData.type === "html"
                                 text: "\uf0c7"
-                                color: "#b8bb26"
+                                color: Theme.success
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 13
                                 Layout.alignment: Qt.AlignVCenter
@@ -865,7 +865,7 @@ Item {
                             // Pin Button
                             Text {
                                 text: root.isPinned(modelData) ? "" : ""
-                                color: root.isPinned(modelData) ? "#fabd2f" : "#7c6f64"
+                                color: root.isPinned(modelData) ? Theme.accent : Theme.border
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 13
                                 Layout.alignment: Qt.AlignVCenter
@@ -879,7 +879,7 @@ Item {
                             // Paste Button
                             Text {
                                 text: ""
-                                color: "#83a598"
+                                color: Theme.info
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 13
                                 Layout.alignment: Qt.AlignVCenter
@@ -893,7 +893,7 @@ Item {
                             // Delete Button
                             Text {
                                 text: "✕"
-                                color: "#fb4934"
+                                color: Theme.danger
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 13
                                 Layout.alignment: Qt.AlignVCenter
@@ -929,9 +929,9 @@ Item {
                         Layout.fillWidth: true
                         Layout.preferredHeight: newSnippetCol.implicitHeight + 16
                         radius: 10
-                        color: "#3c3836"
+                        color: Theme.surface
                         border.width: 1
-                        border.color: "#504945"
+                        border.color: Theme.surfaceAlt
 
                         ColumnLayout {
                             id: newSnippetCol
@@ -941,7 +941,7 @@ Item {
 
                             Text {
                                 text: root.pendingSnippetContent ? "Naming: " + (root.pendingSnippetContent.content || "").substring(0, 40) : "Save a clip as snippet first (\uf0c7 icon in History)"
-                                color: root.pendingSnippetContent ? "#ebdbb2" : "#7c6f64"
+                                color: root.pendingSnippetContent ? Theme.text : Theme.border
                                 font.family: "JetBrainsMono Nerd Font"
                                 font.pixelSize: 12
                                 wrapMode: Text.Wrap
@@ -957,16 +957,16 @@ Item {
                                     Layout.fillWidth: true
                                     Layout.preferredHeight: 28
                                     radius: 8
-                                    color: "#282828"
+                                    color: Theme.background
                                     border.width: 1
-                                    border.color: newSnippetNameInput.activeFocus ? "#fabd2f" : "#504945"
+                                    border.color: newSnippetNameInput.activeFocus ? Theme.focusBorder : Theme.surfaceAlt
                                     TextInput {
                                         id: newSnippetNameInput
                                         anchors.fill: parent
                                         anchors.leftMargin: 8
                                         anchors.rightMargin: 8
                                         verticalAlignment: TextInput.AlignVCenter
-                                        color: "#ebdbb2"
+                                        color: Theme.text
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 13
                                         Keys.onReturnPressed: addSnippetBtn.trigger()
@@ -978,7 +978,7 @@ Item {
                                     Layout.preferredWidth: 60
                                     Layout.preferredHeight: 28
                                     radius: 8
-                                    color: "#b8bb26"
+                                    color: Theme.success
                                     function trigger() {
                                         if (newSnippetNameInput.text.trim() === "" || !root.pendingSnippetContent)
                                             return;
@@ -989,7 +989,7 @@ Item {
                                     Text {
                                         anchors.centerIn: parent
                                         text: "Add"
-                                        color: "#282828"
+                                        color: Theme.background
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 12
                                         font.bold: true
@@ -1017,7 +1017,7 @@ Item {
                             visible: root.snippets.length === 0
                             anchors.centerIn: parent
                             text: "No snippets saved yet"
-                            color: "#bdae93"
+                            color: Theme.textAlt
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 13
                         }
@@ -1028,9 +1028,9 @@ Item {
                             width: ListView.view.width
                             height: 52
                             radius: 10
-                            color: "#3c3836"
+                            color: Theme.surface
                             border.width: 1
-                            border.color: "#504945"
+                            border.color: Theme.surfaceAlt
 
                             MouseArea {
                                 anchors.fill: parent
@@ -1049,7 +1049,7 @@ Item {
                                     spacing: 0
                                     Text {
                                         text: snippetDelegate.modelData.name
-                                        color: "#fabd2f"
+                                        color: Theme.accent
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 13
                                         font.bold: true
@@ -1058,7 +1058,7 @@ Item {
                                     }
                                     Text {
                                         text: (snippetDelegate.modelData.content || "").substring(0, 50)
-                                        color: "#bdae93"
+                                        color: Theme.textAlt
                                         font.family: "JetBrainsMono Nerd Font"
                                         font.pixelSize: 11
                                         elide: Text.ElideRight
@@ -1068,7 +1068,7 @@ Item {
 
                                 Text {
                                     text: "✕"
-                                    color: "#fb4934"
+                                    color: Theme.danger
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 13
                                     Layout.alignment: Qt.AlignVCenter
@@ -1120,9 +1120,9 @@ Item {
             height: Math.min(parent.height - 80, 700)
             anchors.centerIn: parent
             radius: 16
-            color: "#282828"
+            color: Theme.background
             border.width: 2
-            border.color: "#504945"
+            border.color: Theme.surfaceAlt
 
             // Swallow clicks so clicking the content itself doesn't close the preview
             MouseArea {
@@ -1139,7 +1139,7 @@ Item {
                     Layout.fillWidth: true
                     Text {
                         text: root.previewImagePath !== "" ? "Image Preview" : "Rich Text Preview"
-                        color: "#ebdbb2"
+                        color: Theme.text
                         font.family: "JetBrainsMono Nerd Font"
                         font.pixelSize: 15
                         font.bold: true
@@ -1149,11 +1149,11 @@ Item {
                         Layout.preferredWidth: 28
                         Layout.preferredHeight: 28
                         radius: 14
-                        color: "#3c3836"
+                        color: Theme.surface
                         Text {
                             anchors.centerIn: parent
                             text: "✕"
-                            color: "#fb4934"
+                            color: Theme.danger
                             font.pixelSize: 13
                             font.family: "JetBrainsMono Nerd Font"
                         }
@@ -1188,7 +1188,7 @@ Item {
                         text: root.previewHtmlContent
                         textFormat: Text.RichText
                         wrapMode: Text.Wrap
-                        color: "#ebdbb2"
+                        color: Theme.text
                         font.family: root.fontFamily
                         font.pixelSize: 14
                     }

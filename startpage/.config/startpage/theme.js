@@ -1,7 +1,7 @@
 // theme.js — theme switcher (ported from the portfolio). Loaded in <head>
 // so the saved theme applies before first paint. Press `t` to cycle.
 (function () {
-  const THEMES = ["gruvbox", "nord", "catppuccin", "tokyonight"];
+  const THEMES = ["celeste", "nord", "catppuccin", "tokyonight"];
   const KEY = "theme";
 
   function saved() {

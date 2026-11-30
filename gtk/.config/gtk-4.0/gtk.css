@@ -1,0 +1,68 @@
+/* Celeste GTK4 / libadwaita user stylesheet.
+ * GTK4 applications may define their own widget styling; this is a best-effort
+ * user override, not a replacement for a fully ported libadwaita theme.
+ */
+@define-color window_bg_color #0a0612;
+@define-color window_fg_color #e2f1f8;
+@define-color view_bg_color #120c20;
+@define-color view_fg_color #e2f1f8;
+@define-color headerbar_bg_color #1a122e;
+@define-color headerbar_fg_color #e2f1f8;
+@define-color card_bg_color #1a122e;
+@define-color card_fg_color #e2f1f8;
+@define-color popover_bg_color #1a122e;
+@define-color popover_fg_color #e2f1f8;
+@define-color dialog_bg_color #1a122e;
+@define-color dialog_fg_color #e2f1f8;
+@define-color accent_color #52eb9e;
+@define-color accent_bg_color #32845f;
+@define-color accent_fg_color #e2f1f8;
+@define-color destructive_color #ff9f1c;
+@define-color success_color #52eb9e;
+@define-color warning_color #f5bc69;
+@define-color error_color #d94f90;
+
+window, .background {
+  background: #0a0612;
+  color: #e2f1f8;
+}
+headerbar, .titlebar {
+  background: #1a122e;
+  color: #e2f1f8;
+  border-color: #46435a;
+  box-shadow: none;
+}
+.card, .boxed-list, .content-view, .navigation-sidebar,
+popover, popover contents, dialog, .sheet {
+  background-color: #1a122e;
+  color: #e2f1f8;
+}
+entry, spinbutton, textview, .view, listview, gridview {
+  background-color: #120c20;
+  color: #e2f1f8;
+  border-color: #46435a;
+  caret-color: #52eb9e;
+}
+button {
+  background-image: none;
+  background-color: #322d46;
+  color: #e2f1f8;
+  border-color: #46435a;
+}
+button:hover {
+  background-color: #46435a;
+}
+button:checked, button:active, button.suggested-action {
+  background-color: #32845f;
+  color: #e2f1f8;
+}
+selection {
+  background-color: #32845f;
+  color: #e2f1f8;
+}
+progressbar progress, scale highlight {
+  background-color: #52eb9e;
+}
+separator {
+  background-color: rgba(226, 241, 248, 0.08);
+}

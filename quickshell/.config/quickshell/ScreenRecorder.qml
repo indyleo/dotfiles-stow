@@ -620,11 +620,11 @@ Item {
                         hoverEnabled: true
                         onClicked: actionPicker.useArea = !actionPicker.useArea
                         onEntered: {
-                            parent.color = "#7c6f64";
+                            parent.color = Theme.buttonHoverBg;
                             parent.border.color = root.cal14;
                         }
                         onExited: {
-                            parent.color = "#504945";
+                            parent.color = Theme.buttonBg;
                             parent.border.color = root.cal3;
                         }
                     }
@@ -661,11 +661,11 @@ Item {
                                 root.toggleRecord(useArea);
                             }
                             onEntered: {
-                                parent.color = "#7c6f64";
+                                parent.color = Theme.buttonHoverBg;
                                 parent.border.color = root.cal14;
                             }
                             onExited: {
-                                parent.color = "#504945";
+                                parent.color = Theme.buttonBg;
                                 parent.border.color = root.cal3;
                             }
                         }
@@ -697,11 +697,11 @@ Item {
                                 root.toggleStream();
                             }
                             onEntered: {
-                                parent.color = "#7c6f64";
+                                parent.color = Theme.buttonHoverBg;
                                 parent.border.color = root.cal14;
                             }
                             onExited: {
-                                parent.color = "#504945";
+                                parent.color = Theme.buttonBg;
                                 parent.border.color = root.cal3;
                             }
                         }
@@ -735,11 +735,11 @@ Item {
                             root.toggleGif(useArea);
                         }
                         onEntered: {
-                            parent.color = "#7c6f64";
+                            parent.color = Theme.buttonHoverBg;
                             parent.border.color = root.cal14;
                         }
                         onExited: {
-                            parent.color = "#504945";
+                            parent.color = Theme.buttonBg;
                             parent.border.color = root.cal3;
                         }
                     }
@@ -786,12 +786,12 @@ Item {
                         hoverEnabled: true
                         onClicked: actionPicker.dismiss()
                         onEntered: {
-                            parent.color = "#7c6f64";
-                            parent.border.color = "#ebdbb2";
+                            parent.color = Theme.buttonHoverBg;
+                            parent.border.color = Theme.hoverBorder;
                         }
                         onExited: {
-                            parent.color = "#504945";
-                            parent.border.color = "#7c6f64";
+                            parent.color = Theme.buttonBg;
+                            parent.border.color = Theme.border;
                         }
                     }
                 }

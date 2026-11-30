@@ -181,7 +181,7 @@ PanelWindow {
                 Text {
                     visible: root.updateStatus !== ""
                     text: root.updateStatus
-                    color: root.updateStatus === "Updated" ? "#b8bb26" : "#fb4934"
+                    color: root.updateStatus === "Updated" ? Theme.success : Theme.danger
                     font.family: root.fontFamily
                     font.pixelSize: root.fontSize - 2
                 }
@@ -251,7 +251,7 @@ PanelWindow {
                     visible: root.allIcons.length === 0
                     anchors.centerIn: parent
                     text: root.updating ? "Downloading icon data…" : "No icon data yet - tap Update"
-                    color: "#bdae93"
+                    color: Theme.textAlt
                     font.family: root.fontFamily
                     font.pixelSize: root.fontSize
                 }

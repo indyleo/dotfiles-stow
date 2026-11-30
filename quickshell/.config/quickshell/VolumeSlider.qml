@@ -57,7 +57,7 @@ Item {
         radius: 7
         color: root.muted ? root.mutedFillColor : root.fillColor
         border.width: 2
-        border.color: "#282828"
+        border.color: Theme.background
         anchors.verticalCenter: parent.verticalCenter
         x: Math.max(0, Math.min(root.width - width, (track.width * root.ratio) - width / 2))
     }

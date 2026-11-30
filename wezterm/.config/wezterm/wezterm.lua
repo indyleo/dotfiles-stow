@@ -14,40 +14,53 @@ end
 ------------------------------------------------------------
 -- Color Schemes
 ------------------------------------------------------------
-local gruvbox = {
-	background = "#282828",
-	foreground = "#ebdbb2",
+local celeste = {
+	background = "#0a0612",
+	foreground = "#e2f1f8",
 
-	cursor_bg = "#fabd2f",
-	cursor_fg = "#282828",
-	cursor_border = "#fabd2f",
+	cursor_bg = "#d94f90",
+	cursor_fg = "#0a0612",
+	cursor_border = "#d94f90",
 
-	selection_fg = "#282828",
-	selection_bg = "#83a598",
+	selection_fg = "#0a0612",
+	selection_bg = "#4deeea",
 
 	ansi = {
-		"#282828",
-		"#cc241d",
-		"#98971a",
-		"#d79921",
-		"#458588",
-		"#b16286",
-		"#689d6a",
-		"#a89984",
+		"#0a0612",
+		"#ce801a",
+		"#44bd82",
+		"#c69858",
+		"#40c0bf",
+		"#b04077",
+		"#42bea0",
+		"#a6aebb",
 	},
 
 	brights = {
-		"#928374",
-		"#fb4934",
-		"#b8bb26",
-		"#fabd2f",
-		"#83a598",
-		"#d3869b",
-		"#8ec07c",
-		"#ebdbb2",
+		"#7e8293",
+		"#ff9f1c",
+		"#52eb9e",
+		"#f5bc69",
+		"#4deeea",
+		"#d94f90",
+		"#50ecc4",
+		"#e2f1f8",
+	},
+
+	tab_bar = {
+		background = "#0a0612",
+		active_tab = { bg_color = "#1a122e", fg_color = "#52eb9e", intensity = "Bold", underline = "Single" },
+		inactive_tab = { bg_color = "#0a0612", fg_color = "#7e8293" },
+		inactive_tab_hover = { bg_color = "#1a122e", fg_color = "#e2f1f8" },
+		new_tab = { bg_color = "#0a0612", fg_color = "#4deeea" },
+		new_tab_hover = { bg_color = "#1a122e", fg_color = "#52eb9e" },
 	},
 }
-config.colors = gruvbox
+config.colors = celeste
+config.window_frame = {
+	active_titlebar_bg = "#0a0612",
+	inactive_titlebar_bg = "#0a0612",
+}
 
 ------------------------------------------------------------
 -- Terminal identity + shell

@@ -4,20 +4,20 @@ config = config  # noqa: F821 pylint: disable=E0602,C0103
 
 # --- Color Palette ---
 palette = {
-    "bg0": "#282828",  # Background
-    "bg1": "#3c3836",  # Pills
-    "bg2": "#504945",  # Pill BG
-    "bg3": "#665c54",  # Separators
-    "fg0": "#ebdbb2",  # Main Text
-    "fg1": "#a89984",  # Secondary text
-    "teal": "#83a598",  # Aqua (Storage/Memory)
-    "red": "#cc241d",  # Red
-    "purple": "#b16286",  # Purple (System Core)
-    "gold": "#d79921",  # Yellow (Power)
-    "alert": "#fb4934",  # Bright Red
-    "green": "#98971a",  # Green (Network)
-    "orange": "#d65d0e",  # Orange (Audio)
-    "blue": "#458588",  # Blue accent
+    "bg0": "#0a0612",  # Background (Deep Indigo)
+    "bg1": "#1a122e",  # Pills (Midnight Violet)
+    "bg2": "#322d46",  # Pill BG
+    "bg3": "#46435a",  # Separators
+    "fg0": "#e2f1f8",  # Main Text (Snow White)
+    "fg1": "#a6aebb",  # Secondary text
+    "teal": "#4deeea",  # Icy Cyan (Storage/Memory)
+    "red": "#d94f90",  # Celeste Pink (hint match highlight)
+    "purple": "#d94f90",  # Celeste Pink (System Core)
+    "gold": "#ff9f1c",  # Campfire Orange (Power)
+    "alert": "#ff9f1c",  # Campfire Orange (Errors)
+    "green": "#52eb9e",  # Aurora Green (Network)
+    "orange": "#ff9f1c",  # Campfire Orange (Audio)
+    "blue": "#4deeea",  # Icy Cyan accent
 }
 
 # --- Apply Theme ---
@@ -27,7 +27,7 @@ c.colors.tabs.bar.bg = "transparent"
 c.colors.tabs.odd.bg = palette["bg1"] + "26"
 c.colors.tabs.even.bg = palette["bg2"] + "26"
 
-accent = palette["teal"]
+accent = palette["green"]
 c.colors.tabs.selected.odd.bg = accent + "99"
 c.colors.tabs.selected.even.bg = accent + "99"
 c.colors.tabs.selected.odd.fg = palette["fg0"]
@@ -61,7 +61,7 @@ c.colors.statusbar.url.warn.fg = palette["gold"]
 c.colors.statusbar.url.hover.fg = palette["teal"]
 
 # --- Hints ---
-c.colors.hints.bg = palette["gold"]
+c.colors.hints.bg = palette["teal"]
 c.colors.hints.fg = palette["bg0"]
 c.colors.hints.match.fg = palette["red"]
 

@@ -10,25 +10,25 @@ import QtQuick
 QtObject {
     id: theme
 
-    // ---- Gruvbox Dark palette -------------------------------------
+    // ---- Celeste: Aurora Summit palette -------------------------------------
     // Kept as the original cal0..cal15 names so existing code/usages
     // that reference these names read the same way they always have.
-    readonly property color cal0: "#282828"
-    readonly property color cal1: "#3c3836"
-    readonly property color cal2: "#504945"
-    readonly property color cal3: "#7c6f64"
-    readonly property color cal4: "#a89984"
-    readonly property color cal5: "#d5c4a1"
-    readonly property color cal6: "#ebdbb2"
-    readonly property color cal7: "#83a598"
-    readonly property color cal8: "#fb4934"
-    readonly property color cal9: "#d3869b"
-    readonly property color cal10: "#fabd2f"
-    readonly property color cal11: "#cc241d"
-    readonly property color cal12: "#458588"
-    readonly property color cal13: "#b8bb26"
-    readonly property color cal14: "#fe8019"
-    readonly property color cal15: "#bdae93"
+    readonly property color cal0: "#0a0612"
+    readonly property color cal1: "#1a122e"
+    readonly property color cal2: "#322d46"
+    readonly property color cal3: "#46435a"
+    readonly property color cal4: "#7e8293"
+    readonly property color cal5: "#a6aebb"
+    readonly property color cal6: "#e2f1f8"
+    readonly property color cal7: "#4deeea"
+    readonly property color cal8: "#ff9f1c"
+    readonly property color cal9: "#d94f90"
+    readonly property color cal10: "#ff9f1c"
+    readonly property color cal11: "#915a18"
+    readonly property color cal12: "#4deeea"
+    readonly property color cal13: "#52eb9e"
+    readonly property color cal14: "#52eb9e"
+    readonly property color cal15: "#cad6e0"
 
     // ---- Semantic aliases -------------------------------------------
     // Prefer these names in new/refactored code - they describe *role*
@@ -53,7 +53,7 @@ QtObject {
 
     // Common derived/composite colors used by multiple components
     readonly property color osdBgColor: Qt.rgba(surface.r, surface.g, surface.b, 0.85)
-    readonly property color overlayDim: "#000000AA"
+    readonly property color overlayDim: "#AA0a0612"
 
     // Shared defaults for the ad-hoc Rectangle+MouseArea "buttons" and
     // dropdown popups used throughout the shell (PowerButton, pickers,
@@ -64,6 +64,16 @@ QtObject {
     readonly property color buttonHoverBg: border
     readonly property color buttonIcon: accent
     readonly property color buttonText: text
+
+    // Interaction states: hover / focus highlights on buttons, rows and inputs
+    readonly property color buttonBorder: border
+    readonly property color hoverBorder: accent
+    readonly property color focusBorder: accent
+
+    // Returns `c` with a different alpha, e.g. Theme.withAlpha(Theme.background, 0.6)
+    function withAlpha(c, a) {
+        return Qt.rgba(c.r, c.g, c.b, a);
+    }
 
     readonly property color dropdownBg: background
     readonly property color dropdownBorder: border

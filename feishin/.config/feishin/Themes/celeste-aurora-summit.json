@@ -1,0 +1,30 @@
+{
+  "mode": "dark",
+  "extends": "defaultDark",
+  "colors": {
+    "background": "#0a0612",
+    "background-alternate": "#120c20",
+    "surface": "#1a122e",
+    "surface-foreground": "#e2f1f8",
+    "foreground": "#e2f1f8",
+    "foreground-muted": "#a6aebb",
+    "primary": "#52eb9e",
+    "black": "#0a0612",
+    "white": "#e2f1f8",
+    "state-error": "#ff9f1c",
+    "state-info": "#4deeea",
+    "state-success": "#52eb9e",
+    "state-warning": "#f5bc69"
+  },
+  "app": {
+    "scrollbar-size": "10px",
+    "scrollbar-handle-background": "#322d46",
+    "scrollbar-handle-hover-background": "#46435a",
+    "scrollbar-handle-active-background": "#52eb9e",
+    "scrollbar-handle-border-radius": "5px",
+    "scrollbar-track-background": "transparent",
+    "scrollbar-track-hover-background": "rgba(226, 241, 248, 0.04)",
+    "scrollbar-track-active-background": "rgba(226, 241, 248, 0.08)",
+    "scrollbar-track-border-radius": "5px"
+  }
+}

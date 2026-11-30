@@ -276,7 +276,7 @@ PanelWindow {
     // --- UI ---
     Rectangle {
         anchors.fill: parent
-        color: "black"
+        color: Theme.background
 
         Image {
             id: bgImage
@@ -296,7 +296,7 @@ PanelWindow {
 
         Rectangle {
             anchors.fill: parent
-            color: Qt.rgba(0, 0, 0, 0.7)
+            color: Theme.withAlpha(Theme.background, 0.7)
         }
     }
 
@@ -316,7 +316,7 @@ PanelWindow {
 
         Text {
             text: "System Monitor"
-            color: "#ebdbb2"
+            color: Theme.text
             font.family: "JetBrainsMono Nerd Font"
             font.pixelSize: 26
             font.bold: true
@@ -329,12 +329,12 @@ PanelWindow {
             StatCard {
                 icon: root.cpuIcon
                 text: root.cpuText
-                accent: "#d3869b"
+                accent: Theme.magenta
             }
             StatCard {
                 icon: root.gpuIcon
                 text: root.gpuText
-                accent: "#d3869b"
+                accent: Theme.magenta
             }
         }
 
@@ -344,12 +344,12 @@ PanelWindow {
             StatCard {
                 icon: root.memIcon
                 text: root.memText
-                accent: "#83a598"
+                accent: Theme.info
             }
             StatCard {
                 icon: root.diskIcon
                 text: root.diskText
-                accent: "#83a598"
+                accent: Theme.info
             }
         }
 
@@ -360,12 +360,12 @@ PanelWindow {
                 visible: root.batVisible
                 icon: root.batIcon
                 text: root.batText
-                accent: "#fabd2f"
+                accent: Theme.warning
             }
             StatCard {
                 icon: root.uptimeIcon
                 text: root.uptimeText
-                accent: "#d5c4a1"
+                accent: Theme.textSubtle
             }
         }
 
@@ -376,19 +376,19 @@ PanelWindow {
                 visible: root.ethVisible
                 icon: root.ethIcon
                 text: root.ethText
-                accent: "#b8bb26"
+                accent: Theme.success
             }
             StatCard {
                 visible: root.wifiVisible
                 icon: root.wifiIcon
                 text: root.wifiText
-                accent: "#b8bb26"
+                accent: Theme.success
             }
             StatCard {
                 visible: root.tailVisible
                 icon: root.tailIcon
                 text: root.tailText
-                accent: "#b8bb26"
+                accent: Theme.success
             }
         }
 
@@ -405,7 +405,7 @@ PanelWindow {
                 visible: root.weatherText !== ""
                 icon: root.weatherIcon
                 text: root.weatherText
-                accent: "#83a598"
+                accent: Theme.info
             }
         }
 
@@ -414,7 +414,7 @@ PanelWindow {
             StatCard {
                 icon: root.kernelIcon
                 text: root.kernelText
-                accent: "#d3869b"
+                accent: Theme.magenta
             }
         }
 
@@ -425,14 +425,14 @@ PanelWindow {
             Layout.preferredHeight: 40
             Layout.alignment: Qt.AlignHCenter
             radius: 20
-            color: "#504945"
+            color: Theme.surfaceAlt
             border.width: 2
-            border.color: "#7c6f64"
+            border.color: Theme.border
 
             Text {
                 anchors.centerIn: parent
                 text: "Close (Esc)"
-                color: "#ebdbb2"
+                color: Theme.text
                 font.family: "JetBrainsMono Nerd Font"
                 font.pixelSize: 14
                 font.bold: true
@@ -443,12 +443,12 @@ PanelWindow {
                 cursorShape: Qt.PointingHandCursor
                 hoverEnabled: true
                 onEntered: {
-                    sysMonCloseBtn.color = "#7c6f64";
-                    sysMonCloseBtn.border.color = "#ebdbb2";
+                    sysMonCloseBtn.color = Theme.buttonHoverBg;
+                    sysMonCloseBtn.border.color = Theme.hoverBorder;
                 }
                 onExited: {
-                    sysMonCloseBtn.color = "#504945";
-                    sysMonCloseBtn.border.color = "#7c6f64";
+                    sysMonCloseBtn.color = Theme.buttonBg;
+                    sysMonCloseBtn.border.color = Theme.border;
                 }
                 onClicked: root.active = false
             }
@@ -459,12 +459,12 @@ PanelWindow {
     component StatCard: Rectangle {
         property string icon: ""
         property string text: ""
-        property color accent: "#ebdbb2"
+        property color accent: Theme.text
 
         Layout.fillWidth: true
         Layout.preferredHeight: 50
         radius: 12
-        color: "#504945"
+        color: Theme.surfaceAlt
         border.width: 1
         border.color: accent
 
@@ -480,7 +480,7 @@ PanelWindow {
             }
             Text {
                 text: parent.parent.text
-                color: "#ebdbb2"
+                color: Theme.text
                 font.family: "JetBrainsMono Nerd Font"
                 font.pixelSize: 14
                 font.bold: true

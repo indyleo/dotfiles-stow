@@ -1,0 +1,82 @@
+# btop theme: Celeste - Aurora Summit
+# Place in ~/.config/btop/themes/celeste.theme and set color_theme = "celeste"
+
+# Main background, empty for terminal default (set to match terminal background)
+theme[main_bg]="#0a0612"
+
+# Main text color
+theme[main_fg]="#e2f1f8"
+
+# Title color for boxes
+theme[title]="#e2f1f8"
+
+# Highlight color for keyboard shortcuts
+theme[hi_fg]="#d94f90"
+
+# Background color of selected item in processes box
+theme[selected_bg]="#1a122e"
+
+# Foreground color of selected item in processes box
+theme[selected_fg]="#52eb9e"
+
+# Color of inactive/disabled text
+theme[inactive_fg]="#7e8293"
+
+# Color of text appearing on top of graphs, i.e uptime and current network graph scaling
+theme[graph_text]="#4deeea"
+
+# Background color of the percentage meters
+theme[meter_bg]="#1a122e"
+
+# Misc colors for processes box including mini cpu graphs, details memory graph and details status text
+theme[proc_misc]="#4deeea"
+
+# Cpu, Memory, Network, Proc box outline colors
+theme[cpu_box]="#52eb9e"
+theme[mem_box]="#4deeea"
+theme[net_box]="#52eb9e"
+theme[proc_box]="#4deeea"
+
+# Box divider line and small boxes line color
+theme[div_line]="#1a122e"
+
+# Temperature graph colors (Start, Mid, End)
+theme[temp_start]="#52eb9e"
+theme[temp_mid]="#4deeea"
+theme[temp_end]="#ff9f1c"
+
+# CPU graph colors (Start, Mid, End)
+theme[cpu_start]="#52eb9e"
+theme[cpu_mid]="#4deeea"
+theme[cpu_end]="#ff9f1c"
+
+# Mem/Disk free meter (Start, Mid, End)
+theme[free_start]="#52eb9e"
+theme[free_mid]="#52eb9e"
+theme[free_end]="#52eb9e"
+
+# Mem/Disk cached meter (Start, Mid, End)
+theme[cached_start]="#4deeea"
+theme[cached_mid]="#4deeea"
+theme[cached_end]="#4deeea"
+
+# Mem/Disk available meter (Start, Mid, End)
+theme[available_start]="#4deeea"
+theme[available_mid]="#4deeea"
+theme[available_end]="#e2f1f8"
+
+# Mem/Disk used meter (Start, Mid, End)
+theme[used_start]="#52eb9e"
+theme[used_mid]="#ff9f1c"
+theme[used_end]="#d94f90"
+
+# Download graph colors (Start, Mid, End)
+theme[download_start]="#4deeea"
+theme[download_mid]="#4deeea"
+theme[download_end]="#e2f1f8"
+
+# Upload graph colors (Start, Mid, End)
+theme[upload_start]="#52eb9e"
+theme[upload_mid]="#52eb9e"
+theme[upload_end]="#e2f1f8"
+

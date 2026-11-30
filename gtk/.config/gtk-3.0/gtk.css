@@ -1,0 +1,97 @@
+/* Celeste GTK3 — custom palette */
+@define-color theme_bg_color #0a0612;
+@define-color theme_fg_color #e2f1f8;
+@define-color theme_base_color #120c20;
+@define-color theme_text_color #e2f1f8;
+@define-color theme_selected_bg_color #32845f;
+@define-color theme_selected_fg_color #e2f1f8;
+@define-color borders #46435a;
+@define-color unfocused_borders #322d46;
+@define-color accent_color #52eb9e;
+@define-color accent_bg_color #32845f;
+@define-color accent_fg_color #e2f1f8;
+@define-color destructive_color #ff9f1c;
+@define-color success_color #52eb9e;
+@define-color warning_color #f5bc69;
+@define-color error_color #d94f90;
+
+/* Window and header surfaces */
+window, .background {
+  background-color: @theme_bg_color;
+  color: @theme_fg_color;
+}
+headerbar, .titlebar {
+  background-color: #1a122e;
+  color: #e2f1f8;
+  border-color: #46435a;
+  box-shadow: none;
+}
+headerbar:backdrop, .titlebar:backdrop {
+  background-color: #120c20;
+  color: #a6aebb;
+}
+
+/* Inputs and content areas */
+entry, spinbutton, textview, textview text, list, row,
+treeview.view, iconview, .view {
+  background-color: #120c20;
+  color: #e2f1f8;
+  border-color: #46435a;
+  caret-color: #52eb9e;
+}
+entry:focus, spinbutton:focus, textview:focus {
+  border-color: #4deeea;
+  box-shadow: 0 0 0 1px rgba(77, 238, 234, 0.25);
+}
+
+/* Buttons */
+button {
+  background-image: none;
+  background-color: #322d46;
+  color: #e2f1f8;
+  border-color: #46435a;
+}
+button:hover {
+  background-color: #46435a;
+}
+button:active, button:checked {
+  background-color: #32845f;
+  color: #e2f1f8;
+}
+button.suggested-action {
+  background-color: #32845f;
+  color: #e2f1f8;
+}
+button.destructive-action {
+  background-color: #915a18;
+  color: #e2f1f8;
+}
+
+/* Menus, popovers, tooltips */
+menu, .menu, popover, popover.background, tooltip {
+  background-color: #1a122e;
+  color: #e2f1f8;
+  border: 1px solid #46435a;
+}
+menuitem:hover, modelbutton:hover {
+  background-color: rgba(82, 235, 158, 0.16);
+  color: #e2f1f8;
+}
+
+/* Selection, progress and switches */
+*:selected, selection {
+  background-color: #32845f;
+  color: #e2f1f8;
+}
+progressbar progress, scale highlight, trough progress {
+  background-color: #52eb9e;
+}
+switch:checked {
+  background-color: #32845f;
+}
+check, radio {
+  color: #52eb9e;
+}
+separator {
+  background-color: rgba(226, 241, 248, 0.08);
+}

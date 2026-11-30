@@ -1,35 +1,35 @@
 :root {
-  /* --- Gruvbox Dark Hard --- exact values from morhetz/gruvbox --- */
-  --bg0-h: #1d2021;
-  --bg: #282828;
-  --bg1: #3c3836;
-  --bg2: #504945;
-  --bg3: #665c54;
-  --bg4: #7c6f64;
+  /* --- Celeste: Aurora Summit --- */
+  --bg0-h: #0a0612;
+  --bg: #0a0612;
+  --bg1: #1a122e;
+  --bg2: #322d46;
+  --bg3: #46435a;
+  --bg4: #5e5e73;
 
-  --fg: #ebdbb2;
-  --fg1: #d5c4a1;
-  --fg2: #bdae93;
-  --fg3: #a89984;
+  --fg: #e2f1f8;
+  --fg1: #cad6e0;
+  --fg2: #a6aebb;
+  --fg3: #7e8293;
 
-  /* Bright accents */
-  --red: #fb4934;
-  --green: #b8bb26;
-  --yellow: #fabd2f;
-  --blue: #83a598;
-  --purple: #d3869b;
-  --aqua: #8ec07c;
-  --orange: #fe8019;
-  --gray: #928374;
+  /* Accents */
+  --red: #ff9f1c;
+  --green: #52eb9e;
+  --yellow: #f5bc69;
+  --blue: #4deeea;
+  --purple: #d94f90;
+  --aqua: #4deeea;
+  --orange: #ff9f1c;
+  --gray: #7e8293;
 
-  --accent: #fabd2f;
-  --alert: #fb4934;
-  --border: #83a598;
-  --highlight: #d3869b;
-  --ok: #b8bb26;
+  --accent: #52eb9e;
+  --alert: #ff9f1c;
+  --border: #4deeea;
+  --highlight: #d94f90;
+  --ok: #52eb9e;
 
-  --glass-bg: rgba(29, 32, 33, 0.85);
-  --glass-border: rgba(254, 128, 25, 0.25);
+  --glass-bg: rgba(10, 6, 18, 0.85);
+  --glass-border: rgba(77, 238, 234, 0.25);
   color-scheme: dark;
   --glass-blur: blur(5px);
   --shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.9);
@@ -172,7 +172,7 @@ body
 
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
   .glass-panel {
-    background: rgba(29, 32, 33, 0.55);
+    background: rgba(10, 6, 18, 0.55);
     backdrop-filter: var(--glass-blur);
     -webkit-backdrop-filter: var(--glass-blur);
   }
@@ -190,7 +190,7 @@ h1 {
   flex-direction: column;
   gap: 8px;
   min-width: 450px;
-  border: 1px solid rgba(254, 128, 25, 0.3);
+  border: 1px solid rgba(77, 238, 234, 0.3);
   transition: border-color 0.3s ease;
   font-weight: 700;
 }
@@ -216,12 +216,12 @@ h1:hover {
   color: var(--fg1);
   padding: 8px 22px;
   margin-bottom: 1.8rem;
-  border-color: rgba(250, 189, 47, 0.18);
+  border-color: rgba(82, 235, 158, 0.18);
 }
 
 #datetime.alarm-ringing {
   border-color: var(--alert);
-  box-shadow: 0 0 20px rgba(251, 73, 52, 0.45);
+  box-shadow: 0 0 20px rgba(255, 159, 28, 0.45);
   animation: alarm-pulse 0.6s ease-in-out infinite alternate;
 }
 
@@ -249,7 +249,7 @@ form {
 
 form:focus-within {
   transform: scale(1.02);
-  box-shadow: 0 0 20px rgba(251, 73, 52, 0.25);
+  box-shadow: 0 0 20px rgba(255, 159, 28, 0.25);
   border-color: var(--alert);
 }
 
@@ -319,7 +319,7 @@ form:focus-within {
 }
 
 .category a:hover {
-  background: rgba(250, 189, 47, 0.12);
+  background: rgba(82, 235, 158, 0.12);
   color: var(--accent);
   transform: translateX(5px);
 }
@@ -393,7 +393,7 @@ form:focus-within {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(29, 32, 33, 0.6);
+  background: rgba(10, 6, 18, 0.6);
   backdrop-filter: blur(4px);
   opacity: 0;
   pointer-events: none;
@@ -426,7 +426,7 @@ form:focus-within {
   align-items: center;
   padding: 6px 0;
   font-size: 0.82rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  border-bottom: 1px solid rgba(226, 241, 248, 0.04);
   gap: 32px;
 }
 .kb-row:last-child {
@@ -555,7 +555,7 @@ form:focus-within {
   align-items: center;
   gap: 3px;
   padding: 0 14px;
-  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  border-right: 1px solid rgba(226, 241, 248, 0.08);
   min-width: 80px;
 }
 .forecast-day:last-child {
@@ -654,7 +654,7 @@ form:focus-within {
   font-weight: 700;
 }
 .calendar-cell:hover {
-  background: rgba(250, 189, 47, 0.12);
+  background: rgba(82, 235, 158, 0.12);
 }
 .calendar-today-btn {
   display: block;
@@ -679,7 +679,7 @@ form:focus-within {
 }
 .calendar-divider {
   border: none;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid rgba(226, 241, 248, 0.1);
   margin: 10px 0;
 }
 

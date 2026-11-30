@@ -154,9 +154,9 @@ ShellRoot {
     }
     WallPaper {
         id: wallPaper
-        wallpaperMode: "life-wallpaper"     // "pictures" | "videos" | "wallpaper-engine" | "life-wallpaper"
+        wallpaperMode: "wallpaper-engine"     // "pictures" | "videos" | "wallpaper-engine" | "life-wallpaper"
         baseDir: "~/Pictures/Wallpapers"
-        subDir: "gruvbox"
+        subDir: ""
         intervalSeconds: 900
         fpsWall: "60"
         lifePreset: ""          // or "" to use ~/.config/life-wallpaper/config.toml
@@ -2983,7 +2983,7 @@ ShellRoot {
 
         Rectangle {
             anchors.fill: parent
-            color: "black"
+            color: Theme.background
             Image {
                 id: powerBgImage
                 anchors.fill: parent
@@ -3000,7 +3000,7 @@ ShellRoot {
             }
             Rectangle {
                 anchors.fill: parent
-                color: Qt.rgba(0, 0, 0, 0.6)
+                color: Theme.withAlpha(Theme.background, 0.6)
             }
         }
 

@@ -119,9 +119,9 @@ Item {
             height: 360
             anchors.centerIn: parent
             radius: 16
-            color: "#282828"
+            color: Theme.background
             border.width: 2
-            border.color: "#83a598"
+            border.color: Theme.info
 
             ColumnLayout {
                 anchors.centerIn: parent
@@ -129,7 +129,7 @@ Item {
 
                 Text {
                     text: root.weatherIcon
-                    color: "#83a598"
+                    color: Theme.info
                     font.family: root.fontFamily
                     font.pixelSize: 64
                     Layout.alignment: Qt.AlignHCenter
@@ -137,7 +137,7 @@ Item {
 
                 Text {
                     text: root.temperature
-                    color: "#ebdbb2"
+                    color: Theme.text
                     font.family: root.fontFamily
                     font.pixelSize: root.fontSize + 12
                     font.bold: true
@@ -146,7 +146,7 @@ Item {
 
                 Text {
                     text: root.condition
-                    color: "#fabd2f"
+                    color: Theme.accent
                     font.family: root.fontFamily
                     font.pixelSize: root.fontSize
                     Layout.alignment: Qt.AlignHCenter
@@ -155,7 +155,7 @@ Item {
                 Text {
                     visible: root.hasError
                     text: root.errorMessage
-                    color: "#fb4934"
+                    color: Theme.danger
                     font.family: root.fontFamily
                     font.pixelSize: root.fontSize - 1
                     Layout.alignment: Qt.AlignHCenter
@@ -174,21 +174,21 @@ Item {
 
                     Text {
                         text: root.feelsLike
-                        color: "#a89984"
+                        color: Theme.textMuted
                         font.family: root.fontFamily
                         font.pixelSize: root.fontSize - 1
                         Layout.alignment: Qt.AlignHCenter
                     }
                     Text {
                         text: root.humidity
-                        color: "#a89984"
+                        color: Theme.textMuted
                         font.family: root.fontFamily
                         font.pixelSize: root.fontSize - 1
                         Layout.alignment: Qt.AlignHCenter
                     }
                     Text {
                         text: root.wind
-                        color: "#a89984"
+                        color: Theme.textMuted
                         font.family: root.fontFamily
                         font.pixelSize: root.fontSize - 1
                         Layout.alignment: Qt.AlignHCenter
@@ -200,15 +200,15 @@ Item {
                     width: 100
                     height: 30
                     radius: 15
-                    color: "#504945"
+                    color: Theme.surfaceAlt
                     border.width: 2
-                    border.color: "#7c6f64"
+                    border.color: Theme.border
                     Layout.alignment: Qt.AlignHCenter
 
                     Text {
                         anchors.centerIn: parent
                         text: "Close"
-                        color: "#ebdbb2"
+                        color: Theme.text
                         font.family: root.fontFamily
                         font.pixelSize: root.fontSize
                     }
@@ -218,12 +218,12 @@ Item {
                         cursorShape: Qt.PointingHandCursor
                         hoverEnabled: true
                         onEntered: {
-                            weatherCloseBtn.color = "#7c6f64";
-                            weatherCloseBtn.border.color = "#ebdbb2";
+                            weatherCloseBtn.color = Theme.buttonHoverBg;
+                            weatherCloseBtn.border.color = Theme.hoverBorder;
                         }
                         onExited: {
-                            weatherCloseBtn.color = "#504945";
-                            weatherCloseBtn.border.color = "#7c6f64";
+                            weatherCloseBtn.color = Theme.buttonBg;
+                            weatherCloseBtn.border.color = Theme.border;
                         }
                         onClicked: root.active = false
                     }

@@ -493,9 +493,9 @@ Item {
     component PillButton: Rectangle {
         id: btn
         property string label: ""
-        property color fill: "#504945"
-        property color hoverFill: "#7c6f64"
-        property color textColor: "#ebdbb2"
+        property color fill: Theme.buttonBg
+        property color hoverFill: Theme.buttonHoverBg
+        property color textColor: Theme.buttonText
         property bool bold: false
         property bool dimmed: false
         signal clicked
@@ -504,7 +504,7 @@ Item {
         radius: 15
         color: (btnMouse.containsMouse && !btn.dimmed) ? btn.hoverFill : btn.fill
         border.width: 2
-        border.color: (btnMouse.containsMouse && !btn.dimmed) ? "#ebdbb2" : "#7c6f64"
+        border.color: (btnMouse.containsMouse && !btn.dimmed) ? Theme.hoverBorder : Theme.border
         opacity: btn.dimmed ? 0.4 : 1.0
 
         Text {
@@ -538,9 +538,9 @@ Item {
         Layout.fillWidth: true
         Layout.preferredHeight: 34
         radius: 8
-        color: "#3c3836"
+        color: Theme.surface
         border.width: 1
-        border.color: textInput.activeFocus ? "#ebdbb2" : "#504945"
+        border.color: textInput.activeFocus ? Theme.hoverBorder : Theme.surfaceAlt
 
         TextInput {
             id: textInput
@@ -548,7 +548,7 @@ Item {
             anchors.leftMargin: 8
             anchors.rightMargin: 8
             verticalAlignment: TextInput.AlignVCenter
-            color: "#ebdbb2"
+            color: Theme.text
             font.family: Theme.fontFamily
             font.pixelSize: Theme.fontSize
             echoMode: field.secret ? TextInput.Password : TextInput.Normal
@@ -565,7 +565,7 @@ Item {
             verticalAlignment: Text.AlignVCenter
             visible: textInput.text === ""
             text: field.placeholder
-            color: "#928374"
+            color: Theme.textMuted
             font: textInput.font
         }
     }
@@ -594,9 +594,9 @@ Item {
             height: 480
             anchors.centerIn: parent
             radius: 16
-            color: "#282828"
+            color: Theme.background
             border.width: 2
-            border.color: "#7c6f64"
+            border.color: Theme.border
 
             ColumnLayout {
                 anchors.fill: parent
@@ -607,7 +607,7 @@ Item {
                     Layout.fillWidth: true
                     Text {
                         text: root.wifiEnabled ? "WiFi" : "WiFi (disabled)"
-                        color: "#ebdbb2"
+                        color: Theme.text
                         font.family: root.fontFamily
                         font.pixelSize: root.fontSize + 4
                         font.bold: true
@@ -621,13 +621,13 @@ Item {
                         Layout.preferredWidth: 60
                         Layout.preferredHeight: 30
                         radius: 15
-                        color: root.wifiEnabled ? "#83a598" : "#fb4934"
+                        color: root.wifiEnabled ? Theme.info : Theme.danger
                         border.width: 2
-                        border.color: "#7c6f64"
+                        border.color: Theme.border
                         Text {
                             anchors.centerIn: parent
                             text: root.wifiEnabled ? "On" : "Off"
-                            color: "#282828"
+                            color: Theme.background
                             font.family: root.fontFamily
                             font.pixelSize: root.fontSize
                             font.bold: true
@@ -636,8 +636,8 @@ Item {
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
                             hoverEnabled: true
-                            onEntered: wifiToggle.border.color = "#ebdbb2"
-                            onExited: wifiToggle.border.color = "#7c6f64"
+                            onEntered: wifiToggle.border.color = Theme.hoverBorder
+                            onExited: wifiToggle.border.color = Theme.border
                             onClicked: root.toggleWifi()
                         }
                     }
@@ -661,9 +661,9 @@ Item {
                             width: ListView.view.width
                             height: 40
                             radius: 8
-                            color: modelData.inUse ? "#3c3836" : "#504945"
+                            color: modelData.inUse ? Theme.surface : Theme.surfaceAlt
                             border.width: 1
-                            border.color: rowMouse.containsMouse ? "#ebdbb2" : (modelData.inUse ? "#7c6f64" : "#504945")
+                            border.color: rowMouse.containsMouse ? Theme.hoverBorder : (modelData.inUse ? Theme.border : Theme.surfaceAlt)
 
                             MouseArea {
                                 id: rowMouse
@@ -683,13 +683,13 @@ Item {
                                 Text {
                                     Layout.preferredWidth: 12
                                     text: row.modelData.inUse ? "\u25B6" : ""
-                                    color: "#83a598"
+                                    color: Theme.info
                                     font.family: root.fontFamily
                                     font.pixelSize: root.fontSize - 2
                                 }
                                 Text {
                                     text: row.modelData.ssid
-                                    color: "#ebdbb2"
+                                    color: Theme.text
                                     font.family: root.fontFamily
                                     font.pixelSize: root.fontSize
                                     elide: Text.ElideRight
@@ -697,13 +697,13 @@ Item {
                                 }
                                 Text {
                                     text: row.isOpen ? "open" : row.modelData.security
-                                    color: "#928374"
+                                    color: Theme.textMuted
                                     font.family: root.fontFamily
                                     font.pixelSize: root.fontSize - 3
                                 }
                                 Text {
                                     text: row.modelData.signal + "%"
-                                    color: "#fabd2f"
+                                    color: Theme.accent
                                     font.family: root.fontFamily
                                     font.pixelSize: root.fontSize - 2
                                 }
@@ -711,7 +711,7 @@ Item {
                                     // Saved-profile marker
                                     visible: row.modelData.saved
                                     text: "\uf0c7"
-                                    color: "#928374"
+                                    color: Theme.textMuted
                                     font.family: root.fontFamily
                                     font.pixelSize: root.fontSize - 2
                                 }
@@ -720,7 +720,7 @@ Item {
                                     // networks. Tap once to arm, again to confirm.
                                     visible: row.modelData.saved && !row.modelData.inUse
                                     text: root.pendingForgetSsid === row.modelData.ssid ? "Sure?" : "\uf1f8"
-                                    color: root.pendingForgetSsid === row.modelData.ssid ? "#fb4934" : "#928374"
+                                    color: root.pendingForgetSsid === row.modelData.ssid ? Theme.danger : Theme.textMuted
                                     font.family: root.fontFamily
                                     font.pixelSize: root.fontSize - 2
 
@@ -739,7 +739,7 @@ Item {
                         anchors.centerIn: parent
                         visible: !root.wifiEnabled || root.networks.length === 0
                         text: !root.wifiEnabled ? "WiFi is disabled" : (root.hasScanned ? "No networks found" : "Scanning\u2026")
-                        color: "#928374"
+                        color: Theme.textMuted
                         font.family: root.fontFamily
                         font.pixelSize: root.fontSize
                     }
@@ -749,7 +749,7 @@ Item {
                     Layout.fillWidth: true
                     visible: root.statusMessage !== ""
                     text: root.statusMessage
-                    color: "#fabd2f"
+                    color: Theme.warning
                     font.family: root.fontFamily
                     font.pixelSize: root.fontSize - 2
                     wrapMode: Text.WordWrap
@@ -786,7 +786,7 @@ Item {
             id: dialogOverlay
             visible: root.dialogMode !== ""
             anchors.fill: parent
-            color: "#000000AA"
+            color: Theme.overlayDim
 
             MouseArea {
                 // Swallow clicks so they don't fall through to the network list.
@@ -799,9 +799,9 @@ Item {
                 height: root.dialogMode === "manual" ? 230 : 170
                 anchors.centerIn: parent
                 radius: 12
-                color: "#282828"
+                color: Theme.background
                 border.width: 2
-                border.color: "#7c6f64"
+                border.color: Theme.border
 
                 ColumnLayout {
                     anchors.fill: parent
@@ -810,7 +810,7 @@ Item {
 
                     Text {
                         text: root.dialogMode === "manual" ? "Manual / Hidden SSID" : "Password for \"" + root.pendingSsid + "\""
-                        color: "#ebdbb2"
+                        color: Theme.text
                         font.family: root.fontFamily
                         font.pixelSize: root.fontSize
                         font.bold: true
@@ -851,9 +851,9 @@ Item {
                         PillButton {
                             Layout.fillWidth: true
                             label: "Connect"
-                            fill: "#83a598"
-                            hoverFill: "#83a598"
-                            textColor: "#282828"
+                            fill: Theme.info
+                            hoverFill: Theme.info
+                            textColor: Theme.background
                             bold: true
                             onClicked: root.submitDialog()
                         }

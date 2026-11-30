@@ -11,7 +11,7 @@ hl.config({
 			enabled = true,
 			range = 4,
 			render_power = 3,
-			color = "rgba(282828ee)",
+			color = "rgba(0a0612ee)",
 		},
 
 		blur = {

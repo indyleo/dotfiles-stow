@@ -5,9 +5,9 @@ hl.config({
 
 		border_size = 3,
 
-		-- Gruvbox Theme Colors
-		["col.active_border"] = { colors = { "rgba(83a598ee)", "rgba(d3869bee)" }, angle = 45 },
-		["col.inactive_border"] = "rgba(504945aa)",
+		-- Celeste: Aurora Summit Theme Colors
+		["col.active_border"] = { colors = { "rgba(52eb9eee)", "rgba(4deeeaee)" }, angle = 45 },
+		["col.inactive_border"] = "rgba(1a122eaa)",
 
 		-- Set to true to enable resizing windows by clicking and dragging on borders and gaps
 		resize_on_border = false,
