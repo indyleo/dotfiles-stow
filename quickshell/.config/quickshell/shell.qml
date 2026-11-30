@@ -1763,8 +1763,8 @@ ShellRoot {
                                         anchors.left: parent.left
                                         anchors.leftMargin: 6
                                         anchors.verticalCenter: parent.verticalCenter
-                                        text: Theme.statusNetwork
-                                        color: root.cal13
+                                        text: root.wifiText
+                                        color: Theme.statusNetwork
                                         font.pixelSize: root.fontSize
                                         font.family: root.fontFamily
                                         opacity: parent.width > 5 ? 1 : 0
