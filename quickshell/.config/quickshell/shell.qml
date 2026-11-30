@@ -728,10 +728,10 @@ ShellRoot {
                             Layout.preferredWidth: 22
                             Layout.preferredHeight: 22
                             Layout.alignment: Qt.AlignVCenter
-                            Image {
+                            AnimatedImage {
                                 id: profileImg
                                 anchors.fill: parent
-                                source: "icon.png"
+                                source: "icon.gif"
                                 fillMode: Image.PreserveAspectCrop
                                 visible: false
                             }
