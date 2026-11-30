@@ -176,6 +176,7 @@ ZVM_SYSTEM_CLIPBOARD_ENABLED=true
 source $PLUGINDIR/fzf-tab/fzf-tab.plugin.zsh 2>/dev/null
 zstyle ':fzf-tab:complete:cd:*' fzf-preview 'eza -1 --color=always --icons=always $realpath'
 zstyle ':fzf-tab:*' switch-group '<' '>'
+zstyle ':fzf-tab:*' fzf-flags ${=FZF_DEFAULT_OPTS}
 
 # Loading zsh plugins (LAST)
 source $PLUGINDIR/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh 2>/dev/null
