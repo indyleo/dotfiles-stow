@@ -1,68 +1,678 @@
-/* Celeste GTK4 / libadwaita user stylesheet.
- * GTK4 applications may define their own widget styling; this is a best-effort
- * user override, not a replacement for a fully ported libadwaita theme.
- */
-@define-color window_bg_color #0a0612;
-@define-color window_fg_color #e2f1f8;
-@define-color view_bg_color #120c20;
-@define-color view_fg_color #e2f1f8;
-@define-color headerbar_bg_color #1a122e;
-@define-color headerbar_fg_color #e2f1f8;
-@define-color card_bg_color #1a122e;
-@define-color card_fg_color #e2f1f8;
-@define-color popover_bg_color #1a122e;
-@define-color popover_fg_color #e2f1f8;
-@define-color dialog_bg_color #1a122e;
-@define-color dialog_fg_color #e2f1f8;
-@define-color accent_color #52eb9e;
-@define-color accent_bg_color #32845f;
-@define-color accent_fg_color #e2f1f8;
-@define-color destructive_color #ff9f1c;
-@define-color success_color #52eb9e;
-@define-color warning_color #f5bc69;
-@define-color error_color #d94f90;
+/* ============================================================
+   AURORA — GTK 4 THEME OVERRIDES
+   Palette: Deep Indigo / Midnight Violet / Aurora Green
+   ============================================================ */
 
-window, .background {
-  background: #0a0612;
-  color: #e2f1f8;
+/* -------------------- COLOR DEFINITIONS -------------------- */
+
+@define-color bg #0a0612;
+@define-color bg0 #0a0612;
+@define-color bg0_soft #120c20;
+@define-color bg1 #1a122e;
+@define-color bg2 #322d46;
+@define-color bg3 #46435a;
+@define-color bg4 #5e5e73;
+
+@define-color fg #e2f1f8;
+@define-color fg1 #cad6e0;
+@define-color fg2 #a6aebb;
+@define-color fg3 #7e8293;
+
+@define-color green #52eb9e;
+@define-color green_dim #44bd82;
+@define-color green_dark #32845f;
+@define-color green_deep #25614a;
+
+@define-color cyan #4deeea;
+@define-color cyan_dim #40c0bf;
+@define-color cyan_dark #2f8689;
+@define-color cyan_deep #22646a;
+
+@define-color orange #ff9f1c;
+@define-color orange_dim #ce801a;
+@define-color orange_dark #915a18;
+@define-color orange_deep #6b4212;
+
+@define-color pink #d94f90;
+@define-color pink_dim #b04077;
+@define-color pink_dark #7c2e57;
+@define-color pink_deep #5a2241;
+
+@define-color amber #f5bc69;
+@define-color amber_dim #c69858;
+@define-color amber_dark #8b6a42;
+@define-color amber_deep #6a5033;
+
+@define-color mint #50ecc4;
+@define-color mint_dark #308474;
+
+/* -------------------- GLOBAL -------------------- */
+
+* {
+  color: @fg;
+  outline-color: @green;
+  caret-color: @green;
 }
-headerbar, .titlebar {
-  background: #1a122e;
-  color: #e2f1f8;
-  border-color: #46435a;
+
+window,
+.background {
+  background-color: @bg;
+  color: @fg;
+}
+
+window:backdrop {
+  background-color: @bg;
+}
+
+.view,
+textview,
+textview text,
+listview,
+columnview {
+  background-color: @bg0_soft;
+  color: @fg;
+}
+
+*:disabled {
+  color: @fg3;
+}
+
+/* -------------------- SELECTION -------------------- */
+
+*:selected {
+  background-color: @green_dark;
+  color: @fg;
+}
+
+entry selection,
+textview text selection {
+  background-color: @green;
+  color: @bg;
+}
+
+/* -------------------- BUTTONS -------------------- */
+
+button {
+  background-color: @bg2;
+  color: @fg;
+  border: 1px solid @bg3;
+  border-radius: 7px;
+  box-shadow: none;
+  text-shadow: none;
+}
+
+button:hover {
+  background-color: @bg3;
+  border-color: @green_dim;
+  color: @fg;
+}
+
+button:active,
+button:checked {
+  background-color: @green_dark;
+  border-color: @green;
+  color: @fg;
+}
+
+button:disabled {
+  background-color: @bg0_soft;
+  border-color: @bg2;
+  color: @fg3;
+}
+
+button.suggested-action {
+  background-color: @green_dark;
+  border-color: @green;
+  color: @fg;
+}
+
+button.suggested-action:hover {
+  background-color: @green;
+  color: @bg;
+}
+
+button.destructive-action {
+  background-color: @pink_dark;
+  border-color: @pink;
+  color: @fg;
+}
+
+button.destructive-action:hover {
+  background-color: @pink;
+  color: @bg;
+}
+
+button.flat {
+  background-color: transparent;
+  border-color: transparent;
+}
+
+button.flat:hover {
+  background-color: @bg2;
+  border-color: @bg3;
+}
+
+button:focus-visible {
+  border-color: @cyan;
+}
+
+/* -------------------- ENTRIES -------------------- */
+
+entry,
+spinbutton,
+searchentry,
+passwordentry {
+  background-color: @bg0_soft;
+  color: @fg;
+  border: 1px solid @bg3;
+  border-radius: 6px;
+  caret-color: @green;
   box-shadow: none;
 }
-.card, .boxed-list, .content-view, .navigation-sidebar,
-popover, popover contents, dialog, .sheet {
-  background-color: #1a122e;
-  color: #e2f1f8;
+
+entry:hover,
+spinbutton:hover,
+searchentry:hover {
+  border-color: @green_dim;
 }
-entry, spinbutton, textview, .view, listview, gridview {
-  background-color: #120c20;
-  color: #e2f1f8;
-  border-color: #46435a;
-  caret-color: #52eb9e;
+
+entry:focus,
+spinbutton:focus,
+searchentry:focus {
+  border-color: @green;
+  box-shadow: inset 0 0 0 1px @green_dark;
 }
-button {
-  background-image: none;
-  background-color: #322d46;
-  color: #e2f1f8;
-  border-color: #46435a;
+
+entry:disabled {
+  background-color: @bg;
+  color: @fg3;
 }
-button:hover {
-  background-color: #46435a;
+
+entry placeholder {
+  color: @fg3;
 }
-button:checked, button:active, button.suggested-action {
-  background-color: #32845f;
-  color: #e2f1f8;
+
+/* -------------------- HEADERBAR / TITLEBAR -------------------- */
+
+headerbar,
+.titlebar {
+  background-color: @bg1;
+  color: @fg;
+  border-bottom: 1px solid @bg3;
+  box-shadow: none;
 }
-selection {
-  background-color: #32845f;
-  color: #e2f1f8;
+
+headerbar:backdrop {
+  background-color: @bg1;
 }
-progressbar progress, scale highlight {
-  background-color: #52eb9e;
+
+headerbar button {
+  background-color: transparent;
+  border-color: transparent;
 }
+
+headerbar button:hover {
+  background-color: @bg2;
+  border-color: @bg3;
+}
+
+/* -------------------- MENUS -------------------- */
+
+menubar,
+popover.menu,
+.menu {
+  background-color: @bg1;
+  color: @fg;
+}
+
+menubar > item {
+  background-color: transparent;
+  color: @fg1;
+  padding: 5px 9px;
+}
+
+menubar > item:hover {
+  background-color: @bg2;
+  color: @green;
+}
+
+popover.menu contents {
+  background-color: @bg1;
+  color: @fg;
+  border: 1px solid @bg3;
+  border-radius: 8px;
+}
+
+popover.menu modelbutton {
+  background-color: transparent;
+  color: @fg;
+}
+
+popover.menu modelbutton:hover {
+  background-color: @bg2;
+  color: @green;
+}
+
+modelbutton {
+  color: @fg;
+}
+
+modelbutton:hover {
+  background-color: @bg2;
+  color: @green;
+}
+
+/* -------------------- POPOVERS -------------------- */
+
+popover,
+popover.background {
+  background-color: @bg1;
+  color: @fg;
+  border: 1px solid @bg3;
+  border-radius: 8px;
+  box-shadow: 0 4px 16px alpha(@bg, 0.7);
+}
+
+popover contents {
+  background-color: @bg1;
+  color: @fg;
+}
+
+/* -------------------- TOOLTIP -------------------- */
+
+tooltip,
+tooltip.background {
+  background-color: @bg2;
+  color: @fg;
+  border: 1px solid @green_dark;
+  border-radius: 5px;
+}
+
+/* -------------------- NOTEBOOK / TABS -------------------- */
+
+notebook {
+  background-color: @bg;
+  color: @fg;
+}
+
+notebook header {
+  background-color: @bg1;
+}
+
+notebook tab {
+  background-color: @bg1;
+  color: @fg2;
+  border: 1px solid transparent;
+  padding: 6px 12px;
+}
+
+notebook tab:hover {
+  background-color: @bg2;
+  color: @fg;
+}
+
+notebook tab:checked {
+  background-color: @bg;
+  color: @green;
+  border-color: @green_dark;
+}
+
+/* -------------------- TAB BAR -------------------- */
+
+tabbar {
+  background-color: @bg1;
+  color: @fg;
+}
+
+tabbar tab {
+  background-color: @bg1;
+  color: @fg2;
+}
+
+tabbar tab:hover {
+  background-color: @bg2;
+  color: @fg;
+}
+
+tabbar tab:checked {
+  background-color: @bg;
+  color: @green;
+}
+
+/* -------------------- LISTS / TREE VIEWS -------------------- */
+
+listview,
+columnview,
+list {
+  background-color: @bg0_soft;
+  color: @fg;
+}
+
+row {
+  background-color: transparent;
+  color: @fg;
+}
+
+row:hover {
+  background-color: @bg2;
+}
+
+row:selected {
+  background-color: @green_dark;
+  color: @fg;
+}
+
+columnview header {
+  background-color: @bg1;
+  color: @fg1;
+}
+
+columnview row {
+  border-bottom: 1px solid @bg2;
+}
+
+/* -------------------- CHECKBOXES / RADIO BUTTONS -------------------- */
+
+check,
+radio {
+  background-color: @bg2;
+  color: @fg;
+  border: 1px solid @fg3;
+  border-radius: 4px;
+}
+
+radio {
+  border-radius: 50%;
+}
+
+check:hover,
+radio:hover {
+  border-color: @green;
+}
+
+check:checked,
+radio:checked {
+  background-color: @green_dark;
+  color: @fg;
+  border-color: @green;
+}
+
+check:disabled,
+radio:disabled {
+  background-color: @bg;
+  border-color: @bg3;
+}
+
+/* -------------------- SWITCHES -------------------- */
+
+switch {
+  background-color: @bg3;
+  border: 1px solid @bg4;
+  border-radius: 999px;
+}
+
+switch:checked {
+  background-color: @green_dark;
+  border-color: @green;
+}
+
+switch slider {
+  background-color: @fg1;
+  border-radius: 50%;
+}
+
+switch:checked slider {
+  background-color: @green;
+}
+
+/* -------------------- SLIDERS -------------------- */
+
+scale trough {
+  background-color: @bg3;
+  border-radius: 999px;
+  min-height: 5px;
+}
+
+scale highlight {
+  background-color: @green_dim;
+  border-radius: 999px;
+}
+
+scale slider {
+  background-color: @green;
+  border: 2px solid @green_dark;
+  border-radius: 50%;
+  min-width: 13px;
+  min-height: 13px;
+}
+
+scale slider:hover {
+  background-color: @cyan;
+}
+
+/* -------------------- PROGRESS BARS -------------------- */
+
+progressbar trough {
+  background-color: @bg3;
+  border-radius: 5px;
+  min-height: 7px;
+}
+
+progressbar progress {
+  background-color: @green;
+  border-radius: 5px;
+}
+
+/* -------------------- SCROLLBARS -------------------- */
+
+scrollbar {
+  background-color: @bg0_soft;
+}
+
+scrollbar trough {
+  background-color: @bg0_soft;
+}
+
+scrollbar slider {
+  background-color: @bg3;
+  border-radius: 999px;
+  min-width: 7px;
+  min-height: 7px;
+}
+
+scrollbar slider:hover {
+  background-color: @green_dim;
+}
+
+scrollbar slider:active {
+  background-color: @green;
+}
+
+/* -------------------- SEPARATORS -------------------- */
+
 separator {
-  background-color: rgba(226, 241, 248, 0.08);
+  background-color: @bg3;
+  min-width: 1px;
+  min-height: 1px;
+}
+
+/* -------------------- COMBOBOX -------------------- */
+
+combobox,
+dropdown {
+  background-color: @bg1;
+  color: @fg;
+}
+
+combobox button,
+dropdown button {
+  background-color: @bg2;
+  color: @fg;
+  border-color: @bg3;
+}
+
+combobox button:hover,
+dropdown button:hover {
+  background-color: @bg3;
+}
+
+/* -------------------- INFO / ERROR / WARNING -------------------- */
+
+infobar {
+  background-color: @bg1;
+  color: @fg;
+}
+
+infobar.info {
+  border-left: 3px solid @cyan;
+}
+
+infobar.warning {
+  border-left: 3px solid @orange;
+}
+
+infobar.error {
+  border-left: 3px solid @pink;
+}
+
+infobar.question {
+  border-left: 3px solid @green;
+}
+
+/* -------------------- LINKS -------------------- */
+
+*:link {
+  color: @cyan;
+}
+
+*:visited {
+  color: @pink;
+}
+
+*:link:hover {
+  color: @green;
+}
+
+/* -------------------- FRAMES / PANELS -------------------- */
+
+frame {
+  border-color: @bg3;
+}
+
+scrolledwindow {
+  background-color: @bg0_soft;
+}
+
+viewport {
+  background-color: @bg0_soft;
+}
+
+/* -------------------- SPINBUTTON -------------------- */
+
+spinbutton button {
+  background-color: @bg2;
+  border-color: @bg3;
+}
+
+spinbutton button:hover {
+  background-color: @bg3;
+  color: @green;
+}
+
+/* -------------------- CALENDAR -------------------- */
+
+calendar {
+  background-color: @bg1;
+  color: @fg;
+  border: 1px solid @bg3;
+}
+
+calendar.header {
+  background-color: @bg2;
+  color: @green;
+}
+
+calendar.button {
+  background-color: transparent;
+  color: @cyan;
+}
+
+calendar.button:hover {
+  background-color: @bg3;
+}
+
+calendar:selected {
+  background-color: @green_dark;
+  color: @fg;
+}
+
+/* -------------------- SIDEBARS -------------------- */
+
+.navigation-sidebar,
+.sidebar {
+  background-color: @bg1;
+  color: @fg;
+}
+
+.navigation-sidebar row:hover,
+.sidebar row:hover {
+  background-color: @bg2;
+}
+
+.navigation-sidebar row:selected,
+.sidebar row:selected {
+  background-color: @green_dark;
+  color: @fg;
+}
+
+/* -------------------- TOOLBARS / ACTIONBARS -------------------- */
+
+toolbar,
+actionbar {
+  background-color: @bg1;
+  color: @fg;
+  border-color: @bg3;
+}
+
+/* -------------------- STATUS / MUTED TEXT -------------------- */
+
+statusbar {
+  background-color: @bg1;
+  color: @fg2;
+}
+
+.dim-label {
+  color: @fg3;
+}
+
+/* -------------------- LEVEL BAR -------------------- */
+
+levelbar trough {
+  background-color: @bg3;
+  border-radius: 5px;
+}
+
+levelbar block.filled {
+  background-color: @green;
+  border-radius: 5px;
+}
+
+levelbar block.empty {
+  background-color: @bg3;
+}
+
+/* -------------------- EXPANDER -------------------- */
+
+expander title {
+  color: @fg;
+}
+
+expander title:hover {
+  color: @green;
+}
+
+/* -------------------- FRAMEWORK / FALLBACK -------------------- */
+
+undershoot {
+  background-color: transparent;
 }
