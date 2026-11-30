@@ -135,7 +135,7 @@ bindkey -M vicmd '^e' _edit_command_line
 [[ -f "$SDOTDIR/alias.zsh" ]] && source "$SDOTDIR/alias.zsh"
 [[ -f "$SDOTDIR/function.zsh" ]] && source "$SDOTDIR/function.zsh"
 [[ -f "$SDOTDIR/hooks.zsh" ]] && source "$SDOTDIR/hooks.zsh"
-[[ -f "$SDOTDIR/glados.zsh" ]] && source "$SDOTDIR/glados.zsh"
+[[ -f "$SDOTDIR/companion_term.zsh" ]] && source "$SDOTDIR/companion_term.zsh"
 
 # ------------------------------------------------------------
 # direnv: per-directory environment loading

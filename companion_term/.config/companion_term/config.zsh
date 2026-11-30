@@ -15,7 +15,7 @@
 #
 # Bundled or user theme by name (looks in ~/.config/companion_term/themes/
 # first, then the bundled themes/):
-# COMPANION_THEME=glados            # glados | minimal | <your own>
+COMPANION_THEME=celeste            # glados | celeste | minimal | <your own>
 #
 # A specific file (takes precedence over COMPANION_THEME):
 # COMPANION_THEME_FILE=~/dotfiles/mytheme.zsh
