@@ -1,0 +1,4 @@
+# ~/.gtkrc-2.0.mine
+
+# Aurora palette — lets GTK2 apps follow the GTK3/4 theme colors.
+gtk-color-scheme = "bg_color:#0a0612\nfg_color:#e2f1f8\nbase_color:#120c20\ntext_color:#e2f1f8\nselected_bg_color:#32845f\nselected_fg_color:#e2f1f8\ntooltip_bg_color:#322d46\ntooltip_fg_color:#e2f1f8\nlink_color:#4deeea"

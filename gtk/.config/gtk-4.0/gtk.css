@@ -49,6 +49,53 @@
 @define-color mint #50ecc4;
 @define-color mint_dark #308474;
 
+/* --------------- LIBADWAITA NAMED COLORS --------------- */
+
+@define-color accent_color @green;
+@define-color accent_bg_color @green_dark;
+@define-color accent_fg_color @bg;
+
+@define-color window_bg_color @bg;
+@define-color window_fg_color @fg;
+@define-color view_bg_color @bg0_soft;
+@define-color view_fg_color @fg;
+
+@define-color headerbar_bg_color @bg1;
+@define-color headerbar_fg_color @fg;
+@define-color headerbar_border_color @bg3;
+@define-color headerbar_backdrop_color @bg1;
+@define-color headerbar_shade_color @bg;
+
+@define-color card_bg_color @bg1;
+@define-color card_fg_color @fg;
+@define-color card_shade_color @bg;
+
+@define-color dialog_bg_color @bg1;
+@define-color dialog_fg_color @fg;
+@define-color popover_bg_color @bg1;
+@define-color popover_fg_color @fg;
+
+@define-color sidebar_bg_color @bg1;
+@define-color sidebar_fg_color @fg;
+@define-color sidebar_backdrop_color @bg1;
+@define-color sidebar_shade_color @bg;
+
+@define-color destructive_color @pink;
+@define-color destructive_bg_color @pink_dark;
+@define-color destructive_fg_color @fg;
+
+@define-color success_color @green;
+@define-color success_bg_color @green_dark;
+@define-color success_fg_color @bg;
+
+@define-color warning_color @orange;
+@define-color warning_bg_color @orange_dark;
+@define-color warning_fg_color @bg;
+
+@define-color error_color @pink;
+@define-color error_bg_color @pink_dark;
+@define-color error_fg_color @fg;
+
 /* -------------------- GLOBAL -------------------- */
 
 * {
@@ -159,6 +206,79 @@ button:focus-visible {
   border-color: @cyan;
 }
 
+/* -------------------- STATE BUTTONS -------------------- */
+
+button.error {
+  background-color: @pink_dark;
+  border-color: @pink;
+  color: @fg;
+}
+button.error:hover {
+  background-color: @pink;
+  color: @bg;
+}
+
+button.warning {
+  background-color: @orange_dark;
+  border-color: @orange;
+  color: @fg;
+}
+button.warning:hover {
+  background-color: @orange;
+  color: @bg;
+}
+
+button.success {
+  background-color: @green_dark;
+  border-color: @green;
+  color: @fg;
+}
+button.success:hover {
+  background-color: @green;
+  color: @bg;
+}
+
+/* -------------------- LINKED WIDGETS -------------------- */
+
+.linked button,
+.linked entry,
+.linked spinbutton,
+.linked menubutton,
+.linked dropdown button,
+.linked searchentry {
+  border-radius: 0;
+  border-left-width: 0;
+}
+
+.linked button:first-child,
+.linked entry:first-child,
+.linked spinbutton:first-child,
+.linked menubutton:first-child,
+.linked dropdown:first-child button,
+.linked searchentry:first-child {
+  border-top-left-radius: 7px;
+  border-bottom-left-radius: 7px;
+  border-left-width: 1px;
+}
+
+.linked button:last-child,
+.linked entry:last-child,
+.linked spinbutton:last-child,
+.linked menubutton:last-child,
+.linked dropdown:last-child button,
+.linked searchentry:last-child {
+  border-top-right-radius: 7px;
+  border-bottom-right-radius: 7px;
+}
+
+.linked button:only-child,
+.linked entry:only-child,
+.linked spinbutton:only-child,
+.linked menubutton:only-child {
+  border-radius: 7px;
+  border-left-width: 1px;
+}
+
 /* -------------------- ENTRIES -------------------- */
 
 entry,
@@ -195,6 +315,25 @@ entry placeholder {
   color: @fg3;
 }
 
+entry.error,
+spinbutton.error,
+searchentry.error {
+  border-color: @pink;
+  color: @pink;
+}
+entry.warning,
+spinbutton.warning,
+searchentry.warning {
+  border-color: @orange;
+  color: @orange;
+}
+entry.success,
+spinbutton.success,
+searchentry.success {
+  border-color: @green;
+  color: @green;
+}
+
 /* -------------------- HEADERBAR / TITLEBAR -------------------- */
 
 headerbar,
@@ -207,6 +346,7 @@ headerbar,
 
 headerbar:backdrop {
   background-color: @bg1;
+  color: @fg2;
 }
 
 headerbar button {
@@ -217,6 +357,42 @@ headerbar button {
 headerbar button:hover {
   background-color: @bg2;
   border-color: @bg3;
+}
+
+headerbar:backdrop button {
+  color: @fg2;
+}
+
+headerbar:backdrop button:hover {
+  color: @fg;
+}
+
+/* -------------------- WINDOW CONTROLS -------------------- */
+
+windowcontrols button,
+.titlebutton {
+  background-color: transparent;
+  border-color: transparent;
+  border-radius: 9999px;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+}
+
+windowcontrols button:hover,
+.titlebutton:hover {
+  background-color: @bg2;
+}
+
+windowcontrols button:active,
+.titlebutton:active {
+  background-color: @bg3;
+}
+
+windowcontrols button.close:hover,
+.titlebutton.close:hover {
+  background-color: @pink_dark;
+  color: @fg;
 }
 
 /* -------------------- MENUS -------------------- */
@@ -281,6 +457,12 @@ popover contents {
   color: @fg;
 }
 
+popover > arrow,
+popover.background > arrow {
+  background-color: @bg1;
+  border: 1px solid @bg3;
+}
+
 /* -------------------- TOOLTIP -------------------- */
 
 tooltip,
@@ -342,7 +524,27 @@ tabbar tab:checked {
   color: @green;
 }
 
-/* -------------------- LISTS / TREE VIEWS -------------------- */
+/* -------------------- STACK SWITCHER -------------------- */
+
+stackswitcher > button {
+  background-color: transparent;
+  border-color: transparent;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  color: @fg2;
+}
+
+stackswitcher > button:hover {
+  color: @fg;
+  background-color: alpha(@bg2, 0.5);
+}
+
+stackswitcher > button:checked {
+  color: @green;
+  border-bottom-color: @green;
+}
+
+/* -------------------- LISTS / COLUMN VIEWS -------------------- */
 
 listview,
 columnview,
@@ -394,7 +596,9 @@ radio:hover {
 }
 
 check:checked,
-radio:checked {
+radio:checked,
+check:indeterminate,
+radio:indeterminate {
   background-color: @green_dark;
   color: @fg;
   border-color: @green;
@@ -404,6 +608,15 @@ check:disabled,
 radio:disabled {
   background-color: @bg;
   border-color: @bg3;
+}
+
+check:checked:disabled,
+radio:checked:disabled,
+check:indeterminate:disabled,
+radio:indeterminate:disabled {
+  background-color: @green_deep;
+  border-color: @green_dark;
+  color: @fg3;
 }
 
 /* -------------------- SWITCHES -------------------- */
@@ -426,6 +639,24 @@ switch slider {
 
 switch:checked slider {
   background-color: @green;
+}
+
+switch:disabled {
+  background-color: @bg2;
+  border-color: @bg3;
+}
+
+switch:disabled slider {
+  background-color: @fg3;
+}
+
+switch:checked:disabled {
+  background-color: @green_deep;
+  border-color: @green_dark;
+}
+
+switch:checked:disabled slider {
+  background-color: @green_dark;
 }
 
 /* -------------------- SLIDERS -------------------- */
@@ -453,6 +684,19 @@ scale slider:hover {
   background-color: @cyan;
 }
 
+scale:disabled trough {
+  background-color: @bg2;
+}
+
+scale:disabled highlight {
+  background-color: @green_deep;
+}
+
+scale:disabled slider {
+  background-color: @bg3;
+  border-color: @bg4;
+}
+
 /* -------------------- PROGRESS BARS -------------------- */
 
 progressbar trough {
@@ -464,6 +708,42 @@ progressbar trough {
 progressbar progress {
   background-color: @green;
   border-radius: 5px;
+}
+
+progressbar:disabled trough {
+  background-color: @bg2;
+}
+
+progressbar:disabled progress {
+  background-color: @green_deep;
+}
+
+/* -------------------- LEVEL BAR -------------------- */
+
+levelbar trough {
+  background-color: @bg3;
+  border-radius: 5px;
+}
+
+levelbar block.filled,
+levelbar block.high,
+levelbar block.low,
+levelbar block.full {
+  background-color: @green;
+  border-radius: 5px;
+}
+
+levelbar block.empty {
+  background-color: @bg3;
+}
+
+levelbar.discrete block {
+  background-color: @bg3;
+  border-radius: 3px;
+}
+
+levelbar.discrete block.filled {
+  background-color: @green;
 }
 
 /* -------------------- SCROLLBARS -------------------- */
@@ -491,6 +771,14 @@ scrollbar slider:active {
   background-color: @green;
 }
 
+scrollbar.overlay-indicator:not(.dragging):not(.hovering) slider {
+  background-color: alpha(@fg3, 0.4);
+}
+
+scrollbar.overlay-indicator:not(.dragging):not(.hovering):hover slider {
+  background-color: alpha(@fg2, 0.6);
+}
+
 /* -------------------- SEPARATORS -------------------- */
 
 separator {
@@ -499,7 +787,7 @@ separator {
   min-height: 1px;
 }
 
-/* -------------------- COMBOBOX -------------------- */
+/* -------------------- COMBOBOX / DROPDOWN -------------------- */
 
 combobox,
 dropdown {
@@ -517,6 +805,27 @@ dropdown button {
 combobox button:hover,
 dropdown button:hover {
   background-color: @bg3;
+}
+
+dropdown popover,
+dropdown popover listview {
+  background-color: @bg1;
+  color: @fg;
+  border: 1px solid @bg3;
+  border-radius: 8px;
+}
+
+dropdown popover listview > row {
+  background-color: transparent;
+}
+
+dropdown popover listview > row:hover {
+  background-color: @bg2;
+}
+
+dropdown popover listview > row:selected {
+  background-color: @green_dark;
+  color: @fg;
 }
 
 /* -------------------- INFO / ERROR / WARNING -------------------- */
@@ -540,6 +849,22 @@ infobar.error {
 
 infobar.question {
   border-left: 3px solid @green;
+}
+
+.banner {
+  background-color: @bg1;
+  color: @fg;
+  border-bottom: 1px solid @bg3;
+}
+
+/* -------------------- TOAST -------------------- */
+
+.toast {
+  background-color: @bg2;
+  color: @fg;
+  border: 1px solid @bg3;
+  border-radius: 9999px;
+  box-shadow: 0 4px 12px alpha(@bg, 0.5);
 }
 
 /* -------------------- LINKS -------------------- */
@@ -568,6 +893,14 @@ scrolledwindow {
 
 viewport {
   background-color: @bg0_soft;
+}
+
+undershoot,
+undershoot.top,
+undershoot.bottom,
+undershoot.left,
+undershoot.right {
+  background-color: transparent;
 }
 
 /* -------------------- SPINBUTTON -------------------- */
@@ -609,6 +942,20 @@ calendar:selected {
   color: @fg;
 }
 
+/* -------------------- EXPANDER -------------------- */
+
+expander title {
+  color: @fg;
+}
+
+expander title:hover {
+  color: @green;
+}
+
+expander arrow {
+  color: @fg2;
+}
+
 /* -------------------- SIDEBARS -------------------- */
 
 .navigation-sidebar,
@@ -626,6 +973,158 @@ calendar:selected {
 .sidebar row:selected {
   background-color: @green_dark;
   color: @fg;
+}
+
+/* -------------------- PLACES SIDEBAR / PATHBAR -------------------- */
+
+placessidebar,
+placessidebar list {
+  background-color: @bg1;
+  color: @fg;
+}
+
+placessidebar row {
+  background-color: transparent;
+  color: @fg;
+}
+
+placessidebar row:hover {
+  background-color: @bg2;
+}
+
+placessidebar row:selected {
+  background-color: @green_dark;
+  color: @fg;
+}
+
+placessidebar row image {
+  color: @fg2;
+}
+
+placessidebar row:selected image {
+  color: @green;
+}
+
+pathbar,
+.pathbar {
+  background-color: @bg1;
+  color: @fg;
+}
+
+pathbar button,
+.pathbar button {
+  background-color: transparent;
+  border-color: transparent;
+}
+
+pathbar button:hover,
+.pathbar button:hover {
+  background-color: @bg2;
+}
+
+filechooser,
+filechooser .view {
+  background-color: @bg0_soft;
+  color: @fg;
+}
+
+/* -------------------- OSD -------------------- */
+
+.osd,
+.osd.background {
+  background-color: alpha(@bg1, 0.92);
+  color: @fg;
+  border: 1px solid @bg3;
+  border-radius: 10px;
+  box-shadow: 0 4px 16px alpha(@bg, 0.6);
+}
+
+.osd button {
+  background-color: @bg2;
+  border-color: @bg3;
+  color: @fg;
+}
+
+.osd button:hover {
+  background-color: @bg3;
+  border-color: @green_dim;
+}
+
+progressbar.osd trough {
+  background-color: alpha(@bg2, 0.8);
+}
+
+progressbar.osd progress {
+  background-color: @green;
+}
+
+/* -------------------- LIBADWAITA TYPOGRAPHY -------------------- */
+
+.title-1,
+.title-2,
+.title-3,
+.title-4 {
+  color: @fg;
+}
+
+.heading {
+  color: @fg;
+  font-weight: bold;
+}
+
+.caption {
+  color: @fg2;
+}
+
+.monospace,
+.numeric {
+  color: @fg;
+}
+
+/* -------------------- LIBADWAITA CARDS / BOXED LISTS -------------------- */
+
+.card,
+.boxed-list {
+  background-color: @bg1;
+  border: 1px solid @bg3;
+  border-radius: 10px;
+}
+
+.card > row,
+.boxed-list > row {
+  background-color: transparent;
+  border-bottom: 1px solid @bg2;
+}
+
+.card > row:last-child,
+.boxed-list > row:last-child {
+  border-bottom: none;
+}
+
+.card > row:hover,
+.boxed-list > row:hover {
+  background-color: @bg2;
+}
+
+/* -------------------- LIBADWAITA UTILITY CLASSES -------------------- */
+
+.pill {
+  border-radius: 9999px;
+}
+
+.circular {
+  border-radius: 9999px;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 6px;
+}
+
+.action-row {
+  background-color: transparent;
+}
+
+.action-row:hover {
+  background-color: @bg2;
 }
 
 /* -------------------- TOOLBARS / ACTIONBARS -------------------- */
@@ -646,36 +1145,4 @@ statusbar {
 
 .dim-label {
   color: @fg3;
-}
-
-/* -------------------- LEVEL BAR -------------------- */
-
-levelbar trough {
-  background-color: @bg3;
-  border-radius: 5px;
-}
-
-levelbar block.filled {
-  background-color: @green;
-  border-radius: 5px;
-}
-
-levelbar block.empty {
-  background-color: @bg3;
-}
-
-/* -------------------- EXPANDER -------------------- */
-
-expander title {
-  color: @fg;
-}
-
-expander title:hover {
-  color: @green;
-}
-
-/* -------------------- FRAMEWORK / FALLBACK -------------------- */
-
-undershoot {
-  background-color: transparent;
 }
