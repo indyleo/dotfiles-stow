@@ -112,7 +112,7 @@ hl.bind("Print", hl.dsp.exec_cmd("qs ipc call screenshot region"))
 hl.bind(mainMod .. " + Print", hl.dsp.exec_cmd("qs ipc call screenshot monitor"))
 hl.bind(mainMod .. " + SHIFT + Print", hl.dsp.exec_cmd("qs ipc call screenshot full"))
 hl.bind(mainMod .. " + CTRL + Print", hl.dsp.exec_cmd("qs ipc call screenshot window"))
-hl.bind(mainMod .. " + CTRL + R", hl.dsp.exec_cmd("qs ipc call recorder actionPicker"))
+hl.bind(mainMod .. " + ALT + R", hl.dsp.exec_cmd("qs ipc call recorder actionPicker"))
 
 -- --- Info / Scanning ---
 hl.bind(mainMod .. " + ALT + C", hl.dsp.exec_cmd("qs ipc call screenshot color"))
