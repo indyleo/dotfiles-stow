@@ -241,6 +241,17 @@ local function fit(opts, iw, ih)
     end
   end
   wpx, hpx = math.max(1, math.floor(wpx)), math.max(1, math.floor(hpx))
+  -- Sixel paints in 6px bands: an image whose height is not a multiple of 6 is
+  -- rounded UP by the encoder/terminal and spills past the last cell row (onto
+  -- the float border / the next line). Snap DOWN to a band multiple, keeping
+  -- the aspect ratio, so the image always fits inside its box.
+  if hpx > 6 then
+    local snapped = hpx - (hpx % 6)
+    if iw and ih then
+      wpx = math.max(1, math.floor(snapped * iw / ih))
+    end
+    hpx = snapped
+  end
   return wpx, hpx, math.max(1, math.ceil(wpx / cw)), math.max(1, math.ceil(hpx / ch))
 end
 
