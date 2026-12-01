@@ -5,6 +5,9 @@
 
 /* -------------------- COLOR DEFINITIONS -------------------- */
 
+@import url("libadwaita.css");
+@import url("libadwaita-tweaks.css");
+
 @define-color bg #0a0612;
 @define-color bg0 #0a0612;
 @define-color bg0_soft #120c20;
