@@ -148,8 +148,11 @@ place("mocktail-multi", "^mocktail-multi", 11, MON_MAIN)
 -- Roblox -> Workspace 11, main monitor
 place("space.bigrat.mocktail", "^space.bigrat.mocktail$", 11, MON_MAIN)
 
--- Faugus Launcher -> Workspace 12, main monitor
-place("io.github.Faugus.faugus-launcher", "^io.github.Faugus.faugus-launcher$", 12, MON_MAIN)
+-- Faugus Launcher -> Workspace 11, main monitor
+place("io.github.Faugus.faugus-launcher", "^io.github.Faugus.faugus-launcher$", 11, MON_MAIN)
+
+-- Faugus Launcher -> Workspace 11, main monitor
+place("heroic", "^heroic$", 11, MON_MAIN)
 
 -- LibreWolf -> Workspace 6, main monitor
 place("librewolf-workspace", "^librewolf$", 7, MON_MAIN)
