@@ -1,0 +1,1148 @@
+/* ============================================================
+   AURORA — GTK 4 THEME OVERRIDES
+   Palette: Deep Indigo / Midnight Violet / Aurora Green
+   ============================================================ */
+
+/* -------------------- COLOR DEFINITIONS -------------------- */
+
+@import url("libadwaita.css");
+@import url("libadwaita-tweaks.css");
+
+@define-color bg #0a0612;
+@define-color bg0 #0a0612;
+@define-color bg0_soft #120c20;
+@define-color bg1 #1a122e;
+@define-color bg2 #322d46;
+@define-color bg3 #46435a;
+@define-color bg4 #5e5e73;
+
+@define-color fg #e2f1f8;
+@define-color fg1 #cad6e0;
+@define-color fg2 #a6aebb;
+@define-color fg3 #7e8293;
+
+@define-color green #52eb9e;
+@define-color green_dim #44bd82;
+@define-color green_dark #32845f;
+@define-color green_deep #25614a;
+
+@define-color cyan #4deeea;
+@define-color cyan_dim #40c0bf;
+@define-color cyan_dark #2f8689;
+@define-color cyan_deep #22646a;
+
+@define-color orange #ff9f1c;
+@define-color orange_dim #ce801a;
+@define-color orange_dark #915a18;
+@define-color orange_deep #6b4212;
+
+@define-color pink #d94f90;
+@define-color pink_dim #b04077;
+@define-color pink_dark #7c2e57;
+@define-color pink_deep #5a2241;
+
+@define-color amber #f5bc69;
+@define-color amber_dim #c69858;
+@define-color amber_dark #8b6a42;
+@define-color amber_deep #6a5033;
+
+@define-color mint #50ecc4;
+@define-color mint_dark #308474;
+
+/* --------------- LIBADWAITA NAMED COLORS --------------- */
+
+@define-color accent_color @green;
+@define-color accent_bg_color @green_dark;
+@define-color accent_fg_color @bg;
+
+@define-color window_bg_color @bg;
+@define-color window_fg_color @fg;
+@define-color view_bg_color @bg0_soft;
+@define-color view_fg_color @fg;
+
+@define-color headerbar_bg_color @bg1;
+@define-color headerbar_fg_color @fg;
+@define-color headerbar_border_color @bg3;
+@define-color headerbar_backdrop_color @bg1;
+@define-color headerbar_shade_color @bg;
+
+@define-color card_bg_color @bg1;
+@define-color card_fg_color @fg;
+@define-color card_shade_color @bg;
+
+@define-color dialog_bg_color @bg1;
+@define-color dialog_fg_color @fg;
+@define-color popover_bg_color @bg1;
+@define-color popover_fg_color @fg;
+
+@define-color sidebar_bg_color @bg1;
+@define-color sidebar_fg_color @fg;
+@define-color sidebar_backdrop_color @bg1;
+@define-color sidebar_shade_color @bg;
+
+@define-color destructive_color @pink;
+@define-color destructive_bg_color @pink_dark;
+@define-color destructive_fg_color @fg;
+
+@define-color success_color @green;
+@define-color success_bg_color @green_dark;
+@define-color success_fg_color @bg;
+
+@define-color warning_color @orange;
+@define-color warning_bg_color @orange_dark;
+@define-color warning_fg_color @bg;
+
+@define-color error_color @pink;
+@define-color error_bg_color @pink_dark;
+@define-color error_fg_color @fg;
+
+/* -------------------- GLOBAL -------------------- */
+
+* {
+  color: @fg;
+  outline-color: @green;
+  caret-color: @green;
+}
+
+window,
+.background {
+  background-color: @bg;
+  color: @fg;
+}
+
+window:backdrop {
+  background-color: @bg;
+}
+
+.view,
+textview,
+textview text,
+listview,
+columnview {
+  background-color: @bg0_soft;
+  color: @fg;
+}
+
+*:disabled {
+  color: @fg3;
+}
+
+/* -------------------- SELECTION -------------------- */
+
+*:selected {
+  background-color: @green_dark;
+  color: @fg;
+}
+
+entry selection,
+textview text selection {
+  background-color: @green;
+  color: @bg;
+}
+
+/* -------------------- BUTTONS -------------------- */
+
+button {
+  background-color: @bg2;
+  color: @fg;
+  border: 1px solid @bg3;
+  border-radius: 7px;
+  box-shadow: none;
+  text-shadow: none;
+}
+
+button:hover {
+  background-color: @bg3;
+  border-color: @green_dim;
+  color: @fg;
+}
+
+button:active,
+button:checked {
+  background-color: @green_dark;
+  border-color: @green;
+  color: @fg;
+}
+
+button:disabled {
+  background-color: @bg0_soft;
+  border-color: @bg2;
+  color: @fg3;
+}
+
+button.suggested-action {
+  background-color: @green_dark;
+  border-color: @green;
+  color: @fg;
+}
+
+button.suggested-action:hover {
+  background-color: @green;
+  color: @bg;
+}
+
+button.destructive-action {
+  background-color: @pink_dark;
+  border-color: @pink;
+  color: @fg;
+}
+
+button.destructive-action:hover {
+  background-color: @pink;
+  color: @bg;
+}
+
+button.flat {
+  background-color: transparent;
+  border-color: transparent;
+}
+
+button.flat:hover {
+  background-color: @bg2;
+  border-color: @bg3;
+}
+
+button:focus-visible {
+  border-color: @cyan;
+}
+
+/* -------------------- STATE BUTTONS -------------------- */
+
+button.error {
+  background-color: @pink_dark;
+  border-color: @pink;
+  color: @fg;
+}
+button.error:hover {
+  background-color: @pink;
+  color: @bg;
+}
+
+button.warning {
+  background-color: @orange_dark;
+  border-color: @orange;
+  color: @fg;
+}
+button.warning:hover {
+  background-color: @orange;
+  color: @bg;
+}
+
+button.success {
+  background-color: @green_dark;
+  border-color: @green;
+  color: @fg;
+}
+button.success:hover {
+  background-color: @green;
+  color: @bg;
+}
+
+/* -------------------- LINKED WIDGETS -------------------- */
+
+.linked button,
+.linked entry,
+.linked spinbutton,
+.linked menubutton,
+.linked dropdown button,
+.linked searchentry {
+  border-radius: 0;
+  border-left-width: 0;
+}
+
+.linked button:first-child,
+.linked entry:first-child,
+.linked spinbutton:first-child,
+.linked menubutton:first-child,
+.linked dropdown:first-child button,
+.linked searchentry:first-child {
+  border-top-left-radius: 7px;
+  border-bottom-left-radius: 7px;
+  border-left-width: 1px;
+}
+
+.linked button:last-child,
+.linked entry:last-child,
+.linked spinbutton:last-child,
+.linked menubutton:last-child,
+.linked dropdown:last-child button,
+.linked searchentry:last-child {
+  border-top-right-radius: 7px;
+  border-bottom-right-radius: 7px;
+}
+
+.linked button:only-child,
+.linked entry:only-child,
+.linked spinbutton:only-child,
+.linked menubutton:only-child {
+  border-radius: 7px;
+  border-left-width: 1px;
+}
+
+/* -------------------- ENTRIES -------------------- */
+
+entry,
+spinbutton,
+searchentry,
+passwordentry {
+  background-color: @bg0_soft;
+  color: @fg;
+  border: 1px solid @bg3;
+  border-radius: 6px;
+  caret-color: @green;
+  box-shadow: none;
+}
+
+entry:hover,
+spinbutton:hover,
+searchentry:hover {
+  border-color: @green_dim;
+}
+
+entry:focus,
+spinbutton:focus,
+searchentry:focus {
+  border-color: @green;
+  box-shadow: inset 0 0 0 1px @green_dark;
+}
+
+entry:disabled {
+  background-color: @bg;
+  color: @fg3;
+}
+
+entry placeholder {
+  color: @fg3;
+}
+
+entry.error,
+spinbutton.error,
+searchentry.error {
+  border-color: @pink;
+  color: @pink;
+}
+entry.warning,
+spinbutton.warning,
+searchentry.warning {
+  border-color: @orange;
+  color: @orange;
+}
+entry.success,
+spinbutton.success,
+searchentry.success {
+  border-color: @green;
+  color: @green;
+}
+
+/* -------------------- HEADERBAR / TITLEBAR -------------------- */
+
+headerbar,
+.titlebar {
+  background-color: @bg1;
+  color: @fg;
+  border-bottom: 1px solid @bg3;
+  box-shadow: none;
+}
+
+headerbar:backdrop {
+  background-color: @bg1;
+  color: @fg2;
+}
+
+headerbar button {
+  background-color: transparent;
+  border-color: transparent;
+}
+
+headerbar button:hover {
+  background-color: @bg2;
+  border-color: @bg3;
+}
+
+headerbar:backdrop button {
+  color: @fg2;
+}
+
+headerbar:backdrop button:hover {
+  color: @fg;
+}
+
+/* -------------------- WINDOW CONTROLS -------------------- */
+
+windowcontrols button,
+.titlebutton {
+  background-color: transparent;
+  border-color: transparent;
+  border-radius: 9999px;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+}
+
+windowcontrols button:hover,
+.titlebutton:hover {
+  background-color: @bg2;
+}
+
+windowcontrols button:active,
+.titlebutton:active {
+  background-color: @bg3;
+}
+
+windowcontrols button.close:hover,
+.titlebutton.close:hover {
+  background-color: @pink_dark;
+  color: @fg;
+}
+
+/* -------------------- MENUS -------------------- */
+
+menubar,
+popover.menu,
+.menu {
+  background-color: @bg1;
+  color: @fg;
+}
+
+menubar > item {
+  background-color: transparent;
+  color: @fg1;
+  padding: 5px 9px;
+}
+
+menubar > item:hover {
+  background-color: @bg2;
+  color: @green;
+}
+
+popover.menu contents {
+  background-color: @bg1;
+  color: @fg;
+  border: 1px solid @bg3;
+  border-radius: 8px;
+}
+
+popover.menu modelbutton {
+  background-color: transparent;
+  color: @fg;
+}
+
+popover.menu modelbutton:hover {
+  background-color: @bg2;
+  color: @green;
+}
+
+modelbutton {
+  color: @fg;
+}
+
+modelbutton:hover {
+  background-color: @bg2;
+  color: @green;
+}
+
+/* -------------------- POPOVERS -------------------- */
+
+popover,
+popover.background {
+  background-color: @bg1;
+  color: @fg;
+  border: 1px solid @bg3;
+  border-radius: 8px;
+  box-shadow: 0 4px 16px alpha(@bg, 0.7);
+}
+
+popover contents {
+  background-color: @bg1;
+  color: @fg;
+}
+
+popover > arrow,
+popover.background > arrow {
+  background-color: @bg1;
+  border: 1px solid @bg3;
+}
+
+/* -------------------- TOOLTIP -------------------- */
+
+tooltip,
+tooltip.background {
+  background-color: @bg2;
+  color: @fg;
+  border: 1px solid @green_dark;
+  border-radius: 5px;
+}
+
+/* -------------------- NOTEBOOK / TABS -------------------- */
+
+notebook {
+  background-color: @bg;
+  color: @fg;
+}
+
+notebook header {
+  background-color: @bg1;
+}
+
+notebook tab {
+  background-color: @bg1;
+  color: @fg2;
+  border: 1px solid transparent;
+  padding: 6px 12px;
+}
+
+notebook tab:hover {
+  background-color: @bg2;
+  color: @fg;
+}
+
+notebook tab:checked {
+  background-color: @bg;
+  color: @green;
+  border-color: @green_dark;
+}
+
+/* -------------------- TAB BAR -------------------- */
+
+tabbar {
+  background-color: @bg1;
+  color: @fg;
+}
+
+tabbar tab {
+  background-color: @bg1;
+  color: @fg2;
+}
+
+tabbar tab:hover {
+  background-color: @bg2;
+  color: @fg;
+}
+
+tabbar tab:checked {
+  background-color: @bg;
+  color: @green;
+}
+
+/* -------------------- STACK SWITCHER -------------------- */
+
+stackswitcher > button {
+  background-color: transparent;
+  border-color: transparent;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  color: @fg2;
+}
+
+stackswitcher > button:hover {
+  color: @fg;
+  background-color: alpha(@bg2, 0.5);
+}
+
+stackswitcher > button:checked {
+  color: @green;
+  border-bottom-color: @green;
+}
+
+/* -------------------- LISTS / COLUMN VIEWS -------------------- */
+
+listview,
+columnview,
+list {
+  background-color: @bg0_soft;
+  color: @fg;
+}
+
+row {
+  background-color: transparent;
+  color: @fg;
+}
+
+row:hover {
+  background-color: @bg2;
+}
+
+row:selected {
+  background-color: @green_dark;
+  color: @fg;
+}
+
+columnview header {
+  background-color: @bg1;
+  color: @fg1;
+}
+
+columnview row {
+  border-bottom: 1px solid @bg2;
+}
+
+/* -------------------- CHECKBOXES / RADIO BUTTONS -------------------- */
+
+check,
+radio {
+  background-color: @bg2;
+  color: @fg;
+  border: 1px solid @fg3;
+  border-radius: 4px;
+}
+
+radio {
+  border-radius: 50%;
+}
+
+check:hover,
+radio:hover {
+  border-color: @green;
+}
+
+check:checked,
+radio:checked,
+check:indeterminate,
+radio:indeterminate {
+  background-color: @green_dark;
+  color: @fg;
+  border-color: @green;
+}
+
+check:disabled,
+radio:disabled {
+  background-color: @bg;
+  border-color: @bg3;
+}
+
+check:checked:disabled,
+radio:checked:disabled,
+check:indeterminate:disabled,
+radio:indeterminate:disabled {
+  background-color: @green_deep;
+  border-color: @green_dark;
+  color: @fg3;
+}
+
+/* -------------------- SWITCHES -------------------- */
+
+switch {
+  background-color: @bg3;
+  border: 1px solid @bg4;
+  border-radius: 999px;
+}
+
+switch:checked {
+  background-color: @green_dark;
+  border-color: @green;
+}
+
+switch slider {
+  background-color: @fg1;
+  border-radius: 50%;
+}
+
+switch:checked slider {
+  background-color: @green;
+}
+
+switch:disabled {
+  background-color: @bg2;
+  border-color: @bg3;
+}
+
+switch:disabled slider {
+  background-color: @fg3;
+}
+
+switch:checked:disabled {
+  background-color: @green_deep;
+  border-color: @green_dark;
+}
+
+switch:checked:disabled slider {
+  background-color: @green_dark;
+}
+
+/* -------------------- SLIDERS -------------------- */
+
+scale trough {
+  background-color: @bg3;
+  border-radius: 999px;
+  min-height: 5px;
+}
+
+scale highlight {
+  background-color: @green_dim;
+  border-radius: 999px;
+}
+
+scale slider {
+  background-color: @green;
+  border: 2px solid @green_dark;
+  border-radius: 50%;
+  min-width: 13px;
+  min-height: 13px;
+}
+
+scale slider:hover {
+  background-color: @cyan;
+}
+
+scale:disabled trough {
+  background-color: @bg2;
+}
+
+scale:disabled highlight {
+  background-color: @green_deep;
+}
+
+scale:disabled slider {
+  background-color: @bg3;
+  border-color: @bg4;
+}
+
+/* -------------------- PROGRESS BARS -------------------- */
+
+progressbar trough {
+  background-color: @bg3;
+  border-radius: 5px;
+  min-height: 7px;
+}
+
+progressbar progress {
+  background-color: @green;
+  border-radius: 5px;
+}
+
+progressbar:disabled trough {
+  background-color: @bg2;
+}
+
+progressbar:disabled progress {
+  background-color: @green_deep;
+}
+
+/* -------------------- LEVEL BAR -------------------- */
+
+levelbar trough {
+  background-color: @bg3;
+  border-radius: 5px;
+}
+
+levelbar block.filled,
+levelbar block.high,
+levelbar block.low,
+levelbar block.full {
+  background-color: @green;
+  border-radius: 5px;
+}
+
+levelbar block.empty {
+  background-color: @bg3;
+}
+
+levelbar.discrete block {
+  background-color: @bg3;
+  border-radius: 3px;
+}
+
+levelbar.discrete block.filled {
+  background-color: @green;
+}
+
+/* -------------------- SCROLLBARS -------------------- */
+
+scrollbar {
+  background-color: @bg0_soft;
+}
+
+scrollbar trough {
+  background-color: @bg0_soft;
+}
+
+scrollbar slider {
+  background-color: @bg3;
+  border-radius: 999px;
+  min-width: 7px;
+  min-height: 7px;
+}
+
+scrollbar slider:hover {
+  background-color: @green_dim;
+}
+
+scrollbar slider:active {
+  background-color: @green;
+}
+
+scrollbar.overlay-indicator:not(.dragging):not(.hovering) slider {
+  background-color: alpha(@fg3, 0.4);
+}
+
+scrollbar.overlay-indicator:not(.dragging):not(.hovering):hover slider {
+  background-color: alpha(@fg2, 0.6);
+}
+
+/* -------------------- SEPARATORS -------------------- */
+
+separator {
+  background-color: @bg3;
+  min-width: 1px;
+  min-height: 1px;
+}
+
+/* -------------------- COMBOBOX / DROPDOWN -------------------- */
+
+combobox,
+dropdown {
+  background-color: @bg1;
+  color: @fg;
+}
+
+combobox button,
+dropdown button {
+  background-color: @bg2;
+  color: @fg;
+  border-color: @bg3;
+}
+
+combobox button:hover,
+dropdown button:hover {
+  background-color: @bg3;
+}
+
+dropdown popover,
+dropdown popover listview {
+  background-color: @bg1;
+  color: @fg;
+  border: 1px solid @bg3;
+  border-radius: 8px;
+}
+
+dropdown popover listview > row {
+  background-color: transparent;
+}
+
+dropdown popover listview > row:hover {
+  background-color: @bg2;
+}
+
+dropdown popover listview > row:selected {
+  background-color: @green_dark;
+  color: @fg;
+}
+
+/* -------------------- INFO / ERROR / WARNING -------------------- */
+
+infobar {
+  background-color: @bg1;
+  color: @fg;
+}
+
+infobar.info {
+  border-left: 3px solid @cyan;
+}
+
+infobar.warning {
+  border-left: 3px solid @orange;
+}
+
+infobar.error {
+  border-left: 3px solid @pink;
+}
+
+infobar.question {
+  border-left: 3px solid @green;
+}
+
+.banner {
+  background-color: @bg1;
+  color: @fg;
+  border-bottom: 1px solid @bg3;
+}
+
+/* -------------------- TOAST -------------------- */
+
+.toast {
+  background-color: @bg2;
+  color: @fg;
+  border: 1px solid @bg3;
+  border-radius: 9999px;
+  box-shadow: 0 4px 12px alpha(@bg, 0.5);
+}
+
+/* -------------------- LINKS -------------------- */
+
+*:link {
+  color: @cyan;
+}
+
+*:visited {
+  color: @pink;
+}
+
+*:link:hover {
+  color: @green;
+}
+
+/* -------------------- FRAMES / PANELS -------------------- */
+
+frame {
+  border-color: @bg3;
+}
+
+scrolledwindow {
+  background-color: @bg0_soft;
+}
+
+viewport {
+  background-color: @bg0_soft;
+}
+
+undershoot,
+undershoot.top,
+undershoot.bottom,
+undershoot.left,
+undershoot.right {
+  background-color: transparent;
+}
+
+/* -------------------- SPINBUTTON -------------------- */
+
+spinbutton button {
+  background-color: @bg2;
+  border-color: @bg3;
+}
+
+spinbutton button:hover {
+  background-color: @bg3;
+  color: @green;
+}
+
+/* -------------------- CALENDAR -------------------- */
+
+calendar {
+  background-color: @bg1;
+  color: @fg;
+  border: 1px solid @bg3;
+}
+
+calendar.header {
+  background-color: @bg2;
+  color: @green;
+}
+
+calendar.button {
+  background-color: transparent;
+  color: @cyan;
+}
+
+calendar.button:hover {
+  background-color: @bg3;
+}
+
+calendar:selected {
+  background-color: @green_dark;
+  color: @fg;
+}
+
+/* -------------------- EXPANDER -------------------- */
+
+expander title {
+  color: @fg;
+}
+
+expander title:hover {
+  color: @green;
+}
+
+expander arrow {
+  color: @fg2;
+}
+
+/* -------------------- SIDEBARS -------------------- */
+
+.navigation-sidebar,
+.sidebar {
+  background-color: @bg1;
+  color: @fg;
+}
+
+.navigation-sidebar row:hover,
+.sidebar row:hover {
+  background-color: @bg2;
+}
+
+.navigation-sidebar row:selected,
+.sidebar row:selected {
+  background-color: @green_dark;
+  color: @fg;
+}
+
+/* -------------------- PLACES SIDEBAR / PATHBAR -------------------- */
+
+placessidebar,
+placessidebar list {
+  background-color: @bg1;
+  color: @fg;
+}
+
+placessidebar row {
+  background-color: transparent;
+  color: @fg;
+}
+
+placessidebar row:hover {
+  background-color: @bg2;
+}
+
+placessidebar row:selected {
+  background-color: @green_dark;
+  color: @fg;
+}
+
+placessidebar row image {
+  color: @fg2;
+}
+
+placessidebar row:selected image {
+  color: @green;
+}
+
+pathbar,
+.pathbar {
+  background-color: @bg1;
+  color: @fg;
+}
+
+pathbar button,
+.pathbar button {
+  background-color: transparent;
+  border-color: transparent;
+}
+
+pathbar button:hover,
+.pathbar button:hover {
+  background-color: @bg2;
+}
+
+filechooser,
+filechooser .view {
+  background-color: @bg0_soft;
+  color: @fg;
+}
+
+/* -------------------- OSD -------------------- */
+
+.osd,
+.osd.background {
+  background-color: alpha(@bg1, 0.92);
+  color: @fg;
+  border: 1px solid @bg3;
+  border-radius: 10px;
+  box-shadow: 0 4px 16px alpha(@bg, 0.6);
+}
+
+.osd button {
+  background-color: @bg2;
+  border-color: @bg3;
+  color: @fg;
+}
+
+.osd button:hover {
+  background-color: @bg3;
+  border-color: @green_dim;
+}
+
+progressbar.osd trough {
+  background-color: alpha(@bg2, 0.8);
+}
+
+progressbar.osd progress {
+  background-color: @green;
+}
+
+/* -------------------- LIBADWAITA TYPOGRAPHY -------------------- */
+
+.title-1,
+.title-2,
+.title-3,
+.title-4 {
+  color: @fg;
+}
+
+.heading {
+  color: @fg;
+  font-weight: bold;
+}
+
+.caption {
+  color: @fg2;
+}
+
+.monospace,
+.numeric {
+  color: @fg;
+}
+
+/* -------------------- LIBADWAITA CARDS / BOXED LISTS -------------------- */
+
+.card,
+.boxed-list {
+  background-color: @bg1;
+  border: 1px solid @bg3;
+  border-radius: 10px;
+}
+
+.card > row,
+.boxed-list > row {
+  background-color: transparent;
+  border-bottom: 1px solid @bg2;
+}
+
+.card > row:last-child,
+.boxed-list > row:last-child {
+  border-bottom: none;
+}
+
+.card > row:hover,
+.boxed-list > row:hover {
+  background-color: @bg2;
+}
+
+/* -------------------- LIBADWAITA UTILITY CLASSES -------------------- */
+
+.pill {
+  border-radius: 9999px;
+}
+
+.circular {
+  border-radius: 9999px;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 6px;
+}
+
+.action-row {
+  background-color: transparent;
+}
+
+.action-row:hover {
+  background-color: @bg2;
+}
+
+/* -------------------- TOOLBARS / ACTIONBARS -------------------- */
+
+toolbar,
+actionbar {
+  background-color: @bg1;
+  color: @fg;
+  border-color: @bg3;
+}
+
+/* -------------------- STATUS / MUTED TEXT -------------------- */
+
+statusbar {
+  background-color: @bg1;
+  color: @fg2;
+}
+
+.dim-label {
+  color: @fg3;
+}
