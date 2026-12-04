@@ -148,6 +148,33 @@ command -v direnv >/dev/null 2>&1 && eval "$(direnv hook zsh)"
 # Oh my posh
 command -v oh-my-posh >/dev/null 2>&1 && eval "$(oh-my-posh --init --shell zsh --config ~/.config/ohmyposh/base.toml)"
 
+# Celeste HUD bridge for Oh My Posh
+set_poshcontext() {
+    export CELESTE_ACTIVE=0
+    export CELESTE_STRAWBERRIES=0
+    export CELESTE_DEATHS=0
+    export CELESTE_BSIDE=0
+    export CELESTE_CHAPTER=1
+    export CELESTE_CHAPTER_NAME=""
+
+    [[ "$COMPANION_THEME_NAME" == "celeste" ]] || return 0
+
+    export CELESTE_ACTIVE=1
+    export CELESTE_STRAWBERRIES=$(( _companion_total_commands - _companion_total_failures ))
+    export CELESTE_DEATHS=$_companion_total_failures
+    export CELESTE_BSIDE=${_celeste_bside:-0}
+
+    local -a chapters=(
+        "Forsaken City" "Old Site" "Celestial Resort" "Golden Ridge"
+        "Mirror Temple" "Reflection" "The Summit" "Core" "Farewell"
+    )
+    local -i ch=${_celeste_chapter:-1}
+    (( ch < 1 )) && ch=1
+    (( ch > ${#chapters} )) && ch=${#chapters}
+    export CELESTE_CHAPTER=$ch
+    export CELESTE_CHAPTER_NAME="${chapters[$ch]}"
+}
+
 # Bindkeys
 bindkey -s '^x' 'lc\n'
 bindkey -s '^v' 'chtsh\n'

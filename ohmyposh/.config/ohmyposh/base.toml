@@ -49,6 +49,14 @@ type = 'rprompt'
 overflow = 'hidden'
 
 [[blocks.segments]]
+# Celeste HUD — only renders when the celeste theme is active
+template = '{{ if eq .Env.CELESTE_ACTIVE "1" }}<#d94f90></> {{ .Env.CELESTE_STRAWBERRIES }} <#ff9f1c>󰯈</> {{ .Env.CELESTE_DEATHS }}{{ if eq .Env.CELESTE_BSIDE "1" }} <#4deeea>B-SIDE</>{{ end }} {{ end }}'
+foreground = 'yellow'
+background = 'transparent'
+type = 'text'
+style = 'plain'
+
+[[blocks.segments]]
 template = '{{ if gt .Code 0 }}✘ {{ .Code }} {{ end }}'
 foreground = 'red'
 background = 'transparent'

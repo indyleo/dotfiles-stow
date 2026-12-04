@@ -1,3 +1,4 @@
+
 # ============================================================
 # companion_term
 # A pluggable commentary "personality" for the zsh prompt.
@@ -424,8 +425,7 @@ _companion_danger_check() {
             confirm_str="$(_companion_gen_confirm)"
 
             _companion_line danger any "" "Potentially destructive command."
-            printf '\033[%sm%s: %s\033[0m\n' \
-                "$COMPANION_COLOR_ERR" "$COMPANION_PREFIX" "$_companion_out"
+            _companion_say "$COMPANION_COLOR_ERR" "$_companion_out"
             _companion_msg confirm_prompt 'Type "{token}" to confirm, or Ctrl-C to abort:' "$confirm_str"
             _companion_say "$COMPANION_COLOR_PRE" "$_companion_out"
 
@@ -455,9 +455,17 @@ _companion_random_line() {
 }
 
 # _companion_say <ansi-color-code> <text>   (prints nothing for empty text)
+# Explicit Badeline dialogue owns its speaker label; do not prepend the
+# default Madeline prefix to it. Unlabelled dialogue keeps the normal prefix.
 _companion_say() {
     [[ -n "$2" ]] || return 0
-    printf '\033[%sm%s: %s\033[0m\n' "$1" "$COMPANION_PREFIX" "$2"
+    local text="$2" suffix="${3:-}"
+    [[ -n "$suffix" ]] && text+=" $suffix"
+    if [[ "$text" == Badeline:* ]]; then
+        printf '\033[%sm%s\033[0m\n' "$1" "$text"
+    else
+        printf '\033[%sm%s: %s\033[0m\n' "$1" "$COMPANION_PREFIX" "$text"
+    fi
 }
 
 _companion_rare_chance() {
@@ -626,13 +634,11 @@ _companion_precmd() {
             *)       failname=generic ;;
         esac
         _companion_line fail "$failname" generic "error"
-        printf '\033[%sm%s [Error %d]: %s\033[0m\n' \
-            "$COMPANION_COLOR_ERR" "$COMPANION_PREFIX" "$last_status" "$_companion_out"
+        _companion_say "$COMPANION_COLOR_ERR" "$_companion_out" "[Error $last_status]"
 
         if (( _companion_streaks )) && (( _companion_streak_fail == 3 || _companion_streak_fail == 5 || _companion_streak_fail == 10 )); then
             if _companion_line streak fail "" ""; then
-                printf '\033[%sm%s: %s (%d in a row)\033[0m\n' \
-                    "$COMPANION_COLOR_ERR" "$COMPANION_PREFIX" "$_companion_out" "$_companion_streak_fail"
+                _companion_say "$COMPANION_COLOR_ERR" "$_companion_out" "($_companion_streak_fail in a row)"
             fi
         fi
     else
@@ -647,8 +653,7 @@ _companion_precmd() {
 
         if (( _companion_streaks )) && (( _companion_streak_ok == 10 || _companion_streak_ok == 25 || _companion_streak_ok == 50 || _companion_streak_ok == 100 )); then
             if _companion_line streak ok "" ""; then
-                printf '\033[%sm%s: %s (%d in a row)\033[0m\n' \
-                    "$COMPANION_COLOR_OK" "$COMPANION_PREFIX" "$_companion_out" "$_companion_streak_ok"
+                _companion_say "$COMPANION_COLOR_OK" "$_companion_out" "($_companion_streak_ok in a row)"
             fi
         fi
     fi
