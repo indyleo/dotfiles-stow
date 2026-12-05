@@ -185,3 +185,11 @@ hl.layer_rule({
 	blur = true,
 	ignore_alpha = 0.5,
 })
+
+-- Quickshell Screenshot: No Animation On
+hl.layer_rule({
+	match = {
+		namespace = "qs-screenshot",
+	},
+	no_anim = true,
+})

@@ -12,6 +12,7 @@ PanelWindow {
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.namespace: "qs-screenshot"
     screen: PrimaryScreen.screen
     anchors {
         top: true
@@ -19,6 +20,15 @@ PanelWindow {
         left: true
         right: true
     }
+
+    // True while the overlay is invisible but the surface is still mapped,
+    // waiting for grim to take its shot. Keeping the surface mapped avoids
+    // the compositor's layer fade-out animation being captured.
+    property bool capturing: false
+    Region {
+        id: emptyMask
+    }
+    mask: capturing ? emptyMask : null
 
     signal backgroundCaptured(string filePath)
     signal screenshotCaptured(string filePath)
@@ -84,6 +94,8 @@ PanelWindow {
     property string pendingOcrText: ""
 
     function showRegionSelector() {
+        captureEndTimer.stop();
+        capturing = false;
         selectorMode = "region";
         root.visible = true;
         selectionRect.visible = false;
@@ -91,6 +103,8 @@ PanelWindow {
     }
 
     function showColorPicker() {
+        captureEndTimer.stop();
+        capturing = false;
         selectorMode = "color";
         root.visible = true;
         selectionRect.visible = false;
@@ -102,6 +116,8 @@ PanelWindow {
             root.screenshotFailed("QR scanning requires zbarimg (install zbar-tools)");
             return;
         }
+        captureEndTimer.stop();
+        capturing = false;
         selectorMode = "qr";
         root.visible = true;
         selectionRect.visible = false;
@@ -111,6 +127,8 @@ PanelWindow {
     property bool ocrLanguageCheckRequested: false
 
     function beginOcrSelection() {
+        captureEndTimer.stop();
+        capturing = false;
         selectorMode = "ocr";
         root.visible = true;
         selectionRect.visible = false;
@@ -129,6 +147,8 @@ PanelWindow {
 
     // NEW: show the editable OCR result popup
     function showOcrResult(text) {
+        captureEndTimer.stop();
+        capturing = false;
         pendingOcrText = text;
         selectorMode = "ocr-result";
         root.visible = true;
@@ -137,6 +157,8 @@ PanelWindow {
     }
 
     function hideSelector() {
+        captureEndTimer.stop();
+        capturing = false;
         selectorMode = "";
         root.visible = false;
         selectionRect.visible = false;
@@ -144,8 +166,21 @@ PanelWindow {
     }
 
     // Wayland layer-shell surfaces don't unmap synchronously.
-    property int hideSettleMs: 60
+    property int hideSettleMs: 120
     property int hideSettleRetries: 3
+
+    // Unmaps the (already invisible) surface once the capture has run.
+    Timer {
+        id: captureEndTimer
+        interval: 600
+        repeat: false
+        onTriggered: {
+            if (root.capturing) {
+                root.capturing = false;
+                root.visible = false;
+            }
+        }
+    }
 
     Timer {
         id: postHideTimer
@@ -173,7 +208,14 @@ PanelWindow {
     }
 
     function captureAfterHide(callback) {
-        hideSelector();
+        // Hide all overlay content immediately but keep the surface mapped
+        // (input passes through via the empty mask) so no fade-out animation
+        // or stale frame ends up in the screenshot.
+        selectorMode = "";
+        selectionRect.visible = false;
+        pendingOcrText = "";
+        capturing = true;
+        captureEndTimer.restart();
         postHideTimer.pendingCallback = callback;
         postHideTimer.attemptsLeft = root.hideSettleRetries;
         postHideTimer.restart();
@@ -183,7 +225,7 @@ PanelWindow {
     Rectangle {
         id: regionOverlay
         anchors.fill: parent
-        visible: root.visible && selectorMode !== "ocr-result"
+        visible: root.visible && !root.capturing && selectorMode !== "ocr-result"
         color: Theme.withAlpha(Theme.background, 0.3)
         focus: true
 
@@ -300,7 +342,7 @@ PanelWindow {
     Rectangle {
         id: ocrResultOverlay
         anchors.fill: parent
-        visible: root.visible && selectorMode === "ocr-result"
+        visible: root.visible && !root.capturing && selectorMode === "ocr-result"
         color: Theme.overlayDim
         focus: true
 
