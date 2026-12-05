@@ -151,6 +151,9 @@ place("space.bigrat.mocktail", "^space.bigrat.mocktail$", 11, MON_MAIN)
 -- Faugus Launcher -> Workspace 11, main monitor
 place("io.github.Faugus.faugus-launcher", "^io.github.Faugus.faugus-launcher$", 11, MON_MAIN)
 
+-- Prisim Launcher -> Workspace 11, main monitor
+place("org.prismlauncher.PrismLauncher", "^org.prismlauncher.PrismLauncher$", 11, MON_MAIN)
+
 -- Faugus Launcher -> Workspace 11, main monitor
 place("heroic", "^heroic$", 11, MON_MAIN)
 
