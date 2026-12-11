@@ -13,6 +13,7 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "qs-screenshot"
+    WlrLayershell.keyboardFocus: (root.visible && !root.capturing) ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     screen: PrimaryScreen.screen
     anchors {
         top: true
@@ -21,9 +22,10 @@ PanelWindow {
         right: true
     }
 
-    // True while the overlay is invisible but the surface is still mapped,
-    // waiting for grim to take its shot. Keeping the surface mapped avoids
-    // the compositor's layer fade-out animation being captured.
+    // True while the overlay is invisible but the surface is still mapped.
+    // Only used when an interactive mode is started while the overlay is
+    // already on screen (e.g. the OCR result popup): the old content is
+    // hidden first so it cannot end up in the freeze capture.
     property bool capturing: false
     Region {
         id: emptyMask
@@ -89,26 +91,39 @@ PanelWindow {
         saveImageProc.running = true;
     }
 
+    // Fire-and-forget temp file removal. Uses execDetached so that several
+    // removals in quick succession never cancel each other.
+    function removeTempFiles(paths) {
+        var list = [];
+        for (var i = 0; i < paths.length; i++) {
+            if (paths[i])
+                list.push(paths[i]);
+        }
+        if (!list.length)
+            return;
+        Quickshell.execDetached(["rm", "-f"].concat(list));
+    }
+
     // --- Selection overlay modes ---
     property string selectorMode: ""   // "region", "color", "qr", "ocr", "ocr-result"
     property string pendingOcrText: ""
 
+    // --- Freeze state ---
+    // Path of the frozen full-screen PNG currently shown by the overlay.
+    // Empty whenever no interactive selector is on screen.
+    property string frozenImagePath: ""
+    // Mode that will be activated once the freeze capture has succeeded.
+    property string pendingMode: ""
+    // True from the moment an interactive mode is requested until the freeze
+    // capture has finished (successfully or not).
+    property bool freezePending: false
+
     function showRegionSelector() {
-        captureEndTimer.stop();
-        capturing = false;
-        selectorMode = "region";
-        root.visible = true;
-        selectionRect.visible = false;
-        regionMouseArea.selecting = false;
+        startInteractive("region");
     }
 
     function showColorPicker() {
-        captureEndTimer.stop();
-        capturing = false;
-        selectorMode = "color";
-        root.visible = true;
-        selectionRect.visible = false;
-        regionMouseArea.selecting = false;
+        startInteractive("color");
     }
 
     function showQrScanner() {
@@ -116,23 +131,13 @@ PanelWindow {
             root.screenshotFailed("QR scanning requires zbarimg (install zbar-tools)");
             return;
         }
-        captureEndTimer.stop();
-        capturing = false;
-        selectorMode = "qr";
-        root.visible = true;
-        selectionRect.visible = false;
-        regionMouseArea.selecting = false;
+        startInteractive("qr");
     }
 
     property bool ocrLanguageCheckRequested: false
 
     function beginOcrSelection() {
-        captureEndTimer.stop();
-        capturing = false;
-        selectorMode = "ocr";
-        root.visible = true;
-        selectionRect.visible = false;
-        regionMouseArea.selecting = false;
+        startInteractive("ocr");
     }
 
     function showOcrScanner() {
@@ -143,6 +148,72 @@ PanelWindow {
         ocrLanguageCheckRequested = true;
         detectOcrLanguageProc.running = false;
         detectOcrLanguageProc.running = true;
+    }
+
+    // Entry point for all interactive modes: freeze first, then show the selector.
+    function startInteractive(mode) {
+        if (root.freezePending)
+            return;
+        if (root.magickBin === "none") {
+            root.screenshotFailed("Screen freeze selection requires ImageMagick (magick or convert), which isn't installed");
+            return;
+        }
+        root.freezePending = true;
+        root.pendingMode = mode;
+
+        if (root.visible) {
+            // Something (e.g. a previous selector or the OCR popup) is still
+            // on screen. Drop it and let the compositor settle before grabbing.
+            var stale = root.frozenImagePath;
+            root.frozenImagePath = "";
+            root.removeTempFiles([stale]);
+            root.captureAfterHide(function () {
+                root.beginFreeze();
+            });
+        } else {
+            root.beginFreeze();
+        }
+    }
+
+    function beginFreeze() {
+        var out = root.screen ? root.screen.name : "";
+        var temp = "/tmp/qs-frozen-" + Date.now() + ".png";
+        freezeProc._tempPath = temp;
+        freezeProc.command = out ? ["grim", "-o", out, temp] : ["grim", temp];
+        freezeProc.running = false;
+        freezeProc.running = true;
+    }
+
+    Process {
+        id: freezeProc
+        property string _tempPath: ""
+        onExited: (code, status) => {
+            var mode = root.pendingMode;
+            root.freezePending = false;
+            root.pendingMode = "";
+            if (code !== 0) {
+                root.removeTempFiles([_tempPath]);
+                root.capturing = false;
+                captureEndTimer.stop();
+                root.visible = false;
+                root.selectorMode = "";
+                root.screenshotFailed("grim freeze capture failed (exit " + code + ")");
+                return;
+            }
+            root.showFrozenSelector(mode, _tempPath);
+        }
+    }
+
+    function showFrozenSelector(mode, path) {
+        captureEndTimer.stop();
+        capturing = false;
+        selectionRect.visible = false;
+        regionMouseArea.selecting = false;
+        pendingOcrText = "";
+        frozenImagePath = path;
+        selectorMode = mode;
+        root.visible = true;
+        regionOverlay.forceActiveFocus();
     }
 
     // NEW: show the editable OCR result popup
@@ -156,20 +227,28 @@ PanelWindow {
         ocrResultOverlay.forceActiveFocus();
     }
 
-    function hideSelector() {
+    // Hides the overlay, leaves selector mode and removes the frozen temp
+    // file (if one is still owned by the overlay). When a selection is being
+    // processed, the frozen path is cleared *before* calling this so that the
+    // pipeline stage that still needs the file can delete it itself.
+    function unfreezeAndHide() {
         captureEndTimer.stop();
         capturing = false;
         selectorMode = "";
         root.visible = false;
         selectionRect.visible = false;
+        regionMouseArea.selecting = false;
         pendingOcrText = "";
+        var frozen = frozenImagePath;
+        frozenImagePath = "";
+        root.removeTempFiles([frozen]);
     }
 
     // Wayland layer-shell surfaces don't unmap synchronously.
     property int hideSettleMs: 120
     property int hideSettleRetries: 3
 
-    // Unmaps the (already invisible) surface once the capture has run.
+    // Unmaps the (already invisible) surface once the settle period is over.
     Timer {
         id: captureEndTimer
         interval: 600
@@ -210,7 +289,7 @@ PanelWindow {
     function captureAfterHide(callback) {
         // Hide all overlay content immediately but keep the surface mapped
         // (input passes through via the empty mask) so no fade-out animation
-        // or stale frame ends up in the screenshot.
+        // or stale frame ends up in the freeze capture.
         selectorMode = "";
         selectionRect.visible = false;
         pendingOcrText = "";
@@ -221,13 +300,131 @@ PanelWindow {
         postHideTimer.restart();
     }
 
+    // --- Frozen image helpers ---
+    // Ratio between the frozen PNG's pixel size and the overlay's logical size
+    // (differs from 1 on scaled monitors, since grim captures at native resolution).
+    function frozenScaleX() {
+        var w = frozenImage.implicitWidth;
+        return (w > 0 && root.width > 0) ? w / root.width : 1;
+    }
+    function frozenScaleY() {
+        var h = frozenImage.implicitHeight;
+        return (h > 0 && root.height > 0) ? h / root.height : 1;
+    }
+
+    // Converts a logical selection into pixel coordinates of the frozen image.
+    // Returns { x, y, w, h, crop: "WxH+X+Y", geometry: "x,y wxh" }.
+    function toFrozenPixels(x, y, w, h) {
+        var sx = frozenScaleX();
+        var sy = frozenScaleY();
+        var imgW = frozenImage.implicitWidth > 0 ? frozenImage.implicitWidth : Math.round(root.width * sx);
+        var imgH = frozenImage.implicitHeight > 0 ? frozenImage.implicitHeight : Math.round(root.height * sy);
+
+        var px = Math.max(0, Math.round(x * sx));
+        var py = Math.max(0, Math.round(y * sy));
+        var pw = Math.max(1, Math.round(w * sx));
+        var ph = Math.max(1, Math.round(h * sy));
+        if (imgW > 0 && px + pw > imgW)
+            pw = Math.max(1, imgW - px);
+        if (imgH > 0 && py + ph > imgH)
+            ph = Math.max(1, imgH - py);
+
+        return {
+            x: px,
+            y: py,
+            w: pw,
+            h: ph,
+            crop: pw + "x" + ph + "+" + px + "+" + py,
+            geometry: px + "," + py + " " + pw + "x" + ph
+        };
+    }
+
+    // Takes ownership of the frozen image, unfreezes the screen and processes
+    // the selected area from the frozen file.
+    function processSelection(mode, x, y, w, h) {
+        var frozen = root.frozenImagePath;
+        if (!frozen) {
+            root.unfreezeAndHide();
+            root.screenshotFailed("No frozen image available");
+            return;
+        }
+        if (root.magickBin === "none") {
+            root.unfreezeAndHide();
+            root.screenshotFailed("Cropping the frozen screenshot requires ImageMagick (magick or convert), which isn't installed");
+            return;
+        }
+
+        var px = root.toFrozenPixels(x, y, w, h);
+
+        // From here on, the pipeline owns the frozen file.
+        root.frozenImagePath = "";
+        root.unfreezeAndHide();
+
+        // Region output is the final screenshot (kept, like before); QR/OCR
+        // crops are temporary and removed once their consumer has finished.
+        var out = mode === "region" ? "/tmp/qs-region-" + Date.now() + ".png" : "/tmp/qs-cropped-" + mode + "-" + Date.now() + ".png";
+
+        cropProc._mode = mode;
+        cropProc._frozen = frozen;
+        cropProc._out = out;
+        cropProc._geometry = px.geometry;
+        cropProc.command = [root.magickBin, frozen, "-crop", px.crop, "+repage", out];
+        cropProc.running = false;
+        cropProc.running = true;
+    }
+
+    // Crops the frozen image to the selected region, then dispatches by mode.
+    Process {
+        id: cropProc
+        property string _mode: ""
+        property string _frozen: ""
+        property string _out: ""
+        property string _geometry: ""
+        onExited: (code, status) => {
+            // The frozen image is no longer needed once the crop has finished.
+            root.removeTempFiles([_frozen]);
+            if (code !== 0) {
+                root.removeTempFiles([_out]);
+                root.screenshotFailed("Cropping the frozen screenshot failed (exit " + code + ")");
+                return;
+            }
+            if (_mode === "region") {
+                root.finalizeImage(_out);
+            } else if (_mode === "qr") {
+                qrDecodeProc._tempPath = _out;
+                qrDecodeProc.command = ["zbarimg", "--quiet", "--raw", _out];
+                qrDecodeProc.running = false;
+                qrDecodeProc.running = true;
+            } else if (_mode === "ocr") {
+                root.startOcrOnCropped(_out, _geometry);
+            }
+        }
+    }
+
     // --- Region overlay (hidden while the OCR result popup is showing) ---
     Rectangle {
         id: regionOverlay
         anchors.fill: parent
-        visible: root.visible && !root.capturing && selectorMode !== "ocr-result"
-        color: Theme.withAlpha(Theme.background, 0.3)
+        visible: root.visible && !root.capturing && (selectorMode === "region" || selectorMode === "color" || selectorMode === "qr" || selectorMode === "ocr")
+        color: "transparent"
         focus: true
+
+        // Frozen desktop, supplied as the visual background.
+        Image {
+            id: frozenImage
+            anchors.fill: parent
+            source: root.frozenImagePath !== "" ? "file://" + root.frozenImagePath : ""
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: false
+            cache: false
+            smooth: true
+            onStatusChanged: {
+                if (status === Image.Error && root.frozenImagePath !== "") {
+                    root.unfreezeAndHide();
+                    root.screenshotFailed("Failed to load the frozen screenshot");
+                }
+            }
+        }
 
         Rectangle {
             id: selectionRect
@@ -280,9 +477,7 @@ PanelWindow {
                 if (selectorMode === "color") {
                     var x = Math.round(mouse.x);
                     var y = Math.round(mouse.y);
-                    root.captureAfterHide(function () {
-                        capturePixel(x, y);
-                    });
+                    root.pickColorFromFrozen(x, y);
                 } else if (selectorMode === "region" || selectorMode === "qr" || selectorMode === "ocr") {
                     selecting = true;
                     startX = mouse.x;
@@ -306,38 +501,23 @@ PanelWindow {
                 var h = Math.round(selectionRect.height);
 
                 if (w < 5 || h < 5) {
-                    hideSelector();
+                    root.unfreezeAndHide();
                     root.screenshotFailed("Region too small");
                     return;
                 }
 
-                var geometry = x + "," + y + " " + w + "x" + h;
-
-                if (selectorMode === "qr") {
-                    root.captureAfterHide(function () {
-                        captureQrRegion(geometry);
-                    });
-                } else if (selectorMode === "ocr") {
-                    root.captureAfterHide(function () {
-                        captureOcrRegion(geometry);
-                    });
-                } else {
-                    root.captureAfterHide(function () {
-                        captureRegionWithGeometry(geometry);
-                    });
-                }
+                root.processSelection(selectorMode, x, y, w, h);
             }
 
             onCanceled: {
                 selecting = false;
-                hideSelector();
+                root.unfreezeAndHide();
             }
         }
 
-        Keys.onEscapePressed: hideSelector()
+        Keys.onEscapePressed: root.unfreezeAndHide()
     }
 
-    // --- OCR result popup (editable, selectable) ---
     // --- OCR result popup (editable, selectable) ---
     Rectangle {
         id: ocrResultOverlay
@@ -346,11 +526,11 @@ PanelWindow {
         color: Theme.overlayDim
         focus: true
 
-        Keys.onEscapePressed: root.hideSelector()
+        Keys.onEscapePressed: root.unfreezeAndHide()
 
         MouseArea {
             anchors.fill: parent
-            onClicked: root.hideSelector()
+            onClicked: root.unfreezeAndHide()
         }
 
         Rectangle {
@@ -441,7 +621,7 @@ PanelWindow {
                                 copyTextProc.command = ["wl-copy", "--", ocrResultText.text];
                                 copyTextProc.running = false;
                                 copyTextProc.running = true;
-                                root.hideSelector();
+                                root.unfreezeAndHide();
                             }
                         }
                     }
@@ -466,7 +646,7 @@ PanelWindow {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: root.hideSelector()
+                            onClicked: root.unfreezeAndHide()
                         }
                     }
                 }
@@ -474,50 +654,7 @@ PanelWindow {
         }
     }
 
-    // --- Region capture ---
-    function captureRegionWithGeometry(geometry) {
-        var temp = "/tmp/qs-region-" + Date.now() + ".png";
-        regionGrimProc._tempPath = temp;
-        regionGrimProc.command = ["grim", "-g", geometry, temp];
-        regionGrimProc.running = false;
-        regionGrimProc.running = true;
-    }
-
-    Process {
-        id: regionGrimProc
-        property string _tempPath
-        onExited: (code, status) => {
-            if (code === 0)
-                root.finalizeImage(_tempPath);
-            else
-                root.screenshotFailed("grim region screenshot failed (exit " + code + ")");
-        }
-    }
-
-    // --- QR capture and decode ---
-    function captureQrRegion(geometry) {
-        var temp = "/tmp/qs-qr-" + Date.now() + ".png";
-        qrGrimProc._tempPath = temp;
-        qrGrimProc.command = ["grim", "-g", geometry, temp];
-        qrGrimProc.running = false;
-        qrGrimProc.running = true;
-    }
-
-    Process {
-        id: qrGrimProc
-        property string _tempPath
-        onExited: (code, status) => {
-            if (code === 0) {
-                qrDecodeProc._tempPath = _tempPath;
-                qrDecodeProc.command = ["zbarimg", "--quiet", "--raw", _tempPath];
-                qrDecodeProc.running = false;
-                qrDecodeProc.running = true;
-            } else {
-                root.screenshotFailed("grim QR capture failed (exit " + code + ")");
-            }
-        }
-    }
-
+    // --- QR decode (operates on the cropped frozen image) ---
     Process {
         id: qrDecodeProc
         property string _tempPath
@@ -540,6 +677,7 @@ PanelWindow {
         onExited: (code, status) => {
             if (code !== 0)
                 root.screenshotFailed("QR decode failed (exit " + code + ")");
+            root.removeTempFiles([_tempPath]);
         }
     }
 
@@ -629,13 +767,29 @@ fi
 "$MBIN" "$in" -colorspace Gray $ARGS "$out"
 `
 
-    function captureOcrRegion(geometry) {
-        var temp = "/tmp/qs-ocr-" + Date.now() + ".png";
-        ocrGrimProc._tempPath = temp;
-        ocrGrimProc._geometry = geometry;
-        ocrGrimProc.command = ["grim", "-g", geometry, temp];
-        ocrGrimProc.running = false;
-        ocrGrimProc.running = true;
+    // Entry point for OCR once the frozen image has been cropped.
+    // `path` is the cropped PNG, `geometry` is "x,y wxh" in frozen-image pixels.
+    function startOcrOnCropped(path, geometry) {
+        if (root.magickBin === "none") {
+            // No ImageMagick available: skip preprocessing, accept lower accuracy.
+            ocrProc._tempPath = path;
+            ocrProc._processedPath = "";
+            root.runOcrOn(path, geometry);
+            return;
+        }
+
+        var processed = "/tmp/qs-ocr-processed-" + Date.now() + ".png";
+        var h = 0;
+        var m = geometry.match(/x(\d+)/);
+        if (m)
+            h = parseInt(m[1]);
+
+        ocrPrepProc._tempPath = path;
+        ocrPrepProc._processedPath = processed;
+        ocrPrepProc._geometry = geometry;
+        ocrPrepProc.command = ["sh", "-c", root.ocrPrepScript, "sh", path, processed, String(h), String(root.ocrThreshold), String(root.ocrScale), root.ocrPreprocess ? "1" : "0", root.magickBin];
+        ocrPrepProc.running = false;
+        ocrPrepProc.running = true;
     }
 
     function runOcrOn(path, geometry) {
@@ -644,39 +798,6 @@ fi
         ocrProc.command = ["tesseract", path, "stdout", "-l", root.ocrLang, "--psm", String(psm), "--oem", "1", "-c", "preserve_interword_spaces=1"];
         ocrProc.running = false;
         ocrProc.running = true;
-    }
-
-    Process {
-        id: ocrGrimProc
-        property string _tempPath: ""
-        property string _geometry: ""
-        onExited: (code, status) => {
-            if (code !== 0) {
-                root.screenshotFailed("grim OCR capture failed (exit " + code + ")");
-                return;
-            }
-
-            if (root.magickBin === "none") {
-                // No ImageMagick available: skip preprocessing, accept lower accuracy.
-                ocrProc._tempPath = _tempPath;
-                ocrProc._processedPath = "";
-                root.runOcrOn(_tempPath, _geometry);
-                return;
-            }
-
-            var processed = "/tmp/qs-ocr-processed-" + Date.now() + ".png";
-            var h = 0;
-            var m = _geometry.match(/x(\d+)/);
-            if (m)
-                h = parseInt(m[1]);
-
-            ocrPrepProc._tempPath = _tempPath;
-            ocrPrepProc._processedPath = processed;
-            ocrPrepProc._geometry = _geometry;
-            ocrPrepProc.command = ["sh", "-c", root.ocrPrepScript, "sh", _tempPath, processed, String(h), String(root.ocrThreshold), String(root.ocrScale), root.ocrPreprocess ? "1" : "0", root.magickBin];
-            ocrPrepProc.running = false;
-            ocrPrepProc.running = true;
-        }
     }
 
     Process {
@@ -724,7 +845,7 @@ fi
             } else {
                 root.screenshotFailed("OCR failed (exit " + code + ") - check that the selected language pack is installed");
             }
-            cleanupOcrProc.removeFiles(_tempPath, _processedPath);
+            root.removeTempFiles([_tempPath, _processedPath]);
             _tempPath = "";
             _processedPath = "";
         }
@@ -798,7 +919,7 @@ fi
             onStreamFinished: {
                 root.magickBin = text.trim();
                 if (root.magickBin === "none")
-                    console.warn("[Screenshot] Neither 'magick' nor 'convert' found - color picker and OCR preprocessing will be unavailable");
+                    console.warn("[Screenshot] Neither 'magick' nor 'convert' found - interactive screenshot modes and OCR preprocessing will be unavailable");
             }
         }
     }
@@ -818,19 +939,35 @@ fi
         }
     }
 
-    // --- Color picker ---
-    function capturePixel(x, y) {
+    // --- Color picker (reads the pixel from the frozen image) ---
+    function pickColorFromFrozen(x, y) {
+        var frozen = root.frozenImagePath;
+        if (!frozen) {
+            root.unfreezeAndHide();
+            root.screenshotFailed("No frozen image available");
+            return;
+        }
         if (root.magickBin === "none") {
+            root.unfreezeAndHide();
             root.screenshotFailed("Color picker requires ImageMagick (magick or convert), which isn't installed");
             return;
         }
-        colorPixelProc.command = ["sh", "-c", "grim -g '" + x + "," + y + " 1x1' -t ppm - | " + root.magickBin + " - -format '%[pixel:p{0,0}]' txt:- | grep -E -o '#[0-9A-Fa-f]{6}'"];
+
+        var px = root.toFrozenPixels(x, y, 1, 1);
+
+        // The color process owns the frozen file from here on.
+        root.frozenImagePath = "";
+        root.unfreezeAndHide();
+
+        colorPixelProc._frozen = frozen;
+        colorPixelProc.command = ["sh", "-c", "\"$1\" \"$2[1x1+$3+$4]\" -depth 8 txt:- | grep -E -o '#[0-9A-Fa-f]{6}' | head -n 1", "sh", root.magickBin, frozen, String(px.x), String(px.y)];
         colorPixelProc.running = false;
         colorPixelProc.running = true;
     }
 
     Process {
         id: colorPixelProc
+        property string _frozen: ""
         stdout: StdioCollector {
             onStreamFinished: {
                 var hex = text.trim();
@@ -850,6 +987,8 @@ fi
         onExited: (code, status) => {
             if (code !== 0)
                 root.screenshotFailed("Color picker failed (exit " + code + ")");
+            root.removeTempFiles([_frozen]);
+            _frozen = "";
         }
     }
 
