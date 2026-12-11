@@ -33,3 +33,12 @@ hl.monitor({
 	scale = 1,
 	transform = 0,
 })
+
+-- --- Virtual Monitor (Sunshine Stream) ---
+hl.monitor({
+	output = "STREAM",
+	mode = "1920x1080@60",
+	position = "-5000x0",
+	scale = 1,
+	transform = 0,
+})

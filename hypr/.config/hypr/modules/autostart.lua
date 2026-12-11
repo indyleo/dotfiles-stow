@@ -3,6 +3,7 @@ hl.on("hyprland.start", function()
 	hl.exec_cmd(barLaunch)
 	hl.exec_cmd('hyprctl setcursor "Capitaine Cursors" 24')
 	hl.exec_cmd("hyprctl output create headless VR")
+	hl.exec_cmd("hyprctl output create headless STREAM")
 
 	-- --- Launch Daily Apps ---
 	hl.exec_cmd(startupApps)

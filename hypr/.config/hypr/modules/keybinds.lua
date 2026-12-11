@@ -141,8 +141,14 @@ hl.bind(mainMod .. " + CTRL + D", hs.dsp.workspace.swap_monitors({ monitor1 = "c
 hl.bind(mainMod .. " + CTRL + G", hs.dsp.grab_rogue_windows())
 
 -- --- VR desktop ---
-hl.bind(mainMod .. " + V", hl.dsp.focus({ workspace = 16 }))
-hl.bind(mainMod .. " + SHIFT + V", hl.dsp.window.move({ workspace = 16, follow = false }))
+hl.bind(mainMod .. " + V", hl.dsp.focus({ workspace = 19 }))
+hl.bind(mainMod .. " + SHIFT + V", hl.dsp.window.move({ workspace = 19, follow = false }))
+hl.bind(mainMod .. " + CTRL + V", hl.dsp.window.move({ workspace = 19, follow = true }))
+
+-- --- Stream desktop ---
+hl.bind(mainMod .. " + U", hl.dsp.focus({ workspace = 25 }))
+hl.bind(mainMod .. " + SHIFT + U", hl.dsp.window.move({ workspace = 25, follow = false }))
+hl.bind(mainMod .. " + CTRL + U", hl.dsp.window.move({ workspace = 25, follow = true }))
 
 -- --- Scratchpads ---
 hl.bind(mainMod .. " + T", hl.dsp.exec_cmd(scratchpad .. " termsc $SHELL"))
