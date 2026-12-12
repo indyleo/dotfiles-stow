@@ -23,4 +23,16 @@
 	<other-files/>
 	<text-files/>
 </action>
+<action>
+	<icon>neovide</icon>
+	<name>Neovide Open</name>
+	<submenu></submenu>
+	<unique-id>1797092396366825-1</unique-id>
+	<command>neovide %f</command>
+	<description>Open files in neovide</description>
+	<range>*</range>
+	<patterns>*</patterns>
+	<other-files/>
+	<text-files/>
+</action>
 </actions>
