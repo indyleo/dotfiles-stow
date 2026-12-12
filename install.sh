@@ -9,7 +9,7 @@ PACKAGES=(
     wezterm fastfetch espanso xorg picom dunst qutebrowser discordo Thunar
     lf pipewire gurk twt lazygit rofi quickshell hypr mako startpage foot
     tridactyl systemd life-wallpaper btop companion_term clangd feishin
-    cava vesktop gtk qt
+    cava vesktop gtk qt openvr openxr
 )
 
 function is_stow_installed() { command -v stow &>/dev/null; }
