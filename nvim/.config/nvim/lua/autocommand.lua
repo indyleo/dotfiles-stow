@@ -49,7 +49,7 @@ autocmd("BufNewFile", {
 autocmd("TextYankPost", {
   group = augroup "Highlight-Yank",
   callback = function()
-    vim.hl.on_yank()
+    vim.hl.hl_op()
   end,
 })
 
@@ -103,34 +103,6 @@ autocmd("BufWritePre", {
   pattern = { "config.def.h", "keymaps.lua", "options.lua", "guioptions.lua", "autocommand.lua", "init.lua" },
   callback = function(args)
     was_modified[args.buf] = vim.bo.modified
-  end,
-})
-
--- Auto-compile config.def.h (asks before running anything with sudo)
-autocmd("BufWritePost", {
-  group = augroup "AutoCompileConfig",
-  pattern = "config.def.h",
-  callback = function(args)
-    if proc_check "autocompile" then
-      vim.notify("AutoCompilation already running", vim.log.levels.WARN)
-      was_modified[args.buf] = nil
-      return
-    end
-    if was_modified[args.buf] and vim.bo.filetype ~= "" and vim.fn.expand "%" ~= "" then
-      local shellcmd = "cp -v config.def.h config.h && sudo make clean install"
-      local dir = vim.fn.expand "%:p:h"
-      local choice = vim.fn.confirm(
-        ("Run privileged build in\n%s ?\n\n%s"):format(dir, shellcmd),
-        "&Yes\n&No",
-        2
-      )
-      if choice == 1 then
-        vim.cmd.CommandRun(shellcmd)
-      else
-        vim.notify("Build skipped: " .. shellcmd, vim.log.levels.INFO)
-      end
-    end
-    was_modified[args.buf] = nil
   end,
 })
 
