@@ -72,6 +72,7 @@ _load_gen_completion rustup "completions zsh"
 _load_gen_completion rbw "gen-completions zsh"
 _load_gen_completion tldr "--print-completion zsh"
 _load_gen_completion atuin "gen-completions --shell zsh"
+_load_gen_completion rg "--generate=complete-zsh"
 unfunction _load_gen_completion
 
 # vi mode
