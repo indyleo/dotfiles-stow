@@ -119,7 +119,6 @@ map("t", "<Esc><Esc>", "<C-\\><C-n>", "Exit terminal to normal mode")
 -- Terminal toggles
 map({ "n", "t" }, "<leader>tr", ":ToggleTerminal<CR>", "Toggle terminal")
 map({ "n", "t" }, "<leader>tg", ":ToggleGit<CR>", "Toggle lazygit")
-map({ "n", "t" }, "<leader>tc", ":ToggleClaude<CR>", "Toggle claude")
 
 -- Plugin keymaps -------------------------------------------------------------
 
