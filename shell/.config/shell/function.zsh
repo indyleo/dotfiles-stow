@@ -297,26 +297,6 @@ function lp() {
 }
 zle -N lp
 
-# Screenkey
-function scrky() {
-    # Get screen width and calculate X position for top-right
-    local screen_width=$(xrandr | grep '*' | awk '{print $1}' | cut -d 'x' -f1 | head -n1)
-    local window_width=250
-    local x_pos=$((screen_width - window_width - 10))
-
-    screenkey --no-systray --opacity 0.85 \
-        --bg-color "#282828" --font-color "#d5c4a1" \
-        -p fixed -g ${window_width}x40+${x_pos}+10 &
-    SCREENKEY_PID=$!
-    if [[ -n $ZSH_VERSION ]]; then
-        echo "Press enter to close screenkey"
-        read
-    else
-        read -p "Press enter to close screenkey"
-    fi
-    kill "$SCREENKEY_PID" 2>/dev/null
-}
-
 function edit() {
     local files
     files=$(find . -maxdepth 5 -type f | fzf -m --preview='bat --color=always --style=numbers {}')
