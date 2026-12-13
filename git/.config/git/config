@@ -1,11 +1,11 @@
 [credential "https://github.com"]
-	helper = 
+	helper =
   helper = !/usr/bin/gh auth git-credential
 [credential "https://gist.github.com"]
-	helper = 
+	helper =
   helper = !/usr/bin/gh auth git-credential
 [user]
 	name = Indy
-	email = Indy@debian.org
+	email = Indy@linuxlab.work
 [init]
 	defaultBranch = main
