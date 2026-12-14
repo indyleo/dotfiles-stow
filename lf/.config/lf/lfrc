@@ -1883,4 +1883,57 @@ map eu undo_history
 # Add files to a repomix
 map mi !repomix "$fx"
 
+# RSYNC #
+
+# Sync the selection to a local directory or user@host:/path (preview first).
+# Never deletes anything at the destination.
+cmd rsync !{{
+    set -f
+    printf " Destination (dir or user@host:/path): "
+    IFS= read -r dest
+    [ -n "$dest" ] || exit 0
+
+    # -s keeps spaces in remote paths intact
+    set -- -ahs --partial-dir=.rsync-partial
+
+    case "$dest" in
+        *:*)
+            set -- "$@" -z
+            printf " SSH port (blank = ssh default): "
+            read -r port
+            case "$port" in
+                '') ;;
+                *[!0-9]*) echo "Invalid port: $port"; exit 1 ;;
+                *) set -- "$@" -e "ssh -p $port" ;;
+            esac
+            ;;
+        "~"|"~/"*) dest=$HOME${dest#"~"} ;;
+    esac
+
+    # Always treat the destination as a directory ("host:" already means remote home)
+    case "$dest" in
+        */|*:) ;;
+        *) dest=$dest/ ;;
+    esac
+
+    for src in $fx; do
+        set -- "$@" "$src"
+    done
+
+    changes=$(rsync --dry-run --itemize-changes "$@" "$dest")
+    [ -n "$changes" ] || { echo "Already up to date."; exit 0; }
+    printf '%s\n' "$changes" | ${PAGER:-less}
+
+    printf " Sync to %s? [y/N] " "$dest"
+    read -r ans
+    case "$ans" in
+        y|Y|yes) ;;
+        *) echo "Cancelled"; exit 0 ;;
+    esac
+
+    rsync --info=progress2 "$@" "$dest"
+    lf -remote "send $id reload"
+}}
+map cr rsync
+
 # vim:ft=conf
