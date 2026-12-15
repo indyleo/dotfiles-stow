@@ -5,24 +5,24 @@ local api, fn, uv = vim.api, vim.fn, vim.uv or vim.loop
 -- Theme colors
 -- ========================
 local fallback_palette = {
-  bg0 = "#282828",
-  bg1 = "#3c3836",
-  bg2 = "#504945",
-  bg3 = "#665c54",
-  bg4 = "#7c6f64",
-  fg0 = "#fbf1c7",
-  fg1 = "#ebdbb2",
-  fg2 = "#d5c4a1",
-  fg3 = "#bdae93",
-  fg4 = "#a89984",
-  red = "#fb4934",
-  green = "#b8bb26",
-  yellow = "#fabd2f",
-  blue = "#83a598",
-  purple = "#d3869b",
-  aqua = "#8ec07c",
-  orange = "#fe8019",
-  gray = "#928374",
+  bg0 = "#0a0612", -- dark0
+  bg1 = "#1a122e", -- dark1
+  bg2 = "#322d46", -- dark2
+  bg3 = "#46435a", -- dark3
+  bg4 = "#5e5e73", -- dark4
+  fg0 = "#e2f1f8", -- light0
+  fg1 = "#e2f1f8", -- light1
+  fg2 = "#cad6e0", -- light2
+  fg3 = "#a6aebb", -- light3
+  fg4 = "#7e8293", -- light4
+  red = "#ff9f1c", -- bright_red
+  green = "#52eb9e", -- bright_green
+  yellow = "#f5bc69", -- bright_yellow
+  blue = "#4deeea", -- bright_blue
+  purple = "#d94f90", -- bright_purple
+  aqua = "#50ecc4", -- bright_aqua
+  orange = "#ff9f1c", -- bright_orange
+  gray = "#7e8293", -- gray
 }
 
 local function palette()

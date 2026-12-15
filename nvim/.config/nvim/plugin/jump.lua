@@ -1,30 +1,61 @@
 -- jump.lua
--- ── Highlights (gruvbox palette) ────────────────────────────────────────────
+-- ── Highlights (Celeste palette, synced with theme.lua) ─────────────────────
 
-vim.api.nvim_set_hl(0, "FlashJumpLabel", {
-  fg = "#1d2021",
-  bg = "#fabd2f",
-  bold = true,
-  ctermfg = 0,
-  ctermbg = 11,
-})
-vim.api.nvim_set_hl(0, "FlashJumpMatch", {
-  fg = "#fbf1c7",
-  bg = "#458588",
-  bold = false,
-  ctermfg = 15,
-  ctermbg = 4,
-})
-vim.api.nvim_set_hl(0, "FlashJumpBackdrop", {
-  fg = "#665c54",
-  ctermfg = 241,
-})
-vim.api.nvim_set_hl(0, "FlashJumpCurrent", {
-  fg = "#1d2021",
-  bg = "#fe8019",
-  bold = true,
-  ctermfg = 0,
-  ctermbg = 208,
+local fallback_palette = {
+  bg0 = "#0a0612", -- dark0
+  bg3 = "#46435a", -- dark3
+  fg0 = "#e2f1f8", -- light0
+  yellow = "#f5bc69", -- bright_yellow
+  neutral_blue = "#40c0bf", -- neutral_blue
+  orange = "#ff9f1c", -- bright_orange
+}
+
+local function palette()
+  return _G.__colorscheme_palette or fallback_palette
+end
+
+local function apply_highlights()
+  local c = palette()
+
+  vim.api.nvim_set_hl(0, "FlashJumpLabel", {
+    fg = c.bg0,
+    bg = c.yellow,
+    bold = true,
+    ctermfg = 0,
+    ctermbg = 11,
+  })
+  vim.api.nvim_set_hl(0, "FlashJumpMatch", {
+    fg = c.fg0,
+    bg = c.neutral_blue,
+    bold = false,
+    ctermfg = 15,
+    ctermbg = 4,
+  })
+  vim.api.nvim_set_hl(0, "FlashJumpBackdrop", {
+    fg = c.bg3,
+    ctermfg = 241,
+  })
+  vim.api.nvim_set_hl(0, "FlashJumpCurrent", {
+    fg = c.bg0,
+    bg = c.orange,
+    bold = true,
+    ctermfg = 0,
+    ctermbg = 208,
+  })
+end
+
+apply_highlights()
+
+-- Re-apply when the colorscheme changes. theme.lua republishes
+-- _G.__colorscheme_palette from its own ColorScheme handler; scheduling defers
+-- us until after it runs, regardless of sourcing order.
+local hl_group = vim.api.nvim_create_augroup("JumpFlashHighlights", { clear = true })
+vim.api.nvim_create_autocmd("ColorScheme", {
+  group = hl_group,
+  pattern = "*",
+  callback = function()
+    vim.schedule(apply_highlights)
+  end,
 })
 
 -- ── Config ───────────────────────────────────────────────────────────────────
