@@ -9,3 +9,5 @@
 	email = Indy@linuxlab.work
 [init]
 	defaultBranch = main
+[credential]
+	helper = store
