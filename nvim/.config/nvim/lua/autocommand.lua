@@ -1,20 +1,6 @@
 -- autocommand.lua
 local was_modified = {}
 
-local function proc_check(program)
-  local pids = vim.fn.systemlist { "sh", "-c", "pgrep -f " .. program }
-  for _, pid in ipairs(pids) do
-    pid = pid:match "^%s*(%d+)%s*$"
-    if pid then
-      local cmd = vim.fn.systemlist({ "sh", "-c", "ps -p " .. pid .. " -o args=" })[1] or ""
-      if cmd:match(program) then
-        return true
-      end
-    end
-  end
-  return false
-end
-
 local allowed_dirs = {
   vim.fn.expand "~/.config/nvim/lua/",
   vim.fn.expand "~/Github/dotfiles-stow/nvim/.config/nvim/lua/",
