@@ -63,6 +63,17 @@ map("n", "<leader>Bn", ":BufferLineSortByName<CR>", "Buffer: sort by name")
 map("n", "<leader>Be", ":BufferLineSortByExtension<CR>", "Buffer: sort by extension")
 map("n", "<leader>Bd", ":BufferLineSortByDirectory<CR>", "Buffer: sort by directory")
 
+-- Sticky context (plugin/treesitter-context.lua)
+map("n", "[c", function()
+  if vim.wo.diff then
+    vim.cmd("normal! " .. vim.v.count1 .. "[c") -- keep "previous change" in diffs
+  else
+    vim.cmd("TSContextGoUp " .. vim.v.count1)
+  end
+end, "Context: jump to enclosing scope")
+map("n", "<leader>cp", ":TSContextPick<CR>", "Context: pick line")
+map("n", "<leader>ct", ":TSContextToggle<CR>", "Context: toggle")
+
 -- Clear highlights
 map("n", "<leader>hl", ":nohlsearch<CR>", "Clear highlights")
 
