@@ -42,9 +42,26 @@ map("n", "<leader>wf", ":TileFocus<CR>", "Tile: focus master/stack")
 map("n", "<leader>we", ":TileEqualize<CR>", "Tile: re-equalize stack")
 
 -- Buffer navigation
-map("n", "<S-l>", ":bnext<CR>", "Next buffer")
-map("n", "<S-h>", ":bprevious<CR>", "Previous buffer")
+map("n", "<S-l>", ":BufferLineCycleNext<CR>", "Next buffer")
+map("n", "<S-h>", ":BufferLineCyclePrev<CR>", "Previous buffer")
 map("n", "<S-q>", ":Bdelete!<CR>", "Delete buffer")
+
+-- Bufferline (plugin/bufferline.lua)
+map("n", "<M-.>", ":BufferLineMoveNext<CR>", "Buffer: move right")
+map("n", "<M-,>", ":BufferLineMovePrev<CR>", "Buffer: move left")
+map("n", "gb", ":BufferLinePick<CR>", "Buffer: pick")
+map("n", "gB", ":BufferLinePickClose<CR>", "Buffer: pick to close")
+for i = 1, 9 do
+  map("n", "<leader>" .. i, ":BufferLineGoToBuffer " .. i .. "<CR>", "Buffer: go to " .. i)
+end
+map("n", "<leader>0", ":BufferLineGoToBuffer -1<CR>", "Buffer: go to last")
+map("n", "<leader>Bp", ":BufferLineTogglePin<CR>", "Buffer: pin/unpin")
+map("n", "<leader>Bo", ":BufferLineCloseOthers<CR>", "Buffer: close others")
+map("n", "<leader>Bh", ":BufferLineCloseLeft<CR>", "Buffer: close to the left")
+map("n", "<leader>Bl", ":BufferLineCloseRight<CR>", "Buffer: close to the right")
+map("n", "<leader>Bn", ":BufferLineSortByName<CR>", "Buffer: sort by name")
+map("n", "<leader>Be", ":BufferLineSortByExtension<CR>", "Buffer: sort by extension")
+map("n", "<leader>Bd", ":BufferLineSortByDirectory<CR>", "Buffer: sort by directory")
 
 -- Clear highlights
 map("n", "<leader>hl", ":nohlsearch<CR>", "Clear highlights")
