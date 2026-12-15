@@ -364,7 +364,7 @@ end
 -- ========================
 -- Never swap the buffer inside floats (terminal, fzf), quickfix, etc.
 local function show(buf)
-  if buf and fn.win_gettype() == "" then
+  if buf and fn.win_gettype() == "" and not vim.wo.winfixbuf then
     api.nvim_set_current_buf(buf)
   end
 end

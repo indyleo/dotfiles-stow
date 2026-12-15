@@ -74,6 +74,17 @@ end, "Context: jump to enclosing scope")
 map("n", "<leader>cp", ":TSContextPick<CR>", "Context: pick line")
 map("n", "<leader>ct", ":TSContextToggle<CR>", "Context: toggle")
 
+-- Outline (plugin/aerial.lua)
+map("n", "<leader>oo", ":AerialToggle<CR>", "Outline: toggle")
+map("n", "<leader>of", ":AerialFocus<CR>", "Outline: focus / back to source")
+map("n", "<leader>og", ":AerialGo<CR>", "Outline: pick symbol")
+map("n", "]o", function()
+  vim.cmd("AerialNext " .. vim.v.count1)
+end, "Outline: next symbol")
+map("n", "[o", function()
+  vim.cmd("AerialPrev " .. vim.v.count1)
+end, "Outline: previous symbol")
+
 -- Clear highlights
 map("n", "<leader>hl", ":nohlsearch<CR>", "Clear highlights")
 

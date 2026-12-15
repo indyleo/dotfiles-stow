@@ -332,6 +332,11 @@ local function update()
     return
   end
 
+  -- The outline sidebar isn't a file; keep the source window's context as is.
+  if vim.bo[api.nvim_win_get_buf(win)].filetype == "aerial" then
+    return
+  end
+
   local parser = config.enabled and api.nvim_win_get_height(win) >= config.min_window_height and get_parser(api.nvim_win_get_buf(win))
   if not parser then
     return close()
