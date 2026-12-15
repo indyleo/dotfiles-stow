@@ -45,6 +45,7 @@ local fallback_palette = {
   purple = "#d94f90",
   aqua = "#50ecc4",
   orange = "#ff9f1c",
+  neutral_blue = "#40c0bf",
   gray = "#7e8293",
 }
 
@@ -110,16 +111,10 @@ for _, bt in ipairs(custom_excluded_buftypes) do
   table.insert(excluded_buftypes, bt)
 end
 
--- Cache for exclusion checks
 local exclusion_cache = {}
-
--- Debounce timers
 local timers = {}
-
--- Namespace for extmarks
 local ns = vim.api.nvim_create_namespace "indent_lines"
 
--- Context cache
 local context_cache = {
   buf = -1,
   line = -1,
@@ -128,7 +123,6 @@ local context_cache = {
   indent = nil,
 }
 
--- Validate configuration
 local function validate_config()
   if config.debounce_ms < 0 then
     config.debounce_ms = 0
@@ -141,7 +135,6 @@ local function validate_config()
   end
 end
 
--- Check if buffer should be excluded.
 local function should_exclude(buf)
   if not vim.api.nvim_buf_is_valid(buf) then
     return true
@@ -179,7 +172,6 @@ local function should_exclude(buf)
   return false
 end
 
--- Get the context range (start and end line of current code block)
 local function get_context_range(buf, cursor_line)
   local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
   local shiftwidth = vim.bo[buf].shiftwidth
@@ -276,7 +268,6 @@ local function get_context_range_cached(buf, cursor_line)
   return start, end_line, indent
 end
 
--- Draw indent guides
 local function draw_indent_lines(buf)
   if not config.enabled or should_exclude(buf) then
     return
@@ -358,7 +349,6 @@ local function draw_indent_lines(buf)
   end
 end
 
--- Only redraw buffers that are actually loaded and currently displayed.
 local function redraw_all_buffers()
   for _, buf in ipairs(vim.api.nvim_list_bufs()) do
     if vim.api.nvim_buf_is_valid(buf) and vim.api.nvim_buf_is_loaded(buf) and not should_exclude(buf) then
@@ -367,7 +357,6 @@ local function redraw_all_buffers()
   end
 end
 
--- Apply initial highlights
 apply_highlights()
 
 -- If theme.lua hasn't run yet, re-apply once the palette becomes available.
@@ -383,7 +372,6 @@ if not _G.__colorscheme_palette then
   })
 end
 
--- Clear per-buffer caches on buffer delete
 vim.api.nvim_create_autocmd("BufDelete", {
   callback = function(ev)
     local prefix = ev.buf .. "\0"
@@ -402,7 +390,6 @@ vim.api.nvim_create_autocmd("BufDelete", {
   end,
 })
 
--- Debounced draw function
 local function draw_debounced(buf)
   if timers[buf] then
     timers[buf]:stop()
@@ -413,7 +400,6 @@ local function draw_debounced(buf)
   end, config.debounce_ms)
 end
 
--- Auto-refresh on buffer changes
 local group = vim.api.nvim_create_augroup("IndentLines", { clear = true })
 
 vim.api.nvim_create_autocmd({ "BufWinEnter", "FileType" }, {
@@ -462,9 +448,6 @@ if config.show_current_context then
   })
 end
 
--- Refresh highlights (and redraw) when the colorscheme/palette changes.
--- Scheduled so theme.lua's own ColorScheme handler (which regenerates
--- _G.__colorscheme_palette) runs first, regardless of sourcing order.
 vim.api.nvim_create_autocmd("ColorScheme", {
   group = group,
   callback = function()
@@ -475,7 +458,6 @@ vim.api.nvim_create_autocmd("ColorScheme", {
   end,
 })
 
--- Command to toggle indent lines
 vim.api.nvim_create_user_command("IndentLinesToggle", function()
   config.enabled = not config.enabled
   if config.enabled then
@@ -492,7 +474,6 @@ vim.api.nvim_create_user_command("IndentLinesToggle", function()
   end
 end, {})
 
--- Command to toggle context highlighting
 vim.api.nvim_create_user_command("IndentLinesToggleContext", function()
   config.show_current_context = not config.show_current_context
   local buf = vim.api.nvim_get_current_buf()
@@ -501,7 +482,6 @@ vim.api.nvim_create_user_command("IndentLinesToggleContext", function()
   vim.notify("Context highlighting " .. status, vim.log.levels.INFO)
 end, {})
 
--- Command to reload configuration and re-apply palette
 vim.api.nvim_create_user_command("IndentLinesReload", function()
   validate_config()
   apply_highlights()
@@ -509,10 +489,8 @@ vim.api.nvim_create_user_command("IndentLinesReload", function()
   vim.notify("Indent lines reloaded", vim.log.levels.INFO)
 end, {})
 
--- Expose config for runtime access
 _G.IndentLinesConfig = config
 
--- Validate config on startup
 vim.api.nvim_create_autocmd("VimEnter", {
   callback = function()
     vim.defer_fn(validate_config, 50)

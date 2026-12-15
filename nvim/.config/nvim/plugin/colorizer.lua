@@ -13,6 +13,33 @@ local MAX_FILE_SIZE = 100 * 1024
 local MAX_LINES = 5000
 local DEBOUNCE_MS = 150
 
+-- Celeste palette fallback (mirrors theme.lua get_colors / dashboard.lua)
+local fallback_palette = {
+  bg0 = "#0a0612",
+  bg1 = "#1a122e",
+  bg2 = "#322d46",
+  bg3 = "#46435a",
+  bg4 = "#5e5e73",
+  fg0 = "#e2f1f8",
+  fg1 = "#e2f1f8",
+  fg2 = "#cad6e0",
+  fg3 = "#a6aebb",
+  fg4 = "#7e8293",
+  red = "#ff9f1c",
+  green = "#52eb9e",
+  yellow = "#f5bc69",
+  blue = "#4deeea",
+  purple = "#d94f90",
+  aqua = "#50ecc4",
+  orange = "#ff9f1c",
+  neutral_blue = "#40c0bf",
+  gray = "#7e8293",
+}
+
+local function palette()
+  return _G.__colorscheme_palette or fallback_palette
+end
+
 local function clamp(n, lo, hi)
   return math.max(lo, math.min(hi, n))
 end
@@ -36,11 +63,12 @@ end
 
 local function contrast_fg(r, g, b)
   -- Luma approximation, sufficient for readable swatches.
-  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.5 and "#000000" or "#ffffff"
+  local c = palette()
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.5 and c.bg0 or c.fg0
 end
 
 -- Highlight group with background r,g,b. If fr,fgc,fb are given they are used
--- as the foreground, otherwise a contrasting black/white is chosen.
+-- as the foreground, otherwise a contrasting bg0/fg0 is chosen.
 local function get_hl_group(r, g, b, fr, fgc, fb)
   r, g, b = valid_rgb(r, g, b)
   if not r then
@@ -149,8 +177,6 @@ local named_colors = {
   fuchsia = { 255, 0, 255 },
 }
 
--- Named colors are prone to false positives ("red", "tan", "gold" in comments
--- or identifiers), so only look for them in style-oriented filetypes.
 local named_ft = {
   css = true,
   scss = true,
@@ -158,7 +184,6 @@ local named_ft = {
   html = true,
 }
 
--- Standard xterm palette for the 16 ANSI colors.
 local basic_palette = {
   { 0, 0, 0 },
   { 205, 0, 0 },
@@ -184,7 +209,6 @@ local function add_result(results, seen, s, e, r, g, b, fg)
     return
   end
 
-  -- Columns are zero-based byte offsets; e is exclusive.
   local key = s .. ":" .. e
   if seen[key] then
     return
@@ -197,11 +221,10 @@ local function add_result(results, seen, s, e, r, g, b, fg)
     r = r,
     g = g,
     b = b,
-    fg = fg, -- optional { r, g, b } foreground (ANSI fg + bg combined)
+    fg = fg,
   }
 end
 
--- Accepts 3, 4 (#rgba), 6 or 8 (#rrggbbaa) digits. Alpha is ignored.
 local function hex_to_rgb(hex)
   if #hex == 3 or #hex == 4 then
     return tonumber(hex:sub(1, 1):rep(2), 16), tonumber(hex:sub(2, 2):rep(2), 16), tonumber(hex:sub(3, 3):rep(2), 16)
@@ -232,13 +255,8 @@ local function xterm_to_rgb(n)
   return levels[math.floor(n / 36) + 1], levels[math.floor(n / 6) % 6 + 1], levels[n % 6 + 1]
 end
 
--- Parse the parameter list of an SGR sequence ("1;31", "38;5;196",
--- "38;2;255;0;0;48;5;17", ...). Returns the effective fg and bg as
--- { r, g, b } tables (either may be nil).
 local function parse_sgr(params)
   if not params:match "^[%d;]*$" then
-    -- printf-style placeholder such as \033[%sm: the color is only known at
-    -- runtime, so report it as dynamic instead of guessing.
     if params:gsub("%%[sdb]", ""):match "^[%d;]*$" then
       return "dynamic"
     end
@@ -247,7 +265,7 @@ local function parse_sgr(params)
 
   local codes = {}
   for n in (params .. ";"):gmatch "(.-);" do
-    codes[#codes + 1] = tonumber(n) or 0 -- empty parameter means 0
+    codes[#codes + 1] = tonumber(n) or 0
   end
 
   local fg, bg
@@ -299,44 +317,29 @@ local function parse_sgr(params)
   return fg, bg
 end
 
--- Ways an ESC can be written in source files. Patterns are matched literally
--- (backslash is not special in Lua patterns).
 local esc_patterns = {
-  "\27%[([%d;%%sdb]*)m", -- a real ESC byte
-  "\\033%[([%d;%%sdb]*)m", -- \033
-  "\\e%[([%d;%%sdb]*)m", -- \e
-  "\\x1[bB]%[([%d;%%sdb]*)m", -- \x1b / \x1B
-  "\\u001[bB]%[([%d;%%sdb]*)m", -- \u001b
-  "\\u{1[bB]}%[([%d;%%sdb]*)m", -- \u{1b}
+  "\27%[([%d;%%sdb]*)m",
+  "\\033%[([%d;%%sdb]*)m",
+  "\\e%[([%d;%%sdb]*)m",
+  "\\x1[bB]%[([%d;%%sdb]*)m",
+  "\\u001[bB]%[([%d;%%sdb]*)m",
+  "\\u{1[bB]}%[([%d;%%sdb]*)m",
 }
 
 local function find_colors(line, with_names)
   local results, seen = {}, {}
 
-  -- #rgb, #rgba, #rrggbb, #rrggbbaa. Boundary checks make the order irrelevant.
   for _, len in ipairs { 8, 6, 4, 3 } do
     local pat = "()#(" .. ("%x"):rep(len) .. ")()"
     for s, hex, e in line:gmatch(pat) do
       local prev_char = line:sub(s - 1, s - 1)
       local next_char = line:sub(e, e)
 
-      -- "&" skips HTML numeric entities such as &#123;
       if not is_word(prev_char) and prev_char ~= "&" and not is_word(next_char) then
         add_result(results, seen, s - 1, e - 1, hex_to_rgb(hex))
       end
     end
   end
-
-  -- 0xRRGGBB, 0xAARRGGBB, and underscore-separated variants.
-  -- Examples:
-  --   0x282828
-  --   0xFF282828
-  --   0xFF28_2828
-  --   0xFFB8_BB26
-  --   0xFF_28_28_28
-  --
-  -- For 8-digit 0x values, interpret the format as AARRGGBB.
-  -- Alpha is ignored.
 
   for s, hex, e in line:gmatch "()(0[xX][%x_]+)()" do
     local prev_char = line:sub(s - 1, s - 1)
@@ -353,7 +356,6 @@ local function find_colors(line, with_names)
         digits = digits:gsub("_", "")
 
         if #digits == 8 then
-          -- AARRGGBB: discard the first byte (alpha).
           digits = digits:sub(3)
         end
 
@@ -362,20 +364,15 @@ local function find_colors(line, with_names)
     end
   end
 
-  -- CSS rgb()/rgba(): comma syntax and modern space syntax (optional alpha).
   for s, r, g, b, e in line:gmatch "()%f[%w_]rgba?%(%s*(%d+)[%s,]+(%d+)[%s,]+(%d+)[%s,/]*[%d%.]*%%?%s*%)()" do
     add_result(results, seen, s - 1, e - 1, r, g, b)
   end
 
-  -- CSS hsl()/hsla()
   for s, h, sat, light, e in line:gmatch "()%f[%w_]hsla?%(%s*(%-?[%d%.]+)[deg]*[%s,]+([%d%.]+)%%[%s,]+([%d%.]+)%%[%s,/]*[%d%.]*%%?%s*%)()" do
     local r, g, b = hsl_to_rgb(h, sat, light)
     add_result(results, seen, s - 1, e - 1, r, g, b)
   end
 
-  -- ANSI SGR escape sequences, written as a real ESC, \033, \e, \x1b, \u001b
-  -- or \u{1b}. Supports 16 colors (30-37, 40-47, 90-97, 100-107), 256 colors
-  -- (38;5;n / 48;5;n) and truecolor (38;2;r;g;b / 48;2;r;g;b).
   for _, pattern in ipairs(esc_patterns) do
     for s, params, e in line:gmatch("()" .. pattern .. "()") do
       local fg, bg = parse_sgr(params)
@@ -383,7 +380,6 @@ local function find_colors(line, with_names)
       if fg == "dynamic" then
         add_result(results, seen, s - 1, e - 1, 128, 128, 128, "dynamic")
       elseif fg and bg then
-        -- Show the sequence the way the terminal would: fg text on bg.
         add_result(results, seen, s - 1, e - 1, bg[1], bg[2], bg[3], fg)
       elseif fg or bg then
         local c = fg or bg
@@ -392,8 +388,6 @@ local function find_colors(line, with_names)
     end
   end
 
-  -- Standalone CSS color names, matched as whole identifiers so "red" does not
-  -- match inside "hundred" or "red_value", nor in "text-red" / ".red".
   if with_names then
     local lower = line:lower()
     for s, word, e in lower:gmatch "()([%w_]+)()" do
@@ -408,7 +402,6 @@ local function find_colors(line, with_names)
     end
   end
 
-  -- Sort for deterministic extmark placement and reject overlapping spans.
   table.sort(results, function(a, b)
     if a.col == b.col then
       return a.end_col > b.end_col
@@ -430,13 +423,17 @@ end
 
 local DYNAMIC_GROUP = "ColorizerDynamic"
 
+local function setup_dynamic_group()
+  local c = palette()
+  api.nvim_set_hl(0, DYNAMIC_GROUP, { bg = c.bg3, fg = c.fg0, italic = true })
+end
+
+setup_dynamic_group()
+
 local function colorize(bufnr)
   if not api.nvim_buf_is_valid(bufnr) then
     return
   end
-
-  -- Neutral style for escapes whose color is decided at runtime (\033[%sm).
-  api.nvim_set_hl(0, DYNAMIC_GROUP, { bg = "#555555", fg = "#ffffff", italic = true })
 
   api.nvim_buf_clear_namespace(bufnr, ns, 0, -1)
 
@@ -542,8 +539,6 @@ local function attach(bufnr, force)
 
   local ok = api.nvim_buf_attach(bufnr, false, {
     on_lines = function(_, buf)
-      -- A stale callback (from before a disable/enable cycle) detaches itself,
-      -- so toggling never stacks up duplicate listeners.
       if attached[buf] ~= state or disabled[buf] then
         return true
       end
@@ -558,7 +553,7 @@ local function attach(bufnr, force)
         0,
         vim.schedule_wrap(function()
           if state.timer ~= timer then
-            return -- superseded by a newer edit
+            return
           end
 
           state.timer = nil
@@ -610,13 +605,17 @@ api.nvim_create_autocmd({ "BufReadPost", "BufNewFile", "BufEnter", "FileType" },
 })
 
 -- :colorscheme runs ":hi clear", which wipes our Colorizer_* groups.
--- Drop the cache and repaint so the swatches come back.
+-- Drop the cache and repaint so the swatches come back. Scheduled so
+-- theme.lua's own ColorScheme handler sets _G.__colorscheme_palette first.
 api.nvim_create_autocmd("ColorScheme", {
   callback = function()
-    hl_cache = {}
-    for buf in pairs(attached) do
-      colorize(buf)
-    end
+    vim.schedule(function()
+      hl_cache = {}
+      setup_dynamic_group()
+      for buf in pairs(attached) do
+        colorize(buf)
+      end
+    end)
   end,
 })
 

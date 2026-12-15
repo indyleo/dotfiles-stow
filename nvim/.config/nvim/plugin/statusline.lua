@@ -22,6 +22,7 @@ local fallback_palette = {
   purple = "#d94f90", -- bright_purple
   aqua = "#50ecc4", -- bright_aqua
   orange = "#ff9f1c", -- bright_orange
+  neutral_blue = "#40c0bf", -- neutral_blue
   gray = "#7e8293", -- gray
 }
 
@@ -35,15 +36,12 @@ local bold_labels = not (vim.g.neovide or vim.g.neovide_version)
 -- ========================
 -- Highlight groups
 -- ========================
--- Filetype icon colors are cached per-filetype against the current palette's
--- background, so the cache is cleared whenever the palette changes.
 local ft_hl_cache = {}
 
 local function apply_highlights()
   local c = palette()
 
   local groups = {
-    -- Mode segments: dark text on the mode's accent color.
     StatusLineNormal = { fg = c.bg0, bg = c.green, bold = bold_labels },
     StatusLineInsert = { fg = c.bg0, bg = c.blue, bold = bold_labels },
     StatusLineVisual = { fg = c.bg0, bg = c.purple, bold = bold_labels },
@@ -53,7 +51,6 @@ local function apply_highlights()
     StatusLineMulticursor = { fg = c.bg0, bg = c.orange, bold = bold_labels },
     StatusLineInactive = { fg = c.bg4, bg = c.bg1, bold = bold_labels },
 
-    -- Content segments: accent text on the statusline's dark background.
     StatusLineGit = { fg = c.green, bg = c.bg0, bold = bold_labels },
     StatusLineDiagerror = { fg = c.red, bg = c.bg0, bold = bold_labels },
     StatusLineDiagwarn = { fg = c.yellow, bg = c.bg0, bold = bold_labels },
@@ -94,13 +91,13 @@ local mode_map = {
   i = { name = "INSERT", hl = "Insert" },
   v = { name = "VISUAL", hl = "Visual" },
   V = { name = "V-LINE", hl = "Visual" },
-  ["\22"] = { name = "V-BLOCK", hl = "Visual" }, -- CTRL-V
+  ["\22"] = { name = "V-BLOCK", hl = "Visual" },
   R = { name = "REPLACE", hl = "Replace" },
   c = { name = "COMMAND", hl = "Command" },
   t = { name = "TERMINAL", hl = "Terminal" },
   s = { name = "SELECT", hl = "Visual" },
   S = { name = "S-LINE", hl = "Visual" },
-  ["\19"] = { name = "S-BLOCK", hl = "Visual" }, -- CTRL-S
+  ["\19"] = { name = "S-BLOCK", hl = "Visual" },
   ["r"] = { name = "PROMPT", hl = "Replace" },
   ["!"] = { name = "SHELL", hl = "Command" },
 }
@@ -112,10 +109,10 @@ local function mode_display()
 end
 
 -- ========================
--- Async Git info (cached with TTL, single-flight per cwd)
+-- Async Git info
 -- ========================
 local git_cache = {}
-local GIT_CACHE_TTL = 5000 -- 5 seconds
+local GIT_CACHE_TTL = 5000
 
 local function git_info()
   local cwd = fn.getcwd()
@@ -174,7 +171,7 @@ local function git_info()
 end
 
 -- ========================
--- Diagnostics with icons (fixed, ordered iteration)
+-- Diagnostics
 -- ========================
 local diag_order = {
   vim.diagnostic.severity.ERROR,
@@ -212,7 +209,7 @@ local function diagnostics()
 end
 
 -- ========================
--- File info with icon
+-- File info
 -- ========================
 local function file_info()
   local name = fn.expand "%:t"
@@ -227,7 +224,7 @@ local function file_info()
 end
 
 -- ========================
--- File type (icon highlight cached per-filetype)
+-- File type
 -- ========================
 local function filetype()
   local ft = vim.bo.filetype
@@ -250,7 +247,7 @@ local function filetype()
 end
 
 -- ========================
--- File encoding and format
+-- Encoding / format
 -- ========================
 local function encoding()
   local enc = vim.bo.fileencoding ~= "" and vim.bo.fileencoding or vim.o.encoding
@@ -259,7 +256,7 @@ local function encoding()
 end
 
 -- ========================
--- Cursor position with percentage
+-- Cursor position
 -- ========================
 local function position()
   local line = fn.line "."
@@ -287,7 +284,7 @@ local function lsp_status()
 end
 
 -- ========================
--- Multicursor count (plugin/multicursor.lua)
+-- Multicursor count
 -- ========================
 local function multicursor()
   local mc = package.loaded["multicursor"]
@@ -330,7 +327,7 @@ function _G.status_line_inactive()
 end
 
 -- ========================
--- Apply and Auto-refresh (guarded against re-sourcing)
+-- Apply and Auto-refresh
 -- ========================
 local group = api.nvim_create_augroup("StatuslineCustom", { clear = true })
 
@@ -348,9 +345,6 @@ api.nvim_create_autocmd({ "WinLeave" }, {
   end,
 })
 
--- Refresh highlights and window option when the colorscheme changes.
--- Scheduled so the colorscheme's own ColorScheme handler (which regenerates
--- _G.__colorscheme_palette) runs first, regardless of sourcing order.
 api.nvim_create_autocmd("ColorScheme", {
   group = group,
   callback = function()
@@ -361,7 +355,6 @@ api.nvim_create_autocmd("ColorScheme", {
   end,
 })
 
--- Redraw promptly on LSP/diagnostic changes rather than waiting on the timer
 api.nvim_create_autocmd({ "LspAttach", "LspDetach", "DiagnosticChanged" }, {
   group = group,
   callback = function()
@@ -369,7 +362,6 @@ api.nvim_create_autocmd({ "LspAttach", "LspDetach", "DiagnosticChanged" }, {
   end,
 })
 
--- Clear git cache on file write
 api.nvim_create_autocmd({ "BufWritePost" }, {
   group = group,
   callback = function()
@@ -378,7 +370,6 @@ api.nvim_create_autocmd({ "BufWritePost" }, {
   end,
 })
 
--- Periodic git refresh (single timer, survives re-sourcing this file)
 if not _G.__statusline_git_timer then
   _G.__statusline_git_timer = uv.new_timer()
   _G.__statusline_git_timer:start(
@@ -391,5 +382,4 @@ if not _G.__statusline_git_timer then
   )
 end
 
--- Apply to the current window immediately (autocmds handle future ones).
 vim.wo.statusline = "%!v:lua.status_line()"

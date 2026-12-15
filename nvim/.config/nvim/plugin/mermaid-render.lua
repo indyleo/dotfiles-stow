@@ -793,7 +793,22 @@ function M.setup(opts)
       scan_cache[ev.buf] = nil
     end,
   })
-  api.nvim_create_autocmd("ColorScheme", { group = aug, callback = set_highlights })
+  -- Refresh highlight links after a colorscheme change. Scheduled so
+  -- theme.lua's own ColorScheme handler (which runs ":hi clear" and
+  -- republishes _G.__colorscheme_palette) completes first. Also re-stamps
+  -- winhighlight on an open popup so the new NormalFloat / FloatBorder
+  -- definitions take effect immediately.
+  api.nvim_create_autocmd("ColorScheme", {
+    group = aug,
+    callback = function()
+      vim.schedule(function()
+        set_highlights()
+        if popup.win and api.nvim_win_is_valid(popup.win) then
+          vim.wo[popup.win].winhighlight = "Normal:" .. cfg.highlights.popup .. ",FloatBorder:" .. cfg.highlights.border
+        end
+      end)
+    end,
+  })
   api.nvim_create_autocmd("VimLeavePre", {
     group = aug,
     callback = function()

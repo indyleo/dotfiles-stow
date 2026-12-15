@@ -56,26 +56,22 @@ local aug = api.nvim_create_augroup("ImageHover", { clear = true })
 -- -----------------------------------------------------------------------------
 local defaults = {
   enabled = true,
-  trigger = "cursor", -- "cursor" | "mouse" | "both"
+  trigger = "cursor",
   delay_ms = 250,
-  max_width = 60, -- cells
-  max_height = 25, -- cells
+  max_width = 60,
+  max_height = 25,
   border = "rounded",
-  buftypes = { "" }, -- only hover in these buffer types
+  buftypes = { "" },
   exclude_filetypes = {},
   cache_dir = vim.fs.joinpath(vim.fn.stdpath "cache", "image-hover"),
-  convert = true, -- convert non-PNG to PNG for the sixel path
-  chafa_cmd = nil, -- nil = { "chafa" }
-  chafa_colors = "256", -- "none" | "2" | "16" | "256" | "full"
+  convert = true,
+  chafa_cmd = nil,
+  chafa_colors = "256",
   chafa_symbols = "block+border+space",
   chafa_extra_args = {},
-  -- sixel quirks: extra blank cells around the image (absorbs size mismatch
-  -- between sixel-render's cell-pixel estimate and the real terminal), and the
-  -- image offset inside the float (bordered floats: sixel-render seems to
-  -- measure from the border cell, so 1,1 moves it inside).
   sixel_pad_cols = 0,
   sixel_pad_rows = 0,
-  sixel_offset = nil, -- nil = {1,1} with a border, {0,0} without
+  sixel_offset = nil,
   highlights = { popup = "ImageHoverPopup", border = "ImageHoverBorder" },
 }
 local cfg = vim.deepcopy(defaults)
@@ -83,12 +79,12 @@ local cfg = vim.deepcopy(defaults)
 -- -----------------------------------------------------------------------------
 -- State
 -- -----------------------------------------------------------------------------
-local popup = {} -- { win, handle, key, span = {row, s, e}, source }
+local popup = {}
 local scratch_buf = nil
-local gen = 0 -- bumped on every close; stale async results compare against it
-local job = nil -- in-flight vim.system handle (convert / chafa)
+local gen = 0
+local job = nil
 local timer = nil
-local mem = {} -- chafa output memo
+local mem = {}
 local hl_made = {}
 
 -- -----------------------------------------------------------------------------
@@ -123,7 +119,6 @@ end
 -- -----------------------------------------------------------------------------
 local PAIRS = { { "(", ")" }, { "[", "]" }, { "<", ">" }, { '"', '"' }, { "'", "'" }, { "`", "`" }, { "{", "}" } }
 
---- Delimited segments (brackets / quotes) that contain 1-based `col`.
 local function enclosed(line, col)
   local out = {}
   for _, pr in ipairs(PAIRS) do
@@ -171,7 +166,6 @@ local function is_delim(ch)
   return ch == "" or ch:match "[%s\"'`()<>%[%]{}|,;]" ~= nil
 end
 
---- Whitespace/bracket/quote-delimited token around 1-based `col`.
 local function token(line, col)
   if is_delim(line:sub(col, col)) then
     return nil
@@ -186,7 +180,6 @@ local function token(line, col)
   return { text = line:sub(s, e), s = s, e = e }
 end
 
---- Strip markdown titles, queries/fragments, :line:col suffixes, trailing punctuation.
 local function clean(s)
   s = vim.trim(s)
   s = s:gsub("%s+[\"'].*$", "")
@@ -201,8 +194,6 @@ local function is_file(p)
   return st ~= nil and st.type == "file"
 end
 
---- Resolve a (possibly relative) path: as-is for absolute, else relative to the
---- buffer's directory, then cwd, then an upward `findfile` from the buffer dir.
 local function resolve(s, bufname)
   s = s:gsub("^file://", "")
   if s == "" or s:match "^%a[%w+.-]*://" then
@@ -239,8 +230,6 @@ local function resolve(s, bufname)
   return nil
 end
 
---- Identify the image format from file content (magic bytes); svg by extension
---- plus an `<svg` tag. Returns nil for anything that is not a known image.
 local function sniff(path)
   local f = io.open(path, "rb")
   if not f then
@@ -279,8 +268,6 @@ local function sniff(path)
   return nil
 end
 
---- Find an image path at (row0, col0) (0-based) in `bufnr`.
---- Returns { path, kind, mtime, span = { row, s, e } } or nil.
 local function find_target(bufnr, row0, col0)
   local line = api.nvim_buf_get_lines(bufnr, row0, row0 + 1, false)[1]
   if not line or line == "" then
@@ -327,7 +314,6 @@ local function set_content(lines)
   return buf
 end
 
---- Rows available below / above the anchor (border + statusline accounted for).
 local function room(anchor)
   local r = anchor == "mouse" and vim.fn.getmousepos().screenrow or vim.fn.screenrow()
   local last = vim.o.lines - vim.o.cmdheight
@@ -356,9 +342,6 @@ local function open_float(w, h, anchor)
   return win, w, h
 end
 
---- Overwrite a screen rectangle (0-based row/col) with spaces straight on the
---- tty. Terminals only drop sixel pixels when cells are overwritten, and
---- Neovim never repaints cells it believes are unchanged.
 local function erase_rect(r)
   if not r then
     return
@@ -382,7 +365,6 @@ local function erase_rect(r)
   end
 end
 
---- Close the popup, clear any sixel placement, cancel in-flight work.
 function M.close()
   gen = gen + 1
   if job then
@@ -398,8 +380,6 @@ function M.close()
     pcall(api.nvim_win_close, popup.win, true)
   end
   popup = {}
-  -- Sixel pixels live outside Neovim's cell grid: cells that were blank before
-  -- and after are never repainted, so the image lingers. Force a full repaint.
   if had_sixel then
     vim.defer_fn(function()
       pcall(vim.cmd, "redraw!")
@@ -408,7 +388,7 @@ function M.close()
 end
 
 -- -----------------------------------------------------------------------------
--- chafa colour parsing (SGR -> highlight groups)
+-- chafa colour parsing
 -- -----------------------------------------------------------------------------
 local ANSI = {
   [0] = "#000000",
@@ -523,8 +503,6 @@ end
 -- -----------------------------------------------------------------------------
 -- Backends
 -- -----------------------------------------------------------------------------
---- ASCII backend: `chafa --format symbols` (async, cancellable). Shows nothing
---- (plus one notify_once) when chafa is missing.
 local function show_ascii(t, anchor, my)
   if not have_chafa() then
     vim.notify_once("image-hover: no sixel support and `chafa` not found; " .. "image popups are disabled.", vim.log.levels.WARN)
@@ -616,8 +594,6 @@ local function show_ascii(t, anchor, my)
   end
 end
 
---- Make a PNG for the sixel path: PNGs pass through, other formats are
---- converted once (cached) with magick/convert, ffmpeg or rsvg-convert.
 local function ensure_png(t, cb)
   if t.kind == "png" then
     return cb(t.path)
@@ -673,8 +649,6 @@ local function ensure_png(t, cb)
   end
 end
 
---- Sixel backend: float sized to the image, pixels via sixel_render.place
---- (float = true, row/col 0-based window-relative). Any failure -> ASCII.
 local function show_sixel(t, anchor, my)
   ensure_png(t, function(png)
     if my ~= gen then
@@ -683,9 +657,6 @@ local function show_sixel(t, anchor, my)
     if not png then
       return show_ascii(t, anchor, my)
     end
-    -- Fit inside the room that actually exists; keep 1 spare row because sixel
-    -- renders in 6px bands and overshoots the last cell row (scrolls the screen
-    -- / corrupts text when the image touches the bottom).
     local below, above = room(anchor)
     local wc = math.min(cfg.max_width, vim.o.columns - 4)
     local hc = math.max(1, math.min(cfg.max_height, math.max(below, above)))
@@ -701,8 +672,6 @@ local function show_sixel(t, anchor, my)
     set_content(vim.fn["repeat"]({ "" }, hc + padr))
     local win, w, fh = open_float(wc + padc, hc + padr, anchor)
     popup.win = win
-    -- Let Neovim flush the (blank) float to the terminal FIRST; otherwise its
-    -- own repaint of those cells erases the sixel and only a sliver survives.
     pcall(vim.cmd, "redraw")
     local off = cfg.sixel_offset or (cfg.border ~= "none" and { 1, 1 } or { 0, 0 })
     vim.defer_fn(function()
@@ -710,7 +679,6 @@ local function show_sixel(t, anchor, my)
         return
       end
       local pos = api.nvim_win_get_position(win)
-      -- generous: border (1) + overshoot margin (3) on every side
       popup.rect = { row = pos[1] - 1, col = pos[2] - 1, h = fh + 2, w = w + 2 }
       local handle = P("place", {
         bufnr = api.nvim_get_current_buf(),
@@ -747,8 +715,6 @@ local function in_span(span, row0, col1)
   return span ~= nil and span.row == row0 and col1 >= span.s and col1 <= span.e
 end
 
---- Resolve the path at the position; open, keep, or close the popup.
---- Not an image (or not a file) => popup closed, nothing shown.
 local function evaluate(ctx)
   if not eligible(ctx.bufnr) then
     return M.close()
@@ -851,10 +817,6 @@ local function set_highlights()
   hl_made = {}
 end
 
---- Configure and activate. Triggers: CursorMoved (debounced by delay_ms) and/or
---- <MouseMove>. Popup closes when the pointer leaves the path, on InsertEnter,
---- mode change, buffer/window leave, scroll, resize and VimLeavePre.
----@param opts table|nil
 function M.setup(opts)
   cfg = vim.tbl_deep_extend("force", cfg, opts or {})
   M._setup_done = true
@@ -875,7 +837,22 @@ function M.setup(opts)
       M.close()
     end,
   })
-  api.nvim_create_autocmd("ColorScheme", { group = aug, callback = set_highlights })
+  -- Refresh highlight links after a colorscheme change. Scheduled so
+  -- theme.lua's own ColorScheme handler (which republishes
+  -- _G.__colorscheme_palette and runs ":hi clear") completes first.
+  -- Also re-stamps winhighlight on an open popup so the new NormalFloat /
+  -- FloatBorder definitions take effect immediately.
+  api.nvim_create_autocmd("ColorScheme", {
+    group = aug,
+    callback = function()
+      vim.schedule(function()
+        set_highlights()
+        if popup.win and api.nvim_win_is_valid(popup.win) then
+          vim.wo[popup.win].winhighlight = "Normal:" .. cfg.highlights.popup .. ",FloatBorder:" .. cfg.highlights.border
+        end
+      end)
+    end,
+  })
   api.nvim_create_autocmd("VimLeavePre", {
     group = aug,
     callback = function()

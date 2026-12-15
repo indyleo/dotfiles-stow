@@ -23,7 +23,6 @@ local MAX_SRC_HL = 2000
 local ORDER = { "search", "replace", "flags", "results" }
 local INPUTS = { search = true, replace = true, flags = true }
 
--- Flags that would break the way we drive rg.
 local BLOCKED = {
   ["--json"] = true,
   ["--passthru"] = true,
@@ -65,6 +64,8 @@ local function setup_highlights()
   link("FindReplaceActive", "Special")
   link("FindReplaceError", "ErrorMsg")
 end
+
+setup_highlights()
 
 local function notify(message, level)
   vim.notify("FindReplace: " .. message, level or vim.log.levels.INFO)
@@ -112,7 +113,6 @@ local function split_output(stdout)
 end
 
 local function base_cmd(flags)
-  -- --smart-case comes first so user flags (-i / -s / -S) override it.
   local cmd = { "rg", "--color", "never", "--smart-case" }
   vim.list_extend(cmd, flags)
   return cmd
@@ -414,8 +414,6 @@ end
 -- applying
 ----------------------------------------------------------------------
 
--- Re-runs rg synchronously so the result is never stale, then rewrites only
--- the changed, non-skipped lines (optionally just one) in the source buffer.
 local function apply(s, only_lnum)
   local query = get_input(s, "search")
   if query == "" then
@@ -685,7 +683,6 @@ local function setup_keymaps(s)
     end, "close")
   end
 
-  -- <CR> in an input moves down a field; after the last input it jumps to results.
   for _, name in ipairs { "search", "replace", "flags" } do
     map(
       name,
@@ -857,5 +854,17 @@ api.nvim_create_user_command("FindReplaceWord", function()
     flags = "--fixed-strings --word-regexp",
   }
 end, { desc = "Find and replace the word under the cursor in this buffer" })
+
+-- Keep highlights and open-popup borders in sync with colorscheme changes.
+api.nvim_create_autocmd("ColorScheme", {
+  callback = function()
+    vim.schedule(function()
+      setup_highlights()
+      if state then
+        update_borders(state)
+      end
+    end)
+  end,
+})
 
 return M

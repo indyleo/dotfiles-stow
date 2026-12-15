@@ -1,20 +1,5 @@
 -- plugin/dashboard.lua
 -- Startup dashboard shown when Neovim opens with no file arguments.
---
--- Integrates with existing config:
---   FzfLua (files/oldfiles/live_grep) · Sessions · Marks · Lf
---   PackUpdate · checkhealth · SessionPick
---
--- Usage:
---   :Dashboard              open from anywhere
---   <leader>H               global keymap (space + H)
---   f r g n e c u h q   menu shortcuts on dashboard
---   <CR> / 1-9              open recent file N
---   <C-r>                   refresh dashboard
---   q                       quit Neovim (dashboard only)
---
--- ─────────────────────────────────────────────────────────────────────────────
-
 if vim.g.loaded_dashboard_plugin then
   return
 end
@@ -44,6 +29,7 @@ local fallback = {
   purple = "#d94f90",
   aqua = "#50ecc4",
   orange = "#ff9f1c",
+  neutral_blue = "#40c0bf",
   gray = "#7e8293",
 }
 
@@ -172,7 +158,6 @@ local function build(buf)
     add ""
   end
 
-  -- Header
   local header_w = fn.strdisplaywidth(header[1])
   local header_pad = math.max(0, math.floor((width - header_w) / 2))
   local header_space = string.rep(" ", header_pad)
@@ -180,7 +165,6 @@ local function build(buf)
     add(header_space .. line, { { #header_space, #header_space + #line, "DbHeader" } })
   end
 
-  -- Subtitle: version + cwd
   add ""
   local version = "v" .. vim.version().major .. "." .. vim.version().minor
   local cwd = fn.fnamemodify(fn.getcwd(), ":~")
@@ -192,7 +176,6 @@ local function build(buf)
   add ""
   add ""
 
-  -- Menu
   local menu_w = col_w * per_row
   local menu_pad = math.max(0, math.floor((width - menu_w) / 2))
   local menu_space = string.rep(" ", menu_pad)
@@ -228,7 +211,6 @@ local function build(buf)
     add(line, specs)
   end
 
-  -- Recent files
   if #recent > 0 then
     add ""
     local section = "── Recent ──"
@@ -250,7 +232,6 @@ local function build(buf)
     end
   end
 
-  -- Footer
   add ""
   add ""
   local footer = "  [Enter] open first  ·  [q] quit  ·  [:] command  "
@@ -294,9 +275,6 @@ local function setup_buffer(buf)
   vim.bo[buf].modifiable = false
 end
 
--- Window options used by the dashboard. They are set with scope = "local"
--- (like :setlocal), so they stick to the dashboard only. Other buffers and
--- splits keep your normal numbers, signcolumn, etc.
 local dashboard_options = {
   number = false,
   relativenumber = false,
@@ -311,7 +289,6 @@ local dashboard_options = {
   colorcolumn = "",
 }
 
--- Apply to every window that is currently showing the dashboard.
 local function setup_window_options(buf)
   if not api.nvim_buf_is_valid(buf) then
     return
@@ -346,9 +323,6 @@ local function setup_keymaps(buf)
     map(item.key, function()
       run(item.cmd)
 
-      -- Some commands (notably Lf) can change window-local options and
-      -- return to the same dashboard window without firing BufEnter/WinEnter.
-      -- Reapply dashboard options after the command has fully returned.
       if item.key == "e" then
         vim.schedule(function()
           setup_window_options(buf)
@@ -395,8 +369,6 @@ function M.open()
   setup_buffer(buf)
   api.nvim_set_current_buf(buf)
 
-  -- Reapply when moving into or out of a dashboard window. The scheduled
-  -- second pass wins over other autocmds/plugins that turn numbers back on.
   api.nvim_create_autocmd({ "BufEnter", "WinEnter", "WinLeave" }, {
     buffer = buf,
     callback = function()
@@ -412,7 +384,6 @@ function M.open()
   setup_keymaps(buf)
   render(buf)
 
-  -- Wipe the empty startup buffer we just left (only if it's a virgin buffer)
   if orig_buf ~= buf and api.nvim_buf_is_valid(orig_buf) and api.nvim_buf_get_name(orig_buf) == "" and not vim.bo[orig_buf].modified then
     pcall(api.nvim_buf_delete, orig_buf, { force = false })
   end
@@ -456,7 +427,6 @@ end
 api.nvim_create_autocmd("VimEnter", {
   group = api.nvim_create_augroup("DashboardAuto", { clear = true }),
   callback = function()
-    -- Defer one tick so other plugins (which-key, statusline, ...) settle first
     vim.schedule(function()
       if should_open() then
         M.open()
@@ -465,7 +435,6 @@ api.nvim_create_autocmd("VimEnter", {
   end,
 })
 
--- Re-render on resize / theme change
 api.nvim_create_autocmd("VimResized", {
   group = api.nvim_create_augroup("DashboardResize", { clear = true }),
   callback = function()
