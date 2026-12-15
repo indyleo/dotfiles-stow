@@ -12,9 +12,6 @@ do
 done
 unset _pathdir
 
-# Atuin
-export ATUIN_SYNC_ADDRESS=https://atuin.linuxlab.work/
-
 # Fzf
 export FZF_DEFAULT_OPTS=" \
 --color=bg+:#1a122e,bg:#0a0612,spinner:#d94f90,hl:#4deeea \
