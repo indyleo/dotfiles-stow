@@ -34,17 +34,6 @@ local function augroup(name)
 end
 local autocmd = vim.api.nvim_create_autocmd
 
--- Automatically add the header on new file creation
-autocmd("BufNewFile", {
-  group = augroup "FileHeader",
-  pattern = "*",
-  callback = function()
-    vim.defer_fn(function()
-      vim.cmd.FileHeader()
-    end, 5)
-  end,
-})
-
 -- Highlight on yank
 autocmd("TextYankPost", {
   group = augroup "Highlight-Yank",

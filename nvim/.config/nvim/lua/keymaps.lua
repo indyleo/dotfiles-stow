@@ -46,21 +46,6 @@ map("n", "<S-l>", ":bnext<CR>", "Next buffer")
 map("n", "<S-h>", ":bprevious<CR>", "Previous buffer")
 map("n", "<S-q>", ":Bdelete!<CR>", "Delete buffer")
 
--- Quickfix navigation
-map("n", "<leader>qn", ":cnext<CR>zz", "Next quickfix")
-map("n", "<leader>qp", ":cprev<CR>zz", "Previous quickfix")
-map("n", "<leader>ql", ":lnext<CR>zz", "Next location")
-map("n", "<leader>qk", ":lprev<CR>zz", "Previous location")
-map("n", "<leader>qf", function()
-  for _, win in ipairs(vim.fn.getwininfo()) do
-    if win.quickfix == 1 then
-      vim.cmd "cclose"
-      return
-    end
-  end
-  vim.cmd "copen"
-end, "Toggle Quickfix")
-
 -- Clear highlights
 map("n", "<leader>hl", ":nohlsearch<CR>", "Clear highlights")
 
@@ -90,17 +75,17 @@ map("n", "<leader>u", function()
   vim.cmd "Undotree"
 end, "Toggle undotree")
 
--- Marks
-map("n", "<leader>mm", ":MarksAdd<CR>", "Add file to mark")
-map("n", "<leader>mr", ":MarksDelete<CR>", "Remove file from mark")
-map("n", "<leader>mt", ":MarksToggle<CR>", "Toggle marks menu")
-
 -- Jump
 map("n", "<leader>jj", ":Jump<CR>", "Jump to search mark")
 map("n", "<leader>jw", ":JumpWord<CR>", "Jump to word prefix")
 
 -- Find & Replace
 map("n", "<c-r>", ":FindReplace<CR>", "Find and replace in current file")
+
+-- Test runner (plugin/runner.lua)
+map("n", "<leader>Tt", ":TestRun<CR>", "Test: project")
+map("n", "<leader>Tf", ":TestFile<CR>", "Test: current file")
+map("n", "<leader>Tl", ":TestLast<CR>", "Test: repeat last")
 
 -- Insert mode
 map("i", "jk", "<Esc>", "Exit insert mode")
@@ -174,6 +159,9 @@ vim.api.nvim_create_autocmd("LspAttach", {
       end,
       ["gK"] = vim.lsp.buf.hover,
       ["<leader>rs"] = ":LspRestart<CR>",
+      ["<leader>ih"] = function()
+        vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled())
+      end,
     }
 
     for k, v in pairs(lsp_maps) do
@@ -183,6 +171,46 @@ vim.api.nvim_create_autocmd("LspAttach", {
     vim.notify("LSP attached to: " .. vim.fn.expand "%:t", vim.log.levels.INFO)
   end,
 })
+
+-- DAP keymaps (plugin/debug.lua) ---------------------------------------------
+local dap_ok, dap = pcall(require, "dap")
+if dap_ok then
+  local dapopts = function(desc)
+    return { noremap = true, silent = true, desc = "Debug: " .. desc }
+  end
+
+  local dap_maps = {
+    ["<F5>"] = { dap.continue, "continue / start" },
+    ["<F6>"] = { dap.step_over, "step over" },
+    ["<F7>"] = { dap.step_into, "step into" },
+    ["<F8>"] = { dap.step_out, "step out" },
+    ["<F9>"] = { dap.toggle_breakpoint, "toggle breakpoint" },
+    ["<leader>bb"] = { dap.toggle_breakpoint, "toggle breakpoint" },
+    ["<leader>bB"] = {
+      function()
+        dap.set_breakpoint(vim.fn.input "Breakpoint condition: ")
+      end,
+      "conditional breakpoint",
+    },
+    ["<leader>bc"] = { dap.continue, "continue / start" },
+    ["<leader>bo"] = { dap.step_over, "step over" },
+    ["<leader>bi"] = { dap.step_into, "step into" },
+    ["<leader>bO"] = { dap.step_out, "step out" },
+    ["<leader>br"] = { dap.repl.toggle, "toggle REPL" },
+    ["<leader>bl"] = { dap.run_last, "run last" },
+    ["<leader>bx"] = { dap.terminate, "terminate" },
+  }
+
+  for k, v in pairs(dap_maps) do
+    keymap("n", k, v[1], dapopts(v[2]))
+  end
+
+  local dapui_ok, dapui = pcall(require, "dapui")
+  if dapui_ok then
+    keymap("n", "<leader>bu", dapui.toggle, dapopts "toggle UI")
+    keymap({ "n", "v" }, "<leader>be", dapui.eval, dapopts "evaluate expression")
+  end
+end
 
 -- Neovide keymaps ------------------------------------------------------------
 if vim.g.neovide then

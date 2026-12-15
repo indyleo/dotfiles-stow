@@ -1,11 +1,6 @@
 -- plugin/runner.lua
 -- One test runner for Rust, Go, Python, JS/TS and C/C++ projects. Commands run in
 -- the project root through your existing :CommandRun floating terminal.
---
---   :TestRun    whole project        <leader>Tt
---   :TestFile   current file         <leader>Tf
---   :TestLast   repeat last command  <leader>Tl
---   :TestInfo   show what would run
 
 local last_cmd
 
@@ -93,7 +88,3 @@ vim.api.nvim_create_user_command("TestInfo", function()
   end
   vim.notify(("root: %s\nproject: %s\nfile: %s"):format(d.root, d.project, d.file or "(same as project)"), vim.log.levels.INFO)
 end, { desc = "Show detected test commands" })
-
-vim.keymap.set("n", "<leader>Tt", "<cmd>TestRun<CR>", { desc = "Test: project" })
-vim.keymap.set("n", "<leader>Tf", "<cmd>TestFile<CR>", { desc = "Test: current file" })
-vim.keymap.set("n", "<leader>Tl", "<cmd>TestLast<CR>", { desc = "Test: repeat last" })

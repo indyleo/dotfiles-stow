@@ -25,26 +25,26 @@ local fn = vim.fn
 
 local ns = api.nvim_create_namespace "dashboard"
 
--- ── Palette (fallback = gruvbox dark; overridden by theme.lua) ───────────────
+-- ── Palette (fallback = Celeste dark; overridden by theme.lua) ───────────────
 local fallback = {
-  bg0 = "#282828",
-  bg1 = "#3c3836",
-  bg2 = "#504945",
-  bg3 = "#665c54",
-  bg4 = "#7c6f64",
-  fg0 = "#fbf1c7",
-  fg1 = "#ebdbb2",
-  fg2 = "#d5c4a1",
-  fg3 = "#bdae93",
-  fg4 = "#a89984",
-  red = "#fb4934",
-  green = "#b8bb26",
-  yellow = "#fabd2f",
-  blue = "#83a598",
-  purple = "#d3869b",
-  aqua = "#8ec07c",
-  orange = "#fe8019",
-  gray = "#928374",
+  bg0 = "#0a0612",
+  bg1 = "#1a122e",
+  bg2 = "#322d46",
+  bg3 = "#46435a",
+  bg4 = "#5e5e73",
+  fg0 = "#e2f1f8",
+  fg1 = "#e2f1f8",
+  fg2 = "#cad6e0",
+  fg3 = "#a6aebb",
+  fg4 = "#7e8293",
+  red = "#ff9f1c",
+  green = "#52eb9e",
+  yellow = "#f5bc69",
+  blue = "#4deeea",
+  purple = "#d94f90",
+  aqua = "#50ecc4",
+  orange = "#ff9f1c",
+  gray = "#7e8293",
 }
 
 local function palette()
@@ -76,14 +76,25 @@ local function get_header(width)
   if width < 62 then
     return { " NEOVIM " }
   end
-  return {
-    "  ███╗   ██╗███████╗ ██████╗ ██╗   ██╗██╗███╗   ███╗",
-    "  ████╗  ██║██╔════╝██╔═══██╗██║   ██║██║████╗ ████║",
-    "  ██╔██╗ ██║█████╗  ██║   ██║██║   ██║██║██╔████╔██║",
-    "  ██║╚██╗██║██╔══╝  ██║   ██║╚██╗ ██╔╝██║██║╚██╔╝██║",
-    "  ██║ ╚████║███████╗╚██████╔╝ ╚████╔╝ ██║██║ ╚═╝ ██║",
-    "  ╚═╝  ╚═══╝╚══════╝ ╚═════╝   ╚═══╝  ╚═╝╚═╝     ╚═╝",
-  }
+  if vim.g.neovide then
+    return {
+      " ███╗   ██╗███████╗ ██████╗ ██╗   ██╗██╗██████╗ ███████╗",
+      " ████╗  ██║██╔════╝██╔═══██╗██║   ██║██║██╔══██╗██╔════╝",
+      " ██╔██╗ ██║█████╗  ██║   ██║██║   ██║██║██║  ██║█████╗  ",
+      " ██║╚██╗██║██╔══╝  ██║   ██║╚██╗ ██╔╝██║██║  ██║██╔══╝  ",
+      " ██║ ╚████║███████╗╚██████╔╝ ╚████╔╝ ██║██████╔╝███████╗",
+      " ╚═╝  ╚═══╝╚══════╝ ╚═════╝   ╚═══╝  ╚═╝╚═════╝ ╚══════╝",
+    }
+  else
+    return {
+      "  ███╗   ██╗███████╗ ██████╗ ██╗   ██╗██╗███╗   ███╗",
+      "  ████╗  ██║██╔════╝██╔═══██╗██║   ██║██║████╗ ████║",
+      "  ██╔██╗ ██║█████╗  ██║   ██║██║   ██║██║██╔████╔██║",
+      "  ██║╚██╗██║██╔══╝  ██║   ██║╚██╗ ██╔╝██║██║╚██╔╝██║",
+      "  ██║ ╚████║███████╗╚██████╔╝ ╚████╔╝ ██║██║ ╚═╝ ██║",
+      "  ╚═╝  ╚═══╝╚══════╝ ╚═════╝   ╚═══╝  ╚═╝╚═╝     ╚═╝",
+    }
+  end
 end
 
 local function get_menu()
@@ -92,8 +103,6 @@ local function get_menu()
     { key = "r", icon = "", desc = "Recent files", cmd = "FzfLua oldfiles" },
     { key = "g", icon = "", desc = "Grep project", cmd = "FzfLua live_grep" },
     { key = "n", icon = "", desc = "New file", cmd = "enew" },
-    { key = "s", icon = "", desc = "Sessions", cmd = "SessionPick" },
-    { key = "m", icon = "", desc = "Marks", cmd = "MarksToggle" },
     { key = "e", icon = "", desc = "File manager", cmd = "Lf" },
     { key = "c", icon = "", desc = "Edit config", cmd = "edit $MYVIMRC" },
     { key = "u", icon = "", desc = "Update plugins", cmd = "PackUpdate" },
