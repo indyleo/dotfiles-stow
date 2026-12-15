@@ -8,7 +8,7 @@
 -- Usage:
 --   :Dashboard              open from anywhere
 --   <leader>H               global keymap (space + H)
---   f r g n s m e c u h q   menu shortcuts on dashboard
+--   f r g n e c u h q   menu shortcuts on dashboard
 --   <CR> / 1-9              open recent file N
 --   <C-r>                   refresh dashboard
 --   q                       quit Neovim (dashboard only)
@@ -294,55 +294,34 @@ local function setup_buffer(buf)
   vim.bo[buf].modifiable = false
 end
 
--- These options are window-local. Save them before applying dashboard styling,
--- then restore them when the dashboard buffer is left.
-local window_options = {
-  "number",
-  "relativenumber",
-  "signcolumn",
-  "statuscolumn",
-  "foldcolumn",
-  "foldenable",
-  "wrap",
-  "cursorline",
-  "spell",
-  "list",
-  "colorcolumn",
+-- Window options used by the dashboard. They are set with scope = "local"
+-- (like :setlocal), so they stick to the dashboard only. Other buffers and
+-- splits keep your normal numbers, signcolumn, etc.
+local dashboard_options = {
+  number = false,
+  relativenumber = false,
+  signcolumn = "no",
+  statuscolumn = "",
+  foldcolumn = "0",
+  foldenable = false,
+  wrap = false,
+  cursorline = false,
+  spell = false,
+  list = false,
+  colorcolumn = "",
 }
 
-local function save_window_options(win)
-  local saved = {}
-  for _, name in ipairs(window_options) do
-    local ok, value = pcall(api.nvim_get_option_value, name, { win = win })
-    if ok then
-      saved[name] = value
-    end
-  end
-  return saved
-end
-
-local function restore_window_options(win, saved)
-  if not api.nvim_win_is_valid(win) or not saved then
+-- Apply to every window that is currently showing the dashboard.
+local function setup_window_options(buf)
+  if not api.nvim_buf_is_valid(buf) then
     return
   end
 
-  for name, value in pairs(saved) do
-    pcall(api.nvim_set_option_value, name, value, { win = win })
+  for _, win in ipairs(fn.win_findbuf(buf)) do
+    for name, value in pairs(dashboard_options) do
+      api.nvim_set_option_value(name, value, { win = win, scope = "local" })
+    end
   end
-end
-
-local function setup_window_options()
-  vim.wo.number = false
-  vim.wo.relativenumber = false
-  vim.wo.signcolumn = "no"
-  vim.wo.statuscolumn = ""
-  vim.wo.foldcolumn = "0"
-  vim.wo.foldenable = false
-  vim.wo.wrap = false
-  vim.wo.cursorline = false
-  vim.wo.spell = false
-  vim.wo.list = false
-  vim.wo.colorcolumn = ""
 end
 
 -- ── Keymaps ─────────────────────────────────────────────────────────────────
@@ -366,6 +345,15 @@ local function setup_keymaps(buf)
   for _, item in ipairs(get_menu()) do
     map(item.key, function()
       run(item.cmd)
+
+      -- Some commands (notably Lf) can change window-local options and
+      -- return to the same dashboard window without firing BufEnter/WinEnter.
+      -- Reapply dashboard options after the command has fully returned.
+      if item.key == "e" then
+        vim.schedule(function()
+          setup_window_options(buf)
+        end)
+      end
     end, item.desc)
   end
 
@@ -402,25 +390,25 @@ function M.open()
     return
   end
 
-  local win = api.nvim_get_current_win()
-  local saved_options = save_window_options(win)
   local orig_buf = api.nvim_get_current_buf()
   local buf = api.nvim_create_buf(false, true)
   setup_buffer(buf)
   api.nvim_set_current_buf(buf)
 
-  -- Restore the user's normal editing options as soon as they leave the
-  -- dashboard. This brings back sign/status columns and fold indicators.
-  api.nvim_create_autocmd("BufLeave", {
+  -- Reapply when moving into or out of a dashboard window. The scheduled
+  -- second pass wins over other autocmds/plugins that turn numbers back on.
+  api.nvim_create_autocmd({ "BufEnter", "WinEnter", "WinLeave" }, {
     buffer = buf,
-    once = true,
     callback = function()
-      restore_window_options(win, saved_options)
+      setup_window_options(buf)
+      vim.schedule(function()
+        setup_window_options(buf)
+      end)
     end,
-    desc = "Restore window options after leaving dashboard",
+    desc = "Keep dashboard window options",
   })
 
-  setup_window_options()
+  setup_window_options(buf)
   setup_keymaps(buf)
   render(buf)
 

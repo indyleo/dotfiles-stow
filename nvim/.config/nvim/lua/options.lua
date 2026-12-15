@@ -77,12 +77,12 @@ local str_opts = {
   shell = "zsh",
   mouse = "",
   inccommand = "split",
-  titlestring = "Neovim - %t (%{expand('%:p:h')})",
   winborder = "rounded",
   foldmethod = "expr",
   foldexpr = "v:lua.vim.treesitter.foldexpr()",
   foldcolumn = "1",
   completeopt = "menuone,noselect",
+  titlestring = (vim.g.neovide and "Neovide" or "Neovim") .. " - %t (%{expand('%:p:h')})",
 }
 for k, v in pairs(str_opts) do
   opt[k] = v

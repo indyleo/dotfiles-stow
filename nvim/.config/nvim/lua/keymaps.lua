@@ -87,6 +87,18 @@ map("n", "<leader>Tt", ":TestRun<CR>", "Test: project")
 map("n", "<leader>Tf", ":TestFile<CR>", "Test: current file")
 map("n", "<leader>Tl", ":TestLast<CR>", "Test: repeat last")
 
+-- Multicursor (plugin/multicursor.lua) ---------------------------------------
+map("n", "<leader>va", ":MultiCursorAdd<CR>", "Multicursor: add here")
+map("n", "<leader>vw", ":MultiCursorAddWord<CR>", "Multicursor: add at word start")
+map("n", "<leader>vn", ":MultiCursorAddNext<CR>", "Multicursor: add next occurrence")
+map("n", "<leader>vs", ":MultiCursorSkip<CR>", "Multicursor: skip occurrence")
+map("n", "<leader>vA", ":MultiCursorAddAll<CR>", "Multicursor: add all occurrences")
+map("n", "<leader>vj", ":MultiCursorDown<CR>", "Multicursor: add below")
+map("n", "<leader>vk", ":MultiCursorUp<CR>", "Multicursor: add above")
+map("n", "<leader>vt", ":MultiCursorToggle<CR>", "Multicursor: toggle cursor here")
+map("n", "<leader>vv", ":MultiCursorFollow<CR>", "Multicursor: toggle motion follow")
+map("n", "<leader>vc", ":MultiCursorClear<CR>", "Multicursor: clear")
+
 -- Insert mode
 map("i", "jk", "<Esc>", "Exit insert mode")
 

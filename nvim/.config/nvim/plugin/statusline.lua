@@ -50,6 +50,7 @@ local function apply_highlights()
     StatusLineReplace = { fg = c.bg0, bg = c.red, bold = bold_labels },
     StatusLineCommand = { fg = c.bg0, bg = c.yellow, bold = bold_labels },
     StatusLineTerminal = { fg = c.bg0, bg = c.orange, bold = bold_labels },
+    StatusLineMulticursor = { fg = c.bg0, bg = c.orange, bold = bold_labels },
     StatusLineInactive = { fg = c.bg4, bg = c.bg1, bold = bold_labels },
 
     -- Content segments: accent text on the statusline's dark background.
@@ -286,6 +287,15 @@ local function lsp_status()
 end
 
 -- ========================
+-- Multicursor count (plugin/multicursor.lua)
+-- ========================
+local function multicursor()
+  local mc = package.loaded["multicursor"]
+  local count = mc and mc.count() or 0
+  return count > 1 and string.format("%%#StatusLineMulticursor# MC ×%d ", count) or ""
+end
+
+-- ========================
 -- Statusline builder
 -- ========================
 function _G.status_line()
@@ -300,6 +310,7 @@ function _G.status_line()
 
   return table.concat {
     "%#" .. mode_hl .. "# " .. mode .. " ",
+    multicursor(),
     "%#StatusLineGit#" .. git,
     "%#StatusLineMain#" .. file,
     diag,
