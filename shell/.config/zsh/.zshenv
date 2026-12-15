@@ -12,6 +12,9 @@ do
 done
 unset _pathdir
 
+# Atuin
+export ATUIN_SYNC_ADDRESS=http://100.107.166.127:8888
+
 # Fzf
 export FZF_DEFAULT_OPTS=" \
 --color=bg+:#1a122e,bg:#0a0612,spinner:#d94f90,hl:#4deeea \
