@@ -22,7 +22,6 @@ local fallback_palette = {
   purple = "#d94f90", -- bright_purple
   aqua = "#50ecc4", -- bright_aqua
   orange = "#ff9f1c", -- bright_orange
-  neutral_blue = "#40c0bf", -- neutral_blue
   gray = "#7e8293", -- gray
 }
 
@@ -36,12 +35,16 @@ local bold_labels = not (vim.g.neovide or vim.g.neovide_version)
 -- ========================
 -- Highlight groups
 -- ========================
+-- Filetype icon colors are cached per-filetype against the current palette's
+-- background, so the cache is cleared whenever the palette changes.
 local ft_hl_cache = {}
+local aerial_hl_cache = {}
 
 local function apply_highlights()
   local c = palette()
 
   local groups = {
+    -- Mode segments: dark text on the mode's accent color.
     StatusLineNormal = { fg = c.bg0, bg = c.green, bold = bold_labels },
     StatusLineInsert = { fg = c.bg0, bg = c.blue, bold = bold_labels },
     StatusLineVisual = { fg = c.bg0, bg = c.purple, bold = bold_labels },
@@ -51,6 +54,7 @@ local function apply_highlights()
     StatusLineMulticursor = { fg = c.bg0, bg = c.orange, bold = bold_labels },
     StatusLineInactive = { fg = c.bg4, bg = c.bg1, bold = bold_labels },
 
+    -- Content segments: accent text on the statusline's dark background.
     StatusLineGit = { fg = c.green, bg = c.bg0, bold = bold_labels },
     StatusLineDiagerror = { fg = c.red, bg = c.bg0, bold = bold_labels },
     StatusLineDiagwarn = { fg = c.yellow, bg = c.bg0, bold = bold_labels },
@@ -59,6 +63,11 @@ local function apply_highlights()
     StatusLineMain = { fg = c.fg1, bg = c.bg2, bold = bold_labels },
     StatusLineFiletype = { fg = c.purple, bg = c.bg0, bold = bold_labels },
     StatusLineEncoding = { fg = c.fg3, bg = c.bg0, bold = bold_labels },
+
+    -- Aerial symbol path: dim parents, the symbol you're in stands out.
+    StatusLineAerial = { fg = c.fg3, bg = c.bg0 },
+    StatusLineAerialSep = { fg = c.bg4, bg = c.bg0 },
+    StatusLineAerialCurrent = { fg = c.yellow, bg = c.bg0, bold = bold_labels },
   }
 
   for group, hl in pairs(groups) do
@@ -66,6 +75,7 @@ local function apply_highlights()
   end
 
   ft_hl_cache = {}
+  aerial_hl_cache = {}
 end
 
 apply_highlights()
@@ -91,13 +101,13 @@ local mode_map = {
   i = { name = "INSERT", hl = "Insert" },
   v = { name = "VISUAL", hl = "Visual" },
   V = { name = "V-LINE", hl = "Visual" },
-  ["\22"] = { name = "V-BLOCK", hl = "Visual" },
+  ["\22"] = { name = "V-BLOCK", hl = "Visual" }, -- CTRL-V
   R = { name = "REPLACE", hl = "Replace" },
   c = { name = "COMMAND", hl = "Command" },
   t = { name = "TERMINAL", hl = "Terminal" },
   s = { name = "SELECT", hl = "Visual" },
   S = { name = "S-LINE", hl = "Visual" },
-  ["\19"] = { name = "S-BLOCK", hl = "Visual" },
+  ["\19"] = { name = "S-BLOCK", hl = "Visual" }, -- CTRL-S
   ["r"] = { name = "PROMPT", hl = "Replace" },
   ["!"] = { name = "SHELL", hl = "Command" },
 }
@@ -109,10 +119,10 @@ local function mode_display()
 end
 
 -- ========================
--- Async Git info
+-- Async Git info (cached with TTL, single-flight per cwd)
 -- ========================
 local git_cache = {}
-local GIT_CACHE_TTL = 5000
+local GIT_CACHE_TTL = 5000 -- 5 seconds
 
 local function git_info()
   local cwd = fn.getcwd()
@@ -171,7 +181,7 @@ local function git_info()
 end
 
 -- ========================
--- Diagnostics
+-- Diagnostics with icons (fixed, ordered iteration)
 -- ========================
 local diag_order = {
   vim.diagnostic.severity.ERROR,
@@ -209,7 +219,7 @@ local function diagnostics()
 end
 
 -- ========================
--- File info
+-- File info with icon
 -- ========================
 local function file_info()
   local name = fn.expand "%:t"
@@ -224,7 +234,7 @@ local function file_info()
 end
 
 -- ========================
--- File type
+-- File type (icon highlight cached per-filetype)
 -- ========================
 local function filetype()
   local ft = vim.bo.filetype
@@ -247,7 +257,7 @@ local function filetype()
 end
 
 -- ========================
--- Encoding / format
+-- File encoding and format
 -- ========================
 local function encoding()
   local enc = vim.bo.fileencoding ~= "" and vim.bo.fileencoding or vim.o.encoding
@@ -256,7 +266,7 @@ local function encoding()
 end
 
 -- ========================
--- Cursor position
+-- Cursor position with percentage
 -- ========================
 local function position()
   local line = fn.line "."
@@ -284,7 +294,75 @@ local function lsp_status()
 end
 
 -- ========================
--- Multicursor count
+-- Aerial symbol path (plugin/aerial.lua)
+-- ========================
+-- Where the cursor is, like "Class › method", right after the LSP segment.
+-- Only the innermost symbols are shown, and the whole segment is the first
+-- thing dropped when the window is too narrow (the %< marker).
+local aerial_max_items = 3
+local aerial_max_name = 24
+
+-- Kind icons take their color from aerial's own AerialIcon<Kind> groups, on
+-- the statusline's background.
+local function aerial_icon_group(kind)
+  local group = "StatusLineAerialIcon" .. kind
+  if not aerial_hl_cache[kind] then
+    local fg = api.nvim_get_hl(0, { name = "AerialIcon" .. kind, link = false }).fg
+    api.nvim_set_hl(0, group, { fg = fg or palette().fg3, bg = palette().bg0 })
+    aerial_hl_cache[kind] = true
+  end
+  return group
+end
+
+local function aerial_label(name)
+  if fn.strchars(name) > aerial_max_name then
+    name = fn.strcharpart(name, 0, aerial_max_name - 1) .. "…"
+  end
+  return (name:gsub("%%", "%%%%"))
+end
+
+local function aerial_path()
+  if not _G.aerial_statusline then
+    return ""
+  end
+
+  local path = _G.aerial_statusline()
+  if #path == 0 then
+    return ""
+  end
+
+  local first = math.max(1, #path - aerial_max_items + 1)
+  local parts = {}
+
+  if first > 1 then
+    table.insert(parts, "%#StatusLineAerialSep#… › ")
+  end
+
+  for i = first, #path do
+    local item = path[i]
+    local current = i == #path
+
+    table.insert(
+      parts,
+      string.format(
+        "%%#%s#%s %%#%s#%s",
+        aerial_icon_group(item.kind),
+        (item.icon or ""):gsub("%%", "%%%%"),
+        current and "StatusLineAerialCurrent" or "StatusLineAerial",
+        aerial_label(item.name)
+      )
+    )
+
+    if not current then
+      table.insert(parts, "%#StatusLineAerialSep# › ")
+    end
+  end
+
+  return "%<%#StatusLineAerial# " .. table.concat(parts) .. " "
+end
+
+-- ========================
+-- Multicursor count (plugin/multicursor.lua)
 -- ========================
 local function multicursor()
   local mc = package.loaded["multicursor"]
@@ -304,6 +382,7 @@ function _G.status_line()
   local enc = encoding()
   local pos = position()
   local lsp = lsp_status()
+  local symbols = aerial_path()
 
   return table.concat {
     "%#" .. mode_hl .. "# " .. mode .. " ",
@@ -312,6 +391,7 @@ function _G.status_line()
     "%#StatusLineMain#" .. file,
     diag,
     lsp,
+    symbols,
     "%=%#StatusLineFiletype#" .. ft,
     "%#StatusLineEncoding#" .. enc,
     "%#StatusLineMain#" .. pos,
@@ -327,7 +407,7 @@ function _G.status_line_inactive()
 end
 
 -- ========================
--- Apply and Auto-refresh
+-- Apply and Auto-refresh (guarded against re-sourcing)
 -- ========================
 local group = api.nvim_create_augroup("StatuslineCustom", { clear = true })
 
@@ -345,6 +425,9 @@ api.nvim_create_autocmd({ "WinLeave" }, {
   end,
 })
 
+-- Refresh highlights and window option when the colorscheme changes.
+-- Scheduled so the colorscheme's own ColorScheme handler (which regenerates
+-- _G.__colorscheme_palette) runs first, regardless of sourcing order.
 api.nvim_create_autocmd("ColorScheme", {
   group = group,
   callback = function()
@@ -355,6 +438,7 @@ api.nvim_create_autocmd("ColorScheme", {
   end,
 })
 
+-- Redraw promptly on LSP/diagnostic changes rather than waiting on the timer
 api.nvim_create_autocmd({ "LspAttach", "LspDetach", "DiagnosticChanged" }, {
   group = group,
   callback = function()
@@ -362,6 +446,7 @@ api.nvim_create_autocmd({ "LspAttach", "LspDetach", "DiagnosticChanged" }, {
   end,
 })
 
+-- Clear git cache on file write
 api.nvim_create_autocmd({ "BufWritePost" }, {
   group = group,
   callback = function()
@@ -370,6 +455,7 @@ api.nvim_create_autocmd({ "BufWritePost" }, {
   end,
 })
 
+-- Periodic git refresh (single timer, survives re-sourcing this file)
 if not _G.__statusline_git_timer then
   _G.__statusline_git_timer = uv.new_timer()
   _G.__statusline_git_timer:start(
@@ -382,4 +468,5 @@ if not _G.__statusline_git_timer then
   )
 end
 
+-- Apply to the current window immediately (autocmds handle future ones).
 vim.wo.statusline = "%!v:lua.status_line()"

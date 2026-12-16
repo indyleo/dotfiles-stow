@@ -133,6 +133,7 @@ local ns = api.nvim_create_namespace "aerial"
 local ns_current = api.nvim_create_namespace "aerial_current"
 local ns_source = api.nvim_create_namespace "aerial_source"
 local caches = {} -- [buf] = { symbols, backend, collapsed, req }
+local statusline_used = false -- set once something asks for the statusline path
 local states = {} -- [tabpage] = { win, buf, src_win, src_buf, lines }
 
 -- ========================
@@ -711,6 +712,11 @@ render_buffer = function(buf)
       render(st)
     end
   end
+
+  -- Symbols arrive asynchronously (LSP), so tell the statusline.
+  if statusline_used then
+    vim.cmd.redrawstatus()
+  end
 end
 
 -- ========================
@@ -1208,6 +1214,63 @@ keymaps = function(buf)
 end
 
 -- ========================
+-- Statusline API
+-- ========================
+-- _G.aerial_statusline() returns the symbol path at the cursor of the current
+-- window, outermost first: { { name = "Foo", kind = "Class", icon = "..." }, ... }
+-- It never blocks: until symbols exist it returns an empty list and asks for
+-- them, and the statusline is redrawn once they arrive.
+
+-- The chain of shown symbols that contain `row`.
+local function path_at(items, row, out)
+  for _, item in ipairs(items) do
+    if item.lnum <= row and row <= item.end_lnum then
+      if passes(item) then
+        out[#out + 1] = item
+      end
+      return path_at(item.children, row, out)
+    end
+  end
+  return out
+end
+
+local path_memo = {} -- [buf] = { symbols, row, all, path }
+
+function _G.aerial_statusline()
+  statusline_used = true
+
+  local win = api.nvim_get_current_win()
+  local buf = api.nvim_win_get_buf(win)
+  if api.nvim_win_get_config(win).relative ~= "" or not supported(buf) then
+    return {}
+  end
+
+  local cache = caches[buf]
+  if not cache then
+    vim.schedule(function()
+      if api.nvim_buf_is_valid(buf) and not caches[buf] then
+        refresh(buf)
+      end
+    end)
+    return {}
+  end
+
+  -- Redrawn on every cursor move, so reuse the answer while nothing changed.
+  local row = api.nvim_win_get_cursor(win)[1] - 1
+  local memo = path_memo[buf]
+  if memo and memo.symbols == cache.symbols and memo.row == row and memo.all == show_all then
+    return memo.path
+  end
+
+  local path = {}
+  for _, item in ipairs(path_at(cache.symbols or {}, row, {})) do
+    path[#path + 1] = { name = item.name, kind = item.kind, icon = kind_icons[item.kind] }
+  end
+  path_memo[buf] = { symbols = cache.symbols, row = row, all = show_all, path = path }
+  return path
+end
+
+-- ========================
 -- User commands
 -- ========================
 local function command(name, callback, desc, opts)
@@ -1374,11 +1437,16 @@ local function debounced_refresh(buf, delay)
   end, delay or config.debounce_ms)
 end
 
+-- Does anything currently show symbols for this buffer?
+local function wants_symbols(buf)
+  local st = current_state()
+  return (st and st.src_buf == buf) or (statusline_used and buf == api.nvim_get_current_buf())
+end
+
 api.nvim_create_autocmd({ "TextChanged", "InsertLeave", "BufWritePost", "FileType" }, {
   group = group,
   callback = function(ev)
-    local st = current_state()
-    if st and st.src_buf == ev.buf then
+    if wants_symbols(ev.buf) then
       debounced_refresh(ev.buf)
     end
   end,
@@ -1387,8 +1455,7 @@ api.nvim_create_autocmd({ "TextChanged", "InsertLeave", "BufWritePost", "FileTyp
 api.nvim_create_autocmd("LspAttach", {
   group = group,
   callback = function(ev)
-    local st = current_state()
-    if st and st.src_buf == ev.buf then
+    if wants_symbols(ev.buf) then
       debounced_refresh(ev.buf, 400)
     end
   end,
@@ -1397,7 +1464,7 @@ api.nvim_create_autocmd("LspAttach", {
 api.nvim_create_autocmd("BufDelete", {
   group = group,
   callback = function(ev)
-    caches[ev.buf] = nil
+    caches[ev.buf], path_memo[ev.buf] = nil, nil
   end,
 })
 
