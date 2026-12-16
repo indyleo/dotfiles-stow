@@ -40,6 +40,10 @@ map("n", "<M-q>", ":close!<CR>", "Close split")
 map("n", "<leader>wm", ":TileSwapMaster<CR>", "Tile: swap with master")
 map("n", "<leader>wf", ":TileFocus<CR>", "Tile: focus master/stack")
 map("n", "<leader>we", ":TileEqualize<CR>", "Tile: re-equalize stack")
+map("n", "<leader>wp", ":TilePick<CR>", "Tile: pick window")
+map("n", "<leader>ws", ":TilePickSwap<CR>", "Tile: swap buffers with picked window")
+map("n", "<leader>wM", ":TilePickMaster<CR>", "Tile: make picked window the master")
+map("n", "<leader>wc", ":TilePickClose<CR>", "Tile: close picked window")
 
 -- Buffer navigation
 map("n", "<S-l>", ":BufferLineCycleNext<CR>", "Next buffer")
@@ -97,6 +101,52 @@ map("n", "<leader>ci", ":IlluminateToggle<CR>", "Reference highlight: toggle")
 
 -- Rainbow delimiters (plugin/rainbow-delimiters.lua)
 map("n", "<leader>cR", ":RainbowToggle<CR>", "Rainbow delimiters: toggle")
+
+-- Treesitter text objects (plugin/textobjects.lua)
+local textobjects = {
+  f = "function",
+  c = "class",
+  a = "parameter",
+  i = "conditional",
+  l = "loop",
+  ["/"] = "comment",
+}
+for key, object in pairs(textobjects) do
+  for _, kind in ipairs { "inner", "outer" } do
+    map({ "x", "o" }, (kind == "inner" and "i" or "a") .. key, function()
+      vim.cmd(("TextObjSelect %s %s %d"):format(object, kind, vim.v.count1))
+    end, ("Text object: %s %s"):format(kind, object))
+  end
+end
+
+local function jump_to(object, edge, direction)
+  return function()
+    vim.cmd(("TextObjGoto %s %s %s %d"):format(object, edge, direction, vim.v.count1))
+  end
+end
+map({ "n", "x", "o" }, "]m", jump_to("function", "start", "next"), "Function: next start")
+map({ "n", "x", "o" }, "[m", jump_to("function", "start", "prev"), "Function: previous start")
+map({ "n", "x", "o" }, "]M", jump_to("function", "end", "next"), "Function: next end")
+map({ "n", "x", "o" }, "[M", jump_to("function", "end", "prev"), "Function: previous end")
+map({ "n", "x", "o" }, "]k", jump_to("class", "start", "next"), "Class: next start")
+map({ "n", "x", "o" }, "[k", jump_to("class", "start", "prev"), "Class: previous start")
+map({ "n", "x", "o" }, "]K", jump_to("class", "end", "next"), "Class: next end")
+map({ "n", "x", "o" }, "[K", jump_to("class", "end", "prev"), "Class: previous end")
+map({ "n", "x", "o" }, "]a", jump_to("parameter", "start", "next"), "Parameter: next")
+map({ "n", "x", "o" }, "[a", jump_to("parameter", "start", "prev"), "Parameter: previous")
+map("n", "<leader>a", ":TextObjSwap next<CR>", "Swap parameter with next")
+map("n", "<leader>A", ":TextObjSwap prev<CR>", "Swap parameter with previous")
+
+-- Todo comments (plugin/todo-comments.lua)
+map("n", "]t", function()
+  vim.cmd(("%dTodoNext"):format(vim.v.count1))
+end, "Todo: next comment")
+map("n", "[t", function()
+  vim.cmd(("%dTodoPrev"):format(vim.v.count1))
+end, "Todo: previous comment")
+map("n", "<leader>ft", ":TodoFzf<CR>", "Todo: search project (fzf)")
+map("n", "<leader>fT", ":TodoQuickFix<CR>", "Todo: project todos in quickfix")
+map("n", "<leader>cT", ":TodoToggle<CR>", "Todo highlight: toggle")
 
 -- Clear highlights
 map("n", "<leader>hl", ":nohlsearch<CR>", "Clear highlights")

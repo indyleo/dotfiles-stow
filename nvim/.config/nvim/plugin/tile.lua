@@ -572,6 +572,282 @@ api.nvim_create_autocmd("VimResized", {
 })
 
 ------------------------------------------------------------
+-- Window picker
+--
+-- Like nvim-window-picker: every candidate window gets a lettered
+-- label, press a letter to choose it. Letters run left to right,
+-- then top to bottom, so the master window is always first.
+------------------------------------------------------------
+
+local PICK_CHARS = "asdfjklghqwertyuiopzxcvbnm"
+
+local PICK_IGNORE_FILETYPES = {
+  notify = true,
+  noice = true,
+  fzf = true,
+  ["fzf-lua"] = true,
+  TelescopePrompt = true,
+}
+
+local function apply_pick_highlights()
+  local c = _G.__colorscheme_palette or {}
+  local dark = c.bg0 or "#0a0612"
+  local yellow = c.yellow or "#f5bc69"
+  local purple = c.purple or "#d94f90"
+
+  api.nvim_set_hl(0, "TilePickLabel", { fg = dark, bg = yellow, bold = true })
+  api.nvim_set_hl(0, "TilePickBorder", { fg = yellow })
+  api.nvim_set_hl(0, "TilePickMasterLabel", { fg = dark, bg = purple, bold = true })
+  api.nvim_set_hl(0, "TilePickMasterBorder", { fg = purple })
+end
+
+----------------------------------------------------------
+-- Windows that can be picked, in label order.
+----------------------------------------------------------
+
+local function pick_candidates(filter, exclude)
+  local wins = {}
+
+  for _, win in ipairs(api.nvim_tabpage_list_wins(0)) do
+    local buf = api.nvim_win_get_buf(win)
+
+    local floating = api.nvim_win_get_config(win).relative ~= ""
+    local ignored = PICK_IGNORE_FILETYPES[vim.bo[buf].filetype]
+
+    if win ~= exclude and not floating and not ignored and (not filter or filter(win)) then
+      wins[#wins + 1] = win
+    end
+  end
+
+  table.sort(wins, function(a, b)
+    local ap = api.nvim_win_get_position(a)
+    local bp = api.nvim_win_get_position(b)
+
+    if ap[2] ~= bp[2] then
+      return ap[2] < bp[2]
+    end
+
+    return ap[1] < bp[1]
+  end)
+
+  return wins
+end
+
+----------------------------------------------------------
+-- A small centered label floating over a window.
+----------------------------------------------------------
+
+local function open_label(win, char, is_master)
+  local buf = api.nvim_create_buf(false, true)
+  vim.bo[buf].bufhidden = "wipe"
+  api.nvim_buf_set_lines(buf, 0, -1, false, { "  " .. char:upper() .. "  " })
+
+  local width = api.nvim_win_get_width(win)
+  local height = api.nvim_win_get_height(win)
+
+  -- Tiny windows get a borderless label so it still fits.
+  local bordered = height >= 5 and width >= 9
+  local box_width = bordered and 7 or 5
+  local box_height = bordered and 3 or 1
+
+  local label = api.nvim_open_win(buf, false, {
+    relative = "win",
+    win = win,
+    row = math.max(0, math.floor((height - box_height) / 2)),
+    col = math.max(0, math.floor((width - box_width) / 2)),
+    width = 5,
+    height = 1,
+    style = "minimal",
+    border = bordered and "rounded" or "none",
+    focusable = false,
+    zindex = 250,
+    noautocmd = true,
+  })
+
+  local fill = is_master and "TilePickMasterLabel" or "TilePickLabel"
+  local border = is_master and "TilePickMasterBorder" or "TilePickBorder"
+  vim.wo[label].winhighlight = "NormalFloat:" .. fill .. ",FloatBorder:" .. border
+
+  return label
+end
+
+----------------------------------------------------------
+-- Ask for a window. Returns nil if cancelled.
+--
+-- opts.filter       function(win) -> boolean
+-- opts.autoselect   false to always ask, even with one choice
+-- opts.include_current  allow the current window
+----------------------------------------------------------
+
+local function pick_window(opts)
+  opts = opts or {}
+
+  local current = api.nvim_get_current_win()
+  local exclude = (not opts.include_current) and current or nil
+  local candidates = pick_candidates(opts.filter, exclude)
+
+  if #candidates == 0 then
+    vim.notify("Tile: no other windows to pick", vim.log.levels.INFO)
+    return nil
+  end
+
+  if #candidates == 1 and opts.autoselect ~= false then
+    return candidates[1]
+  end
+
+  local state = get_state(api.nvim_get_current_tabpage())
+
+  local labels = {}
+  local by_char = {}
+
+  for i, win in ipairs(candidates) do
+    local char = PICK_CHARS:sub(i, i)
+
+    if char == "" then
+      break
+    end
+
+    by_char[char] = win
+    labels[#labels + 1] = open_label(win, char, win == state.master)
+  end
+
+  vim.cmd.redraw()
+
+  local ok, key = pcall(vim.fn.getcharstr)
+
+  for _, label in ipairs(labels) do
+    pcall(api.nvim_win_close, label, true)
+  end
+
+  if not ok then
+    return nil
+  end
+
+  return by_char[key:lower()]
+end
+
+----------------------------------------------------------
+-- Only normal file windows can trade buffers.
+----------------------------------------------------------
+
+local function can_swap(win)
+  return not vim.wo[win].winfixbuf and vim.bo[api.nvim_win_get_buf(win)].buftype == ""
+end
+
+----------------------------------------------------------
+-- Swap the buffers (and views) of two windows.
+-- The window layout, and so the tile state, is untouched.
+----------------------------------------------------------
+
+local function swap_windows(a, b)
+  local buf_a = api.nvim_win_get_buf(a)
+  local buf_b = api.nvim_win_get_buf(b)
+
+  local view_a
+  local view_b
+
+  api.nvim_win_call(a, function()
+    view_a = vim.fn.winsaveview()
+  end)
+  api.nvim_win_call(b, function()
+    view_b = vim.fn.winsaveview()
+  end)
+
+  api.nvim_win_set_buf(a, buf_b)
+  api.nvim_win_set_buf(b, buf_a)
+
+  api.nvim_win_call(a, function()
+    vim.fn.winrestview(view_b)
+  end)
+  api.nvim_win_call(b, function()
+    vim.fn.winrestview(view_a)
+  end)
+end
+
+------------------------------------------------------------
+-- TilePick: jump to a window
+------------------------------------------------------------
+
+local function pick_focus()
+  local win = pick_window()
+
+  if valid_win(win) then
+    api.nvim_set_current_win(win)
+  end
+end
+
+------------------------------------------------------------
+-- TilePickSwap: trade buffers with a window
+------------------------------------------------------------
+
+local function pick_swap()
+  local current = api.nvim_get_current_win()
+
+  if not can_swap(current) then
+    vim.notify("Tile: this window can't swap buffers", vim.log.levels.WARN)
+    return
+  end
+
+  local target = pick_window { filter = can_swap }
+
+  if not valid_win(target) then
+    return
+  end
+
+  swap_windows(current, target)
+
+  ----------------------------------------------------------
+  -- Follow the buffer you were editing.
+  ----------------------------------------------------------
+
+  api.nvim_set_current_win(target)
+end
+
+------------------------------------------------------------
+-- TilePickMaster: make a window the master
+------------------------------------------------------------
+
+local function pick_master()
+  local tab = api.nvim_get_current_tabpage()
+  local state = clean_state(tab)
+
+  if not valid_win(state.master) then
+    vim.notify("Tile: no master window yet (use TileSpawn)", vim.log.levels.INFO)
+    return
+  end
+
+  local target = pick_window { filter = can_swap, include_current = true }
+
+  if not valid_win(target) or target == state.master then
+    return
+  end
+
+  if not can_swap(state.master) then
+    return
+  end
+
+  swap_windows(state.master, target)
+
+  ----------------------------------------------------------
+  -- Focus follows the picked buffer into the master.
+  ----------------------------------------------------------
+
+  api.nvim_set_current_win(state.master)
+end
+
+------------------------------------------------------------
+-- TilePickClose: close a window
+------------------------------------------------------------
+
+local function pick_close()
+  local target = pick_window { autoselect = false }
+
+  if valid_win(target) then
+    pcall(api.nvim_win_close, target, false)
+  end
+end
+
+------------------------------------------------------------
 -- Commands
 ------------------------------------------------------------
 
@@ -590,3 +866,35 @@ api.nvim_create_user_command("TileFocus", focus_tile, {
 api.nvim_create_user_command("TileEqualize", equalize_tile, {
   desc = "Master/stack: equalize stack heights",
 })
+
+api.nvim_create_user_command("TilePick", pick_focus, {
+  desc = "Window picker: jump to a window by letter",
+})
+
+api.nvim_create_user_command("TilePickSwap", pick_swap, {
+  desc = "Window picker: swap buffers with a window",
+})
+
+api.nvim_create_user_command("TilePickMaster", pick_master, {
+  desc = "Window picker: swap a window into the master",
+})
+
+api.nvim_create_user_command("TilePickClose", pick_close, {
+  desc = "Window picker: close a window by letter",
+})
+
+------------------------------------------------------------
+-- Picker highlights
+--
+-- theme.lua loads after this file, so wait for it before
+-- reading the palette, and reapply on colorscheme changes.
+------------------------------------------------------------
+
+api.nvim_create_autocmd({ "VimEnter", "ColorScheme" }, {
+  group = api.nvim_create_augroup("TilePickHighlights", { clear = true }),
+  callback = function()
+    vim.schedule(apply_pick_highlights)
+  end,
+})
+
+apply_pick_highlights()
