@@ -85,6 +85,19 @@ map("n", "[o", function()
   vim.cmd("AerialPrev " .. vim.v.count1)
 end, "Outline: previous symbol")
 
+-- Reference highlighting (plugin/illuminate.lua)
+map("n", "]r", function()
+  vim.cmd("IlluminateNext " .. vim.v.count1)
+end, "Reference: next")
+map("n", "[r", function()
+  vim.cmd("IlluminatePrev " .. vim.v.count1)
+end, "Reference: previous")
+map({ "o", "x" }, "ir", ":<C-u>IlluminateSelect<CR>", "Reference: text object")
+map("n", "<leader>ci", ":IlluminateToggle<CR>", "Reference highlight: toggle")
+
+-- Rainbow delimiters (plugin/rainbow-delimiters.lua)
+map("n", "<leader>cR", ":RainbowToggle<CR>", "Rainbow delimiters: toggle")
+
 -- Clear highlights
 map("n", "<leader>hl", ":nohlsearch<CR>", "Clear highlights")
 
