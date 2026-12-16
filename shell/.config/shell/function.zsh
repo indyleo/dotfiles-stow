@@ -318,5 +318,34 @@ cat() {
     fi
 }
 
+# Ntfy Run
+ntfy_run() {
+    local start=$SECONDS
+    local exit_code
+    local duration
+    local command="$*"
+
+    if [[ -z "${NTFY_TOKEN:-}" ]]; then
+        echo "Error: NTFY_TOKEN is not set" >&2
+        return 2
+    fi
+
+    "$@"
+    exit_code=$?
+
+    duration=$((SECONDS - start))
+
+    curl -fsS --max-time 10 \
+        -H "Authorization: Bearer ${NTFY_TOKEN}" \
+        -H "Title: $([ "$exit_code" -eq 0 ] && echo 'Done' || echo 'Failed') (${duration}s)" \
+        -H "Priority: $([ "$exit_code" -eq 0 ] && echo default || echo high)" \
+        -H "Tags: $([ "$exit_code" -eq 0 ] && echo white_check_mark || echo warning)" \
+        --data-binary "Command: ${command} (exit ${exit_code})" \
+        https://ntfy.linuxlab.work/long_cmds \
+        >/dev/null 2>&1 || true
+
+    return "$exit_code"
+}
+
 # For Vim Users
 # vim:ft=zsh
