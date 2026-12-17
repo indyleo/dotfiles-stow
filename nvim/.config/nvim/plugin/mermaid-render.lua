@@ -371,6 +371,56 @@ local function in_span(span, row0)
   return span ~= nil and row0 >= span.s and row0 <= span.e
 end
 
+--- Render `block.source` to a cached PNG under `cfg.cache_dir` via `mmdr`,
+--- invoking `cb(png)` on success. Deduplicates error notifications per sha.
+local function render_png(block, my, cb)
+  local cache_dir = cfg.cache_dir
+  vim.fn.mkdir(cache_dir, "p")
+  local png = vim.fs.joinpath(cache_dir, block.sha .. ".png")
+  if uv.fs_stat(png) then
+    return cb(png)
+  end
+
+  local cmd = vim.list_extend(vim.deepcopy(cfg.renderer_cmd), {
+    "-w",
+    tostring(cfg.png_width),
+    "-H",
+    tostring(cfg.png_height),
+    "-o",
+    png,
+  })
+  if cfg.node_spacing then
+    vim.list_extend(cmd, { "--node-spacing", tostring(cfg.node_spacing) })
+  end
+  if cfg.rank_spacing then
+    vim.list_extend(cmd, { "--rank-spacing", tostring(cfg.rank_spacing) })
+  end
+
+  local ok, obj = pcall(
+    vim.system,
+    cmd,
+    { stdin = block.source, text = false },
+    vim.schedule_wrap(function(res)
+      if my ~= gen then
+        return
+      end
+      job = nil
+      if res.code ~= 0 or not uv.fs_stat(png) then
+        if not failed[block.sha] then
+          failed[block.sha] = true
+          local err = res.stderr and vim.trim(res.stderr) or ("exit code " .. tostring(res.code))
+          vim.notify("mermaid-render: mmdr failed: " .. err, vim.log.levels.WARN)
+        end
+        return
+      end
+      cb(png)
+    end)
+  )
+  if ok then
+    job = obj
+  end
+end
+
 --- Show/keep/close the popup for the block at (row0). Not in a block, or not
 --- in normal mode => popup closed, nothing shown.
 local function evaluate(ctx)
