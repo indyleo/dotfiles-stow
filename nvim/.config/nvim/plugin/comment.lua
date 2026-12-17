@@ -1,6 +1,11 @@
 -- comment.lua
 local M = {}
 
+-- plugin/ files aren't on the require() path, so register the module by hand.
+-- This is also what lets `operatorfunc` below (`require("comment")`) and other
+-- plugins (plugin/aerial.lua) reach it.
+package.loaded["comment"] = M
+
 -- ============== CONFIG =================
 local DEV_MODE = false -- set true to get vim.notify debug messages
 local BLOCK_PADDING = true -- add an empty line after opening / before closing block markers
@@ -554,6 +559,50 @@ local function safe_toggle_comment_range(start_line, end_line, mode)
   end
 end
 
+-- Range API ---------------------------------------------------------
+-- Toggle comments on whole lines of any buffer, e.g. the scope of a symbol.
+--   start_line / end_line: 0-based, inclusive
+--   bufnr: defaults to the current buffer
+-- Uses exactly the same rules as gcc / <leader>/ (line comments, block
+-- comments for long ranges, unwrapping an enclosing block). Returns
+-- `ok, changed`; errors are reported with vim.notify, never thrown.
+M.toggle_range = function(start_line, end_line, bufnr)
+  local api = vim.api
+  bufnr = (bufnr == nil or bufnr == 0) and api.nvim_get_current_buf() or bufnr
+
+  if not api.nvim_buf_is_valid(bufnr) or not api.nvim_buf_is_loaded(bufnr) then
+    return false, false
+  end
+
+  start_line = math.max(0, start_line or 0)
+  end_line = math.min(end_line or start_line, api.nvim_buf_line_count(bufnr) - 1)
+  if start_line > end_line then
+    return false, false
+  end
+
+  local tick = api.nvim_buf_get_changedtick(bufnr)
+  local function run()
+    toggle_comment_range(start_line, end_line)
+  end
+
+  -- The core works on the current buffer, so run it inside the target one.
+  local ok, err = pcall(function()
+    if api.nvim_get_current_buf() == bufnr then
+      run()
+    else
+      api.nvim_buf_call(bufnr, run)
+    end
+  end)
+
+  if not ok then
+    vim.notify("Comment toggle failed: " .. tostring(err), vim.log.levels.ERROR)
+    debug("Error: " .. tostring(err))
+    return false, false
+  end
+
+  return true, api.nvim_buf_get_changedtick(bufnr) ~= tick
+end
+
 -- Entry points -----------------------------------------------------
 
 local function toggle_comment_normal()
@@ -704,5 +753,6 @@ end
 M.toggle_comment_normal = toggle_comment_normal
 M.toggle_comment_visual = toggle_comment_visual
 M.toggle_comment_operator = toggle_comment_operator
+-- M.toggle_range is defined above, next to the entry points.
 
 return M

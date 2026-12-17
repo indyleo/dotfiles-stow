@@ -2,7 +2,7 @@
 -- image-hover.lua  --  hover a file path, see the image in a popup
 --
 -- Target:    Neovim >= 0.12.6
--- Location:  ~/.config/nvim/plugin/image-hover.lua   (single file, no lua/ tree)
+-- Location:  ~/.config/nvim/plugin/image-hover.lua (uses lua/media-popup.lua)
 --
 -- What it does: when the cursor rests on (or the mouse hovers over) a file path
 -- in ANY buffer -- absolute, relative, ~/..., $VAR/..., file://..., markdown
@@ -18,7 +18,7 @@
 --                (one vim.notify_once in the last case).
 --
 -- Dependencies:
---   * sixel path : sixel-render.lua (+ img2sixel | chafa | ImageMagick).
+--   * shared UI : lua/media-popup.lua (float, hover triggers, chafa SGR).\n--   * sixel path : sixel-render.lua (+ img2sixel | chafa | ImageMagick).
 --   * ASCII path : `chafa` (any image format it can read).
 --   * Non-PNG images (jpg/gif/webp/bmp/tiff/avif/svg) need ONE converter for
 --     the sixel path: `magick`/`convert`, `ffmpeg`, or `rsvg-convert` (svg).
@@ -80,12 +80,15 @@ local cfg = vim.deepcopy(defaults)
 -- State
 -- -----------------------------------------------------------------------------
 local popup = {}
-local scratch_buf = nil
 local gen = 0
 local job = nil
-local timer = nil
 local mem = {}
-local hl_made = {}
+
+local ui = require("helpers.media-popup").new {
+  namespace = ns,
+  config = function() return cfg end,
+  highlight_prefix = "ImageHoverChafa_",
+}
 
 -- -----------------------------------------------------------------------------
 -- Provider (sixel-render), lazy and null-safe
@@ -294,77 +297,6 @@ local function find_target(bufnr, row0, col0)
   return nil
 end
 
--- -----------------------------------------------------------------------------
--- Popup window
--- -----------------------------------------------------------------------------
-local function scratch()
-  if not scratch_buf or not api.nvim_buf_is_valid(scratch_buf) then
-    scratch_buf = api.nvim_create_buf(false, true)
-    vim.bo[scratch_buf].bufhidden = "hide"
-  end
-  return scratch_buf
-end
-
-local function set_content(lines)
-  local buf = scratch()
-  api.nvim_buf_clear_namespace(buf, ns, 0, -1)
-  vim.bo[buf].modifiable = true
-  api.nvim_buf_set_lines(buf, 0, -1, false, lines)
-  vim.bo[buf].modifiable = false
-  return buf
-end
-
-local function room(anchor)
-  local r = anchor == "mouse" and vim.fn.getmousepos().screenrow or vim.fn.screenrow()
-  local last = vim.o.lines - vim.o.cmdheight
-  return math.max(1, last - r - 4), math.max(1, r - 4)
-end
-
-local function open_float(w, h, anchor)
-  w = math.max(1, math.min(w, vim.o.columns - 4))
-  local below, above = room(anchor)
-  local flip = h > below and above > below
-  h = math.max(1, math.min(h, flip and above or below))
-  local win = api.nvim_open_win(scratch(), false, {
-    relative = anchor,
-    row = flip and -(h + 2) or 1,
-    col = 0,
-    width = w,
-    height = h,
-    style = "minimal",
-    border = cfg.border,
-    focusable = false,
-    noautocmd = true,
-    zindex = 60,
-  })
-  vim.wo[win].winhighlight = "Normal:" .. cfg.highlights.popup .. ",FloatBorder:" .. cfg.highlights.border
-  vim.wo[win].wrap = false
-  return win, w, h
-end
-
-local function erase_rect(r)
-  if not r then
-    return
-  end
-  local lines, cols = vim.o.lines, vim.o.columns
-  local r0, r1 = math.max(0, r.row), math.min(lines - 1, r.row + r.h - 1)
-  local c0 = math.max(0, r.col)
-  local n = math.min(cols, r.col + r.w) - c0
-  if n <= 0 then
-    return
-  end
-  local out = { "\0277" }
-  for row = r0, r1 do
-    out[#out + 1] = string.format("\27[%d;%dH%s", row + 1, c0 + 1, string.rep(" ", n))
-  end
-  out[#out + 1] = "\0278"
-  local data = table.concat(out)
-  if not pcall(api.nvim_ui_send, data) then
-    io.stdout:write(data)
-    io.stdout:flush()
-  end
-end
-
 function M.close()
   gen = gen + 1
   if job then
@@ -375,7 +307,7 @@ function M.close()
   if popup.handle then
     P("clear", popup.handle)
   end
-  erase_rect(popup.rect)
+  ui.erase_rect(popup.rect)
   if popup.win and api.nvim_win_is_valid(popup.win) then
     pcall(api.nvim_win_close, popup.win, true)
   end
@@ -385,119 +317,6 @@ function M.close()
       pcall(vim.cmd, "redraw!")
     end, 30)
   end
-end
-
--- -----------------------------------------------------------------------------
--- chafa colour parsing
--- -----------------------------------------------------------------------------
-local ANSI = {
-  [0] = "#000000",
-  "#cd0000",
-  "#00cd00",
-  "#cdcd00",
-  "#0000ee",
-  "#cd00cd",
-  "#00cdcd",
-  "#e5e5e5",
-  "#7f7f7f",
-  "#ff0000",
-  "#00ff00",
-  "#ffff00",
-  "#5c5cff",
-  "#ff00ff",
-  "#00ffff",
-  "#ffffff",
-}
-
-local function palette256(n)
-  if n < 16 then
-    return ANSI[n]
-  end
-  if n >= 232 then
-    local g = 8 + (n - 232) * 10
-    return string.format("#%02x%02x%02x", g, g, g)
-  end
-  local lv = { [0] = 0, 95, 135, 175, 215, 255 }
-  n = n - 16
-  return string.format("#%02x%02x%02x", lv[math.floor(n / 36)], lv[math.floor(n / 6) % 6], lv[n % 6])
-end
-
-local function sgr(params, st)
-  local codes = vim
-    .iter(vim.split(params, ";", { plain = true }))
-    :map(function(x)
-      return tonumber(x) or 0
-    end)
-    :totable()
-  local i = 1
-  while i <= #codes do
-    local c, adv = codes[i], 1
-    if c == 0 then
-      st.fg, st.bg = nil, nil
-    elseif c == 39 then
-      st.fg = nil
-    elseif c == 49 then
-      st.bg = nil
-    elseif c >= 30 and c <= 37 then
-      st.fg = ANSI[c - 30]
-    elseif c >= 90 and c <= 97 then
-      st.fg = ANSI[c - 90 + 8]
-    elseif c >= 40 and c <= 47 then
-      st.bg = ANSI[c - 40]
-    elseif c >= 100 and c <= 107 then
-      st.bg = ANSI[c - 100 + 8]
-    elseif c == 38 or c == 48 then
-      local color
-      if codes[i + 1] == 5 and codes[i + 2] then
-        color, adv = palette256(codes[i + 2]), 3
-      elseif codes[i + 1] == 2 and codes[i + 4] then
-        color = string.format("#%02x%02x%02x", codes[i + 2], codes[i + 3], codes[i + 4])
-        adv = 5
-      end
-      if c == 38 then
-        st.fg = color
-      else
-        st.bg = color
-      end
-    end
-    i = i + adv
-  end
-end
-
-local function parse_line(line)
-  local chunks, st, pos = {}, {}, 1
-  local function push(text)
-    if text == "" then
-      return
-    end
-    local last = chunks[#chunks]
-    if last and last.fg == st.fg and last.bg == st.bg then
-      last.text = last.text .. text
-    else
-      chunks[#chunks + 1] = { text = text, fg = st.fg, bg = st.bg }
-    end
-  end
-  while pos <= #line do
-    local s, e, params, final = line:find("\27%[([%d;?]*)(%a)", pos)
-    push(line:sub(pos, (s or #line + 1) - 1))
-    if not s then
-      break
-    end
-    if final == "m" then
-      sgr(params, st)
-    end
-    pos = e + 1
-  end
-  return chunks
-end
-
-local function chunk_hl(fg, bg)
-  local name = "ImageHoverChafa_" .. vim.fn.sha256((fg or "") .. "|" .. (bg or ""))
-  if not hl_made[name] then
-    api.nvim_set_hl(0, name, { fg = fg, bg = bg, default = true })
-    hl_made[name] = true
-  end
-  return name
 end
 
 -- -----------------------------------------------------------------------------
@@ -512,45 +331,11 @@ local function show_ascii(t, anchor, my)
   local key = table.concat({ t.path, t.mtime, w .. "x" .. h, cfg.chafa_colors, cfg.chafa_symbols, vim.inspect(cfg.chafa_extra_args) }, "|")
 
   local function render(raw)
-    local lines = vim.split(raw, "\n", { plain = true })
-    while #lines > 0 and lines[#lines] == "" do
-      table.remove(lines)
-    end
-    if #lines == 0 then
+    local width, height = ui.render_ascii(raw, cfg.chafa_colors)
+    if not width then
       return
     end
-    local texts, chunk_rows, width = {}, {}, 1
-    for i, l in ipairs(lines) do
-      if cfg.chafa_colors == "none" then
-        texts[i] = (l:gsub("\27%[[%d;?]*%a", ""))
-      else
-        local chunks = parse_line(l)
-        chunk_rows[i] = chunks
-        texts[i] = vim
-          .iter(chunks)
-          :map(function(c)
-            return c.text
-          end)
-          :join ""
-      end
-      width = math.max(width, vim.fn.strdisplaywidth(texts[i]))
-    end
-    local buf = set_content(texts)
-    for row, chunks in pairs(chunk_rows) do
-      local col = 0
-      for _, c in ipairs(chunks) do
-        local len = #c.text
-        if c.fg or c.bg then
-          api.nvim_buf_set_extmark(buf, ns, row - 1, col, {
-            end_col = col + len,
-            hl_group = chunk_hl(c.fg, c.bg),
-            priority = 100,
-          })
-        end
-        col = col + len
-      end
-    end
-    popup.win = open_float(width, #texts, anchor)
+    popup.win = ui.open_float(width, height, anchor)
   end
 
   if mem[key] then
@@ -657,7 +442,7 @@ local function show_sixel(t, anchor, my)
     if not png then
       return show_ascii(t, anchor, my)
     end
-    local below, above = room(anchor)
+    local below, above = ui.room(anchor)
     local wc = math.min(cfg.max_width, vim.o.columns - 4)
     local hc = math.max(1, math.min(cfg.max_height, math.max(below, above)))
     local p = provider()
@@ -669,8 +454,8 @@ local function show_sixel(t, anchor, my)
     end
     hc = math.max(1, hc)
     local padc, padr = cfg.sixel_pad_cols, cfg.sixel_pad_rows
-    set_content(vim.fn["repeat"]({ "" }, hc + padr))
-    local win, w, fh = open_float(wc + padc, hc + padr, anchor)
+    ui.set_content(vim.fn["repeat"]({ "" }, hc + padr))
+    local win, w, fh = ui.open_float(wc + padc, hc + padr, anchor)
     popup.win = win
     pcall(vim.cmd, "redraw")
     local off = cfg.sixel_offset or (cfg.border ~= "none" and { 1, 1 } or { 0, 0 })
@@ -738,83 +523,43 @@ local function evaluate(ctx)
   end
 end
 
-local function schedule(fn, ms)
-  if not timer then
-    timer = uv.new_timer()
-  end
-  timer:stop()
-  timer:start(ms, 0, vim.schedule_wrap(fn))
-end
-
 local function cursor_ctx()
   local pos = api.nvim_win_get_cursor(0)
   return { bufnr = api.nvim_get_current_buf(), row0 = pos[1] - 1, col0 = pos[2], anchor = "cursor", source = "cursor" }
 end
 
-local function on_cursor_moved()
-  if not cfg.enabled or cfg.trigger == "mouse" then
-    return
-  end
-  if api.nvim_win_get_config(0).relative ~= "" then
-    return
-  end
-  if popup.win and popup.source == "mouse" then
-    return
-  end
-  local pos = api.nvim_win_get_cursor(0)
-  if popup.win and in_span(popup.span, pos[1] - 1, pos[2] + 1) then
-    return
-  end
-  M.close()
-  if vim.fn.mode() ~= "n" then
-    return
-  end
-  schedule(function()
-    if vim.fn.mode() == "n" then
-      evaluate(cursor_ctx())
-    end
-  end, cfg.delay_ms)
-end
+local triggers = ui.new_triggers {
+  config = function() return cfg end,
+  popup = popup,
+  close = M.close,
+  evaluate = evaluate,
+  cursor_context = cursor_ctx,
+  cursor_inside = function(span, pos)
+    return in_span(span, pos[1] - 1, pos[2] + 1)
+  end,
+  mouse_inside = function(span, mouse)
+    return in_span(span, mouse.line - 1, mouse.column)
+  end,
+  mouse_context = function(mouse, bufnr)
+    return {
+      bufnr = bufnr,
+      row0 = mouse.line - 1,
+      col0 = math.max(0, mouse.column - 1),
+      anchor = "mouse",
+      source = "mouse",
+    }
+  end,
+  normal_mode = function() return vim.fn.mode() == "n" end,
+}
+local on_cursor_moved = triggers.on_cursor_moved
+local on_mouse_moved = triggers.on_mouse_moved
 
-local function on_mouse_moved()
-  if not cfg.enabled or cfg.trigger == "cursor" then
-    return
-  end
-  local m = vim.fn.getmousepos()
-  if m.winid == 0 then
-    return
-  end
-  if popup.win and m.winid == popup.win then
-    return
-  end
-  if m.line == 0 or not api.nvim_win_is_valid(m.winid) then
-    if popup.source == "mouse" then
-      M.close()
-    end
-    return
-  end
-  if popup.win and popup.source == "cursor" then
-    return
-  end
-  if popup.win and in_span(popup.span, m.line - 1, m.column) then
-    return
-  end
-  if popup.source == "mouse" then
-    M.close()
-  end
-  local bufnr = api.nvim_win_get_buf(m.winid)
-  schedule(function()
-    evaluate { bufnr = bufnr, row0 = m.line - 1, col0 = math.max(0, m.column - 1), anchor = "mouse", source = "mouse" }
-  end, cfg.delay_ms)
-end
-
--- -----------------------------------------------------------------------------
 -- Setup / commands
 -- -----------------------------------------------------------------------------
 local function set_highlights()
   api.nvim_set_hl(0, cfg.highlights.popup, { default = true, link = "NormalFloat" })
   api.nvim_set_hl(0, cfg.highlights.border, { default = true, link = "FloatBorder" })
-  hl_made = {}
+  ui.reset_highlights()
 end
 
 function M.setup(opts)
@@ -857,11 +602,7 @@ function M.setup(opts)
     group = aug,
     callback = function()
       M.close()
-      if timer then
-        timer:stop()
-        timer:close()
-        timer = nil
-      end
+      triggers.close_timer()
     end,
   })
 

@@ -5,8 +5,9 @@ local function opts(desc)
   return { noremap = true, silent = true, desc = desc }
 end
 
-local function map(modes, lhs, rhs, desc)
-  keymap(modes, lhs, rhs, opts(desc))
+-- `extra` is optional and merged into the options, e.g. { buffer = bufnr }.
+local function map(modes, lhs, rhs, desc, extra)
+  keymap(modes, lhs, rhs, vim.tbl_extend("force", opts(desc), extra or {}))
 end
 
 -- Leader key
@@ -88,6 +89,37 @@ end, "Outline: next symbol")
 map("n", "[o", function()
   vim.cmd("AerialPrev " .. vim.v.count1)
 end, "Outline: previous symbol")
+
+-- Outline: act on the symbol around the cursor in the source window, with or
+-- without the outline open (plugin/aerial.lua).
+map("n", "<leader>oc", ":AerialComment<CR>", "Outline: toggle comment on the scope around the cursor")
+map("n", "<leader>oz", ":AerialFold toggle<CR>", "Outline: toggle the fold of the symbol around the cursor")
+map("n", "<leader>ov", ":AerialSelect scope<CR>", "Outline: select the scope around the cursor")
+map("n", "<leader>oy", ":AerialYank scope<CR>", "Outline: yank the scope around the cursor")
+
+-- Inside the outline: act on the symbol under its cursor. Free keys only; the
+-- outline itself (aerial.lua) keeps <CR> <C-v> <C-s> p o l h f r a q ? <Esc> za zo zc zR zM.
+vim.api.nvim_create_autocmd("FileType", {
+  pattern = "aerial",
+  group = vim.api.nvim_create_augroup("AerialKeymaps", { clear = true }),
+  callback = function(ev)
+    local function outline(lhs, rhs, desc)
+      map("n", lhs, rhs, "Outline: " .. desc, { buffer = ev.buf, nowait = true })
+    end
+
+    outline("c", ":AerialComment<CR>", "comment / uncomment scope")
+    outline("v", ":AerialSelect name<CR>", "select symbol name in source")
+    outline("V", ":AerialSelect scope<CR>", "select scope in source")
+    outline("y", ":AerialYank scope<CR>", "yank scope")
+    outline("Y", ":AerialYank name<CR>", "yank symbol name")
+    outline("dd", ":AerialDelete<CR>", "delete scope")
+    outline("R", ":AerialRename<CR>", "rename symbol (LSP)")
+    outline("zA", ":AerialFold toggle<CR>", "toggle source fold")
+    outline("zO", ":AerialFold open<CR>", "open source fold")
+    outline("zC", ":AerialFold close<CR>", "close source fold")
+    outline("zD", ":AerialFold delete<CR>", "delete source fold")
+  end,
+})
 
 -- Reference highlighting (plugin/illuminate.lua)
 map("n", "]r", function()

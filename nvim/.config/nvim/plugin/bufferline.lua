@@ -8,6 +8,7 @@ end
 vim.g.loaded_bufferline_plugin = true
 
 local api, fn = vim.api, vim.fn
+local buffers = require("helpers.buffer-manager")
 
 -- ========================
 -- Configuration
@@ -413,20 +414,14 @@ end
 
 -- Delete a buffer while keeping the window layout intact.
 local function close(buf)
-  if vim.bo[buf].modified then
-    return false
-  end
-
   local i = index_of(buf)
   local neighbor = i and (order[i + 1] or order[i - 1])
 
-  for _, win in ipairs(fn.win_findbuf(buf)) do
-    if fn.win_gettype(win) == "" then
-      api.nvim_win_set_buf(win, neighbor or api.nvim_create_buf(true, false))
-    end
-  end
-
-  return (pcall(api.nvim_buf_delete, buf, {}))
+  return buffers.delete(buf, {
+    alternate = neighbor,
+    check_modified = true,
+    silent_modified = true,
+  })
 end
 
 local function close_many(filter)

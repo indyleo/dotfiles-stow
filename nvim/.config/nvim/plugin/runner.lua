@@ -1,7 +1,8 @@
 -- plugin/runner.lua
--- One test runner for Rust, Go, Python, JS/TS and C/C++ projects. Commands run in
--- the project root through your existing :CommandRun floating terminal.
+-- One test runner for Rust, Go, Python, JS/TS and C/C++ projects. Commands run
+-- directly through terminal-manager's shared floating terminal API.
 
+local terminal = require("helpers.terminal-manager")
 local last_cmd
 
 local function root_with(markers)
@@ -48,7 +49,7 @@ end
 
 local function run(cmd, root)
   last_cmd = { cmd = cmd, root = root }
-  vim.cmd.CommandRun("cd " .. vim.fn.shellescape(root) .. " && " .. cmd)
+  terminal.run("cd " .. vim.fn.shellescape(root) .. " && " .. cmd)
 end
 
 local function with_project(kind)

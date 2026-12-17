@@ -1059,6 +1059,15 @@ local function help()
     " f           show all kinds / filtered",
     " a           toggle autojump (on by default)",
     " r           refresh",
+    "",
+    " Act on the symbol, in its source window:",
+    " c           comment / uncomment its scope",
+    " v / V       select its name / its scope",
+    " y / Y       yank its scope / its name",
+    " dd          delete its scope (u undoes)",
+    " R           rename it (LSP)",
+    " zA/zO/zC/zD toggle/open/close/delete its fold",
+    "",
     " <Esc>       back to source window",
     " q           close outline",
     "",
@@ -1271,6 +1280,320 @@ function _G.aerial_statusline()
 end
 
 -- ========================
+-- Symbol & scope actions
+-- ========================
+-- Each acts on one symbol and edits its *source* buffer/window, never the
+-- outline's own (the outline keeps `foldenable = false`). From the outline the
+-- symbol is the one under its cursor; from anywhere else it is the innermost
+-- shown symbol around the cursor, so the same commands work with the outline
+-- closed. Keys are set in lua/keymaps.lua.
+
+local function say(message, level)
+  vim.notify("Aerial: " .. message, level or vim.log.levels.INFO)
+end
+
+-- Ranges move after an edit: re-read now (treesitter) and again shortly after,
+-- once a language server has seen the change.
+local function refresh_soon(buf)
+  refresh(buf)
+  vim.defer_fn(function()
+    if api.nvim_buf_is_valid(buf) and caches[buf] then
+      refresh(buf)
+    end
+  end, 350)
+end
+
+-- The state and symbol an action applies to (the symbol may be nil).
+local function resolve_target()
+  local st = current_state()
+  local win = api.nvim_get_current_win()
+
+  if st and win == st.win then
+    return st, row_item(st)
+  end
+
+  if api.nvim_win_get_config(win).relative ~= "" then
+    return nil
+  end
+  local buf = api.nvim_win_get_buf(win)
+  if not supported(buf) then
+    return nil
+  end
+
+  local cache = get_cache(buf)
+  local row = api.nvim_win_get_cursor(win)[1] - 1
+  local chain = path_at(cache and cache.symbols or {}, row, {})
+  return { src_win = win, src_buf = buf, win = st and st.win }, chain[#chain]
+end
+
+-- Checks everything an action relies on before running it:
+--   ctx = { st, win, buf, item, first, last }   first/last: 0-based, inclusive,
+-- already clamped to the buffer. opts.window = true also needs a window showing
+-- the source buffer (folds, selection, rename).
+local function with_source_item(callback, opts)
+  opts = opts or {}
+
+  local st, item = resolve_target()
+  if not st or not st.src_buf or not api.nvim_buf_is_valid(st.src_buf) then
+    return say("no source buffer", vim.log.levels.WARN)
+  end
+  if not item then
+    return say "no symbol here"
+  end
+
+  local buf = st.src_buf
+  local count = api.nvim_buf_line_count(buf)
+  if item.lnum < 0 or item.lnum >= count or item.row < 0 or item.row >= count then
+    refresh_soon(buf)
+    return say("the outline was out of date; refreshed, try again", vim.log.levels.WARN)
+  end
+
+  local win = st.src_win
+  if opts.window then
+    if not (valid_win(win) and api.nvim_win_get_buf(win) == buf) then
+      win = nil
+      for _, candidate in ipairs(api.nvim_tabpage_list_wins(0)) do
+        if api.nvim_win_get_buf(candidate) == buf and api.nvim_win_get_config(candidate).relative == "" then
+          win = candidate
+          break
+        end
+      end
+    end
+    if not win then
+      return say("the source buffer isn't visible", vim.log.levels.WARN)
+    end
+  end
+
+  local last = math.max(math.min(item.end_lnum, count - 1), item.lnum)
+  callback { st = st, win = win, buf = buf, item = item, first = item.lnum, last = last }
+end
+
+-- ---- folds ----
+-- Reuse the fold a symbol already has (folds.lua builds them from treesitter),
+-- and only make one when the window's 'foldmethod' allows it.
+local function fold_symbol(ctx, action)
+  local first, last = ctx.first + 1, ctx.last + 1 -- 1-based, inclusive
+
+  api.nvim_win_call(ctx.win, function()
+    local view = fn.winsaveview()
+
+    -- foldlevel() reads 0 everywhere while 'foldenable' is off.
+    if not vim.wo.foldenable then
+      vim.wo.foldenable = true
+    end
+
+    local function level(lnum)
+      return lnum < 1 and 0 or fn.foldlevel(lnum)
+    end
+
+    -- A fold starting on the symbol's first line, then one starting inside it,
+    -- then any fold covering its first line.
+    local target, kind
+    if level(first) > level(first - 1) then
+      target, kind = first, "start"
+    else
+      for lnum = first + 1, last do
+        if level(lnum) > level(lnum - 1) then
+          target, kind = lnum, "start"
+          break
+        end
+      end
+      if not target and level(first) > 0 then
+        target, kind = first, "cover"
+      end
+    end
+
+    local method = vim.wo.foldmethod
+
+    if first == last and kind ~= "start" then
+      say "single-line symbol: no fold of its own"
+    elseif action == "open" then
+      if target then
+        -- ! opens nested folds too, and any closed fold hiding the symbol
+        vim.cmd(("silent! %d,%dfoldopen!"):format(first, last))
+      else
+        say "no fold to open here"
+      end
+    elseif action == "delete" then
+      if not target then
+        say "no fold to delete here"
+      elseif kind == "cover" then
+        say("only an enclosing fold covers this symbol; not deleting it", vim.log.levels.WARN)
+      else
+        api.nvim_win_set_cursor(0, { target, 0 })
+        local ok, err = pcall(vim.cmd, "normal! zD")
+        if not ok then
+          -- E351 under 'expr'/'syntax' folds, which can only be closed
+          say((tostring(err):match "E%d+:[^\n]*" or tostring(err)) .. " (close it instead)", vim.log.levels.WARN)
+        end
+      end
+    else -- toggle / close
+      if not target then
+        if first == last then
+          say "single-line symbol: nothing to fold"
+        elseif method ~= "manual" and method ~= "marker" then
+          say(("no fold covers this symbol and 'foldmethod' is %s, which can't create one"):format(method))
+        else
+          local ok, err = pcall(vim.cmd, ("%d,%dfold"):format(first, last))
+          if not ok then
+            say(tostring(err), vim.log.levels.WARN)
+          end
+        end
+      elseif action == "toggle" then
+        api.nvim_win_set_cursor(0, { target, 0 })
+        if fn.exists ":ToggleFold" == 2 then
+          vim.cmd "ToggleFold" -- folds.lua
+        else
+          vim.cmd(("silent! %d,%d%s"):format(target, target, fn.foldclosed(target) == -1 and "foldclose" or "foldopen"))
+        end
+      else
+        vim.cmd(("silent! %d,%dfoldclose"):format(target, target))
+      end
+    end
+
+    fn.winrestview(view)
+  end)
+end
+
+-- ---- comments ----
+local commented = {} -- [buf] = { first, last, tick }: the last scope we commented out
+
+-- comment.lua owns the commenting rules; this only hands it a range.
+local function toggle_range(buf, first, last)
+  local comment = package.loaded["comment"]
+  if not (comment and comment.toggle_range) then
+    say("comment.lua isn't loaded", vim.log.levels.WARN)
+    return false
+  end
+  if not vim.bo[buf].modifiable then
+    say("buffer is not modifiable", vim.log.levels.WARN)
+    return false
+  end
+  return comment.toggle_range(first, last, buf)
+end
+
+local function comment_scope(ctx)
+  local before = api.nvim_buf_line_count(ctx.buf)
+  local ok, changed = toggle_range(ctx.buf, ctx.first, ctx.last)
+  if not (ok and changed) then
+    return
+  end
+
+  -- A commented-out symbol is no longer an outline entry, so remember where the
+  -- scope ended up and let the same command turn it back.
+  local after = api.nvim_buf_line_count(ctx.buf)
+  local memo = { first = ctx.first, last = ctx.last + (after - before), tick = api.nvim_buf_get_changedtick(ctx.buf) }
+  memo.span_first, memo.span_last = memo.first, memo.last
+
+  if after ~= before then
+    -- comment.lua wrapped it in a block comment (extra lines). To undo that, hand
+    -- it a line *inside* the block so its own enclosing-block unwrap runs, which
+    -- also removes the padding it added.
+    for row = memo.first + 1, memo.last - 1 do
+      if not (api.nvim_buf_get_lines(ctx.buf, row, row + 1, false)[1] or ""):match "^%s*$" then
+        memo.first, memo.last = row, row
+        break
+      end
+    end
+  end
+
+  commented[ctx.buf] = memo
+  refresh_soon(ctx.buf)
+end
+
+local function comment_command()
+  local st, item = resolve_target()
+  local in_outline = st and st.win == api.nvim_get_current_win()
+
+  -- From the source, with the cursor inside the scope we just commented out:
+  -- turn that back, even if a bigger symbol still encloses it.
+  if st and not in_outline and st.src_buf and valid_win(st.src_win) then
+    local memo = commented[st.src_buf]
+    local row = api.nvim_win_get_cursor(st.src_win)[1] - 1
+    if memo and memo.tick == api.nvim_buf_get_changedtick(st.src_buf) and row >= memo.span_first and row <= memo.span_last then
+      commented[st.src_buf] = nil
+      if toggle_range(st.src_buf, memo.first, memo.last) then
+        refresh_soon(st.src_buf)
+      end
+      return
+    end
+  end
+
+  if not item then
+    return say "no symbol here"
+  end
+  with_source_item(comment_scope)
+end
+
+-- ---- selecting, yanking, deleting, renaming ----
+local function select_symbol(ctx, what)
+  local item = ctx.item
+  api.nvim_set_current_win(ctx.win)
+
+  if what == "name" then
+    local line = api.nvim_buf_get_lines(ctx.buf, item.row, item.row + 1, false)[1] or ""
+    local col = math.max(0, math.min(item.col, #line - 1))
+    local rest = line:sub(col + 1)
+    -- The outline's name usually is the source text; otherwise take the word.
+    local length = rest:sub(1, #item.name) == item.name and #item.name or #(rest:match "^[%w_]+" or "")
+    length = math.max(length, 1)
+
+    api.nvim_win_set_cursor(ctx.win, { item.row + 1, col })
+    vim.cmd "normal! v"
+    api.nvim_win_set_cursor(ctx.win, { item.row + 1, math.min(col + length - 1, math.max(#line - 1, 0)) })
+  else
+    api.nvim_win_set_cursor(ctx.win, { ctx.first + 1, 0 })
+    vim.cmd "normal! V"
+    api.nvim_win_set_cursor(ctx.win, { ctx.last + 1, 0 })
+  end
+end
+
+local function yank_symbol(ctx, what)
+  local text, regtype, summary
+  if what == "name" then
+    text, regtype, summary = ctx.item.name, "v", ("'%s'"):format(ctx.item.name)
+  else
+    text = api.nvim_buf_get_lines(ctx.buf, ctx.first, ctx.last + 1, false)
+    regtype, summary = "V", ("%d line(s) of '%s'"):format(#text, ctx.item.name)
+  end
+
+  -- Like a real yank: unnamed and "0, plus the system clipboard if there is one.
+  fn.setreg('"', text, regtype)
+  fn.setreg("0", text, regtype)
+  if fn.has "clipboard" == 1 then
+    pcall(fn.setreg, "+", text, regtype)
+  end
+
+  flash(ctx.buf, ctx.item)
+  say("yanked " .. summary)
+end
+
+local function delete_scope(ctx)
+  if not vim.bo[ctx.buf].modifiable then
+    return say("buffer is not modifiable", vim.log.levels.WARN)
+  end
+
+  -- One set_lines call is one undo step, and the lines stay pasteable.
+  local lines = api.nvim_buf_get_lines(ctx.buf, ctx.first, ctx.last + 1, false)
+  fn.setreg('"', lines, "V")
+  api.nvim_buf_set_lines(ctx.buf, ctx.first, ctx.last + 1, false, {})
+
+  commented[ctx.buf] = nil
+  refresh_soon(ctx.buf)
+  say(("deleted %d line(s) of '%s' (u in the source undoes it)"):format(#lines, ctx.item.name))
+end
+
+local function rename_symbol(ctx)
+  if #vim.lsp.get_clients { bufnr = ctx.buf, method = "textDocument/rename" } == 0 then
+    return say("no language server here supports rename", vim.log.levels.WARN)
+  end
+
+  api.nvim_set_current_win(ctx.win)
+  api.nvim_win_set_cursor(ctx.win, target_position(ctx.buf, ctx.item))
+  vim.lsp.buf.rename()
+end
+
+-- ========================
 -- User commands
 -- ========================
 local function command(name, callback, desc, opts)
@@ -1320,6 +1643,84 @@ command("AerialToggleKinds", function()
     render(st)
   end
 end, "Show all symbol kinds or only the filtered ones")
+
+-- Actions on the symbol under the outline cursor, or around the source cursor.
+local fold_actions = { "toggle", "open", "close", "delete" }
+local targets = { "scope", "name" }
+
+local function choice(o, allowed, usage)
+  if vim.tbl_contains(allowed, o.args) then
+    return o.args
+  end
+  say("usage: " .. usage, vim.log.levels.WARN)
+end
+
+command(
+  "AerialFold",
+  function(o)
+    local action = choice(o, fold_actions, ":AerialFold toggle|open|close|delete")
+    if action then
+      with_source_item(function(ctx)
+        fold_symbol(ctx, action)
+      end, { window = true })
+    end
+  end,
+  "Toggle/open/close/delete the symbol's fold in the source window",
+  {
+    nargs = 1,
+    complete = function()
+      return fold_actions
+    end,
+  }
+)
+
+command("AerialComment", comment_command, "Toggle comments on the symbol's scope (via comment.lua)")
+
+command(
+  "AerialSelect",
+  function(o)
+    local target = choice(o, targets, ":AerialSelect scope|name")
+    if target then
+      with_source_item(function(ctx)
+        select_symbol(ctx, target)
+      end, { window = true })
+    end
+  end,
+  "Select the symbol's scope (linewise) or name in the source window",
+  {
+    nargs = 1,
+    complete = function()
+      return targets
+    end,
+  }
+)
+
+command(
+  "AerialYank",
+  function(o)
+    local target = choice(o, targets, ":AerialYank scope|name")
+    if target then
+      with_source_item(function(ctx)
+        yank_symbol(ctx, target)
+      end)
+    end
+  end,
+  "Yank the symbol's scope lines or name",
+  {
+    nargs = 1,
+    complete = function()
+      return targets
+    end,
+  }
+)
+
+command("AerialDelete", function()
+  with_source_item(delete_scope)
+end, "Delete the symbol's scope lines (one undo step)")
+
+command("AerialRename", function()
+  with_source_item(rename_symbol, { window = true })
+end, "Rename the symbol with the language server")
 
 command("AerialInfo", function()
   local buf = api.nvim_get_current_buf()
@@ -1464,7 +1865,7 @@ api.nvim_create_autocmd("LspAttach", {
 api.nvim_create_autocmd("BufDelete", {
   group = group,
   callback = function(ev)
-    caches[ev.buf], path_memo[ev.buf] = nil, nil
+    caches[ev.buf], path_memo[ev.buf], commented[ev.buf] = nil, nil, nil
   end,
 })
 
