@@ -18,7 +18,7 @@
 --                (one vim.notify_once in the last case).
 --
 -- Dependencies:
---   * shared UI : lua/media-popup.lua (float, hover triggers, chafa SGR).\n--   * sixel path : sixel-render.lua (+ img2sixel | chafa | ImageMagick).
+--   * shared UI : lua/helpers/media-popup.lua (float, hover triggers, chafa SGR).\n--   * sixel path : sixel-render.lua (+ img2sixel | chafa | ImageMagick).
 --   * ASCII path : `chafa` (any image format it can read).
 --   * Non-PNG images (jpg/gif/webp/bmp/tiff/avif/svg) need ONE converter for
 --     the sixel path: `magick`/`convert`, `ffmpeg`, or `rsvg-convert` (svg).
@@ -84,9 +84,12 @@ local gen = 0
 local job = nil
 local mem = {}
 
-local ui = require("helpers.media-popup").new {
+local media_popup = require "helpers.media-popup"
+local ui = media_popup.new {
   namespace = ns,
-  config = function() return cfg end,
+  config = function()
+    return cfg
+  end,
   highlight_prefix = "ImageHoverChafa_",
 }
 
@@ -528,8 +531,10 @@ local function cursor_ctx()
   return { bufnr = api.nvim_get_current_buf(), row0 = pos[1] - 1, col0 = pos[2], anchor = "cursor", source = "cursor" }
 end
 
-local triggers = ui.new_triggers {
-  config = function() return cfg end,
+local triggers = media_popup.new_triggers {
+  config = function()
+    return cfg
+  end,
   popup = popup,
   close = M.close,
   evaluate = evaluate,
@@ -549,7 +554,9 @@ local triggers = ui.new_triggers {
       source = "mouse",
     }
   end,
-  normal_mode = function() return vim.fn.mode() == "n" end,
+  normal_mode = function()
+    return vim.fn.mode() == "n"
+  end,
 }
 local on_cursor_moved = triggers.on_cursor_moved
 local on_mouse_moved = triggers.on_mouse_moved
@@ -625,7 +632,7 @@ end, { desc = "Close the image hover popup" })
 
 api.nvim_create_user_command("ImageHoverWipe", function()
   M.close()
-  erase_rect { row = 0, col = 0, h = vim.o.lines, w = vim.o.columns }
+  ui.erase_rect { row = 0, col = 0, h = vim.o.lines, w = vim.o.columns }
   vim.cmd "redraw!"
 end, { desc = "Erase every leftover sixel pixel on screen" })
 

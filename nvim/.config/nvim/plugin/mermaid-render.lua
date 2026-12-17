@@ -15,7 +15,7 @@
 --     else ASCII via `chafa --format symbols`, else nothing (one notify_once).
 --
 -- Dependencies:
---   * shared UI : lua/media-popup.lua (float, hover triggers, chafa SGR).\n--   * `mmdr` (mermaid-rs-renderer)  REQUIRED (source -> PNG, cached).
+--   * shared UI : lua/helpers/media-popup.lua (float, hover triggers, chafa SGR).\n--   * `mmdr` (mermaid-rs-renderer)  REQUIRED (source -> PNG, cached).
 --   * sixel popup: sixel-render.lua + a sixel encoder (img2sixel|chafa|magick).
 --   * ASCII popup: `chafa`.
 --   No third-party Lua plugins, no image.nvim.
@@ -82,9 +82,12 @@ local gen = 0 -- bumped on every close; stale async results compare to it
 local job = nil
 local mem = {}
 
-local ui = require("helpers.media-popup").new {
+local media_popup = require "helpers.media-popup"
+local ui = media_popup.new {
   namespace = ns,
-  config = function() return cfg end,
+  config = function()
+    return cfg
+  end,
   highlight_prefix = "MermaidChafa_",
 }
 local failed = {} -- sha -> true (dedupe mmdr failure notifications)
@@ -407,8 +410,10 @@ local function cursor_ctx()
   return { bufnr = api.nvim_get_current_buf(), row0 = pos[1] - 1, anchor = "cursor", source = "cursor" }
 end
 
-local triggers = ui.new_triggers {
-  config = function() return cfg end,
+local triggers = media_popup.new_triggers {
+  config = function()
+    return cfg
+  end,
   popup = popup,
   close = M.close,
   evaluate = evaluate,
