@@ -284,18 +284,62 @@ function lc() {
     fi
 }
 
-# Lf Pick
-function lp() {
-    local tmp
-    tmp="$(mktemp "${TMPDIR:-/tmp}/lf-pick.XXXXXX")" || return
-    command lf -selection-path "$tmp" </dev/tty
+# Choose TUI file manager via TUIF (yazi|lf), or auto-detect if unset.
+function _tui_fm_pick_bin() {
+    case "${TUIF:-}" in
+        yazi|lf)
+            if (( $+commands[$TUIF] )); then
+                print -r -- "$TUIF"
+                return 0
+            fi
+            ;;
+    esac
+
+    if (( $+commands[yazi] )); then
+        print -r -- "yazi"
+    elif (( $+commands[lf] )); then
+        print -r -- "lf"
+    else
+        return 1
+    fi
+}
+
+# TUI CD (yazi or lf)
+function fc() {
+    local fm tmp cwd
+    fm="$(_tui_fm_pick_bin)" || { print -u2 "fc: neither yazi nor lf found"; return 1; }
+    tmp="$(mktemp "${TMPDIR:-/tmp}/${fm}-cwd.XXXXXX")" || return
+
+    if [[ "$fm" == "yazi" ]]; then
+        command yazi "$@" --cwd-file="$tmp"
+    else
+        command lf -last-dir-path "$tmp" "$@"
+    fi
+
+    IFS= read -r -d '' cwd < "$tmp" 2>/dev/null || cwd="$(<"$tmp")"
+    [[ -n "$cwd" && "$cwd" != "$PWD" && -d "$cwd" ]] && builtin cd -- "$cwd"
+    command rm -f -- "$tmp"
+}
+
+# TUI Pick (ZLE widget)
+function fp() {
+    local fm tmp
+    fm="$(_tui_fm_pick_bin)" || { zle -M "fp: neither yazi nor lf found"; return 1; }
+    tmp="$(mktemp "${TMPDIR:-/tmp}/${fm}-pick.XXXXXX")" || return
+
+    if [[ "$fm" == "yazi" ]]; then
+        command yazi --chooser-file "$tmp" </dev/tty
+    else
+        command lf -selection-path "$tmp" </dev/tty
+    fi
+
     local -a picked
     [[ -s $tmp ]] && picked=("${(@f)$(<"$tmp")}")
     command rm -f -- "$tmp"
     (( ${#picked} )) && LBUFFER+="${LBUFFER:+ }${(j: :)${(@q)picked}}"
     zle reset-prompt
 }
-zle -N lp
+zle -N fp
 
 function edit() {
     local files
