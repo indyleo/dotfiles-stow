@@ -130,10 +130,23 @@ function M.new(opts)
     local below, above = room(anchor)
     local flip = height > below and above > below
     height = math.max(1, math.min(height, flip and above or below))
+    -- Pin the float to absolute editor coordinates NOW. A relative="cursor"/"mouse"
+    -- float follows the cursor, which jumps to the command line on `:` -- the float
+    -- then moves away from the rectangle we recorded/erase later, and the erase
+    -- blanks cells Neovim believes are unchanged (never repainted -> cut-off text).
+    local srow, scol
+    if anchor == "mouse" then
+      local m = vim.fn.getmousepos()
+      srow, scol = m.screenrow, m.screencol
+    else
+      srow, scol = vim.fn.screenrow(), vim.fn.screencol()
+    end
+    local frow = flip and (srow - 1) - (height + 2) or srow
+    local fcol = math.max(0, math.min(scol - 1, vim.o.columns - (width + 2)))
     local win = api.nvim_open_win(scratch(), false, {
-      relative = anchor,
-      row = flip and -(height + 2) or 1,
-      col = 0,
+      relative = "editor",
+      row = math.max(0, frow),
+      col = fcol,
       width = width,
       height = height,
       style = "minimal",

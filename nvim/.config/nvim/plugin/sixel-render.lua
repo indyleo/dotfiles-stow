@@ -68,6 +68,7 @@ local defaults = {
   debounce_ms = 50,
   probe = false, -- opt-in DA1 probe (best effort, async)
   notify = vim.notify,
+  edge_px = 3, -- px kept free at the right/bottom of the cell box so sixel never spills onto the border
   cell_px = nil, -- nil = auto-detect (ioctl TIOCGWINSZ), fallback {10,20}; or set { w, h } px
   force = false, -- skip terminal detection
   settle_ms = 40, -- delay before the post-redraw re-emit
@@ -272,15 +273,16 @@ local function fit(opts, iw, ih)
     if maxw == math.huge and maxh == math.huge then
       maxw = 80
     end
+    local m = cfg.edge_px or 0
     if maxw ~= math.huge then
-      wpx = maxw * cw
+      wpx = maxw * cw - m
       hpx = wpx * ih / iw
-      if maxh ~= math.huge and hpx > maxh * ch then
-        hpx = maxh * ch
+      if maxh ~= math.huge and hpx > maxh * ch - m then
+        hpx = maxh * ch - m
         wpx = hpx * iw / ih
       end
     else
-      hpx = maxh * ch
+      hpx = maxh * ch - m
       wpx = hpx * iw / ih
     end
   end

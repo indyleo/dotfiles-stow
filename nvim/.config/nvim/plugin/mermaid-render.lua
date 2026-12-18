@@ -226,11 +226,16 @@ function M.close()
     pcall(job.kill, job, "sigterm")
     job = nil
   end
-  local had_sixel = popup.handle ~= nil
+  -- Only sixel pixels live in the cell grid and need blanking; kitty images are
+  -- a separate layer (clear = delete image), so blanking text for them only
+  -- leaves holes. Blank solely for sixel placements.
+  local had_sixel = popup.handle ~= nil and popup.blank == true
   if popup.handle then
     P("clear", popup.handle)
   end
-  ui.erase_rect(popup.rect)
+  if had_sixel then
+    ui.erase_rect(popup.rect)
+  end
   if popup.win and api.nvim_win_is_valid(popup.win) then
     pcall(api.nvim_win_close, popup.win, true)
   end
@@ -333,6 +338,8 @@ local function show_sixel(png, ctx, my)
       return
     end
     local pos = api.nvim_win_get_position(win)
+    local sixel_mod = _G.sixel_render or package.loaded["sixel-render"]
+    popup.blank = sixel_mod ~= nil and provider() == sixel_mod
     popup.rect = { row = pos[1] - 1, col = pos[2] - 1, h = h + 2, w = w + 2 }
     local handle = P("place", {
       bufnr = api.nvim_get_current_buf(),
