@@ -447,6 +447,26 @@ local function emit(p, again)
   end
   M._write(DCS_CLEAR .. SAVE_CUR .. string.format("\x1b[%d;%dH", r, c) .. payload .. REST_CUR)
   p.shown = { r = r, c = c }
+  if vim.g.sixel_render_debug then
+    local rw, rh = payload:match '"%d+;%d+;(%d+);(%d+)'
+    local cpx = cell_px()
+    vim.g.sixel_render_last = string.format(
+      "cell=%.2fx%.2f  box=%dx%d cells (=%dx%d px)  wanted=%dx%d px  sixel raster=%sx%s  at row %d col %d  bytes=%d",
+      cpx[1],
+      cpx[2],
+      p.wc,
+      p.hc,
+      p.wc * cpx[1],
+      p.hc * cpx[2],
+      p.wpx,
+      p.hpx,
+      rw or "?",
+      rh or "?",
+      r,
+      c,
+      #payload
+    )
+  end
   if not again then
     redraw(p.bufnr) -- supported async redraw entry point
     p.settle = true

@@ -482,7 +482,8 @@ local function show_sixel(t, anchor, my)
       local pos = api.nvim_win_get_position(win)
       local sixel_mod = _G.sixel_render or package.loaded["sixel-render"]
       popup.blank = sixel_mod ~= nil and provider() == sixel_mod
-      popup.rect = { row = pos[1] - 1, col = pos[2] - 1, h = fh + 2, w = w + 2 }
+      -- pos is already the BORDER corner (verified), so no -1
+      popup.rect = { row = pos[1], col = pos[2], h = fh + 2, w = w + 2 }
       local handle = P("place", {
         bufnr = api.nvim_get_current_buf(),
         winid = win,
