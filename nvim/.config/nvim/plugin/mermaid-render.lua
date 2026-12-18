@@ -254,6 +254,20 @@ function M.close()
 end
 
 -- -----------------------------------------------------------------------------
+-- chafa helpers (local; used by the ASCII backend)
+-- -----------------------------------------------------------------------------
+--- Base command for chafa: user override or plain `chafa`.
+local function chafa_base()
+  return cfg.chafa_cmd or { "chafa" }
+end
+
+--- True when the executable (string or argv-style table) resolves on $PATH.
+local function have(x)
+  local c = type(x) == "table" and x[1] or x
+  return c ~= nil and vim.fn.exepath(c) ~= ""
+end
+
+-- -----------------------------------------------------------------------------
 -- Backends
 -- -----------------------------------------------------------------------------
 --- ASCII backend: `chafa --format symbols` on the mmdr PNG. Shows nothing
