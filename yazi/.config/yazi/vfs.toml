@@ -1,0 +1,23 @@
+[fd.default]
+kind = "view"
+run = "fd"
+
+[rg.default]
+kind = "view"
+run = "rg"
+
+[trash."*"]
+kind = "hub"
+run = "trash"
+
+[go.boot]
+kind = "scope"
+run = "go"
+
+[place.host]
+kind = "scope"
+run = "place"
+
+[error.boot]
+kind = "scope"
+run = "error"
