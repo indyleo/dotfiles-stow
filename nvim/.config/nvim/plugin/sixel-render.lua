@@ -509,14 +509,95 @@ local function encoder_chain()
   return list
 end
 
+--- Clip a sixel stream to at most maxw x maxh pixels, whatever the encoder did.
+--- chafa sizes in whole cells (ignores our pixel size/margin) and can overshoot by
+--- a pixel or two; terminals then treat the partly-covered neighbouring cell
+--- (the float's border) as covered and blank it. Width is cut per column, height
+--- in whole 6px bands. Colour definitions/selects are always kept.
+local function clip_sixel(s, maxw, maxh)
+  local hs, he = s:find "\27P[%d;]*q"
+  if not hs then
+    return s
+  end
+  local tail_at = s:find("\27\\", he, true) or (#s + 1)
+  local body, head, tail = s:sub(he + 1, tail_at - 1), s:sub(1, he), s:sub(tail_at)
+  local maxbands = math.max(1, math.floor(maxh / 6))
+  local out, n = {}, 0
+  local function put(x)
+    n = n + 1
+    out[n] = x
+  end
+  local i, len, x, band = 1, #body, 0, 0
+  while i <= len do
+    local c = body:sub(i, i)
+    if c == '"' then
+      local a = body:match('^"([%d;]*)', i)
+      local f = {}
+      for v in (a .. ";"):gmatch "(%d*);" do
+        f[#f + 1] = v
+      end
+      if #f >= 4 and tonumber(f[3]) and tonumber(f[4]) then
+        f[3] = tostring(math.min(tonumber(f[3]), maxw))
+        f[4] = tostring(math.min(tonumber(f[4]), maxbands * 6))
+        put('"' .. table.concat(f, ";"))
+      else
+        put('"' .. a)
+      end
+      i = i + 1 + #a
+    elseif c == "#" then
+      local a = body:match("^#[%d;]*", i)
+      put(a)
+      i = i + #a
+    elseif c == "!" then
+      local cnt, ch = body:match("^!(%d+)(.)", i)
+      if not cnt then
+        put(c)
+        i = i + 1
+      else
+        local k = tonumber(cnt)
+        if x < maxw then
+          local take = math.min(k, maxw - x)
+          put(take == 1 and ch or ("!" .. take .. ch))
+        end
+        x = x + k
+        i = i + #cnt + 2
+      end
+    elseif c == "$" then
+      x = 0
+      put(c)
+      i = i + 1
+    elseif c == "-" then
+      band = band + 1
+      if band >= maxbands then
+        break
+      end
+      x = 0
+      put(c)
+      i = i + 1
+    elseif c:byte() >= 63 and c:byte() <= 126 then
+      if x < maxw then
+        put(c)
+      end
+      x = x + 1
+      i = i + 1
+    else
+      put(c)
+      i = i + 1
+    end
+  end
+  return head .. table.concat(out) .. tail
+end
+
 --- Async encode (vim.system). One job per (path, mtime, size); duplicates coalesce.
 --- Cache: <cache_dir>/<sha256(path .. mtime .. size)>.six
-local function encode(path, wpx, hpx, wc, hc, cb)
+local function encode(path, wpx, hpx, wc, hc, cb, bw, bh)
+  -- bw/bh: the float's content box in cells; the clip limit (never the fitted size)
+  bw, bh = bw or wc, bh or hc
   local st = uv.fs_stat(path)
   if not st then
     return cb(nil)
   end
-  local key = vim.fn.sha256(path .. st.mtime.sec .. ":" .. wpx .. "x" .. hpx)
+  local key = vim.fn.sha256("clip3:" .. path .. st.mtime.sec .. ":" .. wpx .. "x" .. hpx .. ":" .. bw .. "x" .. bh)
   local out = vim.fs.joinpath(cfg.cache_dir, key .. ".six")
   if uv.fs_stat(out) then
     local bytes = read_file(out)
@@ -554,6 +635,8 @@ local function encode(path, wpx, hpx, wc, hc, cb)
       vim.schedule_wrap(function(res)
         local so = res.stdout
         if res.code == 0 and so and #so > 0 and so:find("\27P", 1, true) then
+          local cp = cell_px()
+          so = clip_sixel(so, math.max(1, math.floor(bw * cp[1] - (cfg.edge_px or 0))), math.max(6, math.floor(bh * cp[2])))
           vim.fn.mkdir(cfg.cache_dir, "p")
           write_file(out, so)
           return finish(so)
@@ -680,7 +763,7 @@ function M.place(opts)
     end
     p.bytes = bytes
     emit(p)
-  end)
+  end, math.max(wc, opts.width_cells or wc), math.max(hc, opts.height_cells or hc))
   return handle
 end
 
