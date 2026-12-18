@@ -65,6 +65,12 @@ local defaults = {
   max_width = 80, -- popup size in cells
   max_height = 30,
   border = "rounded",
+  -- Optional border for IMAGE popups only (false = use `border`, i.e. rounded).
+  -- A glyph border is drawn mid-cell, so a rounded border always leaves ~half a
+  -- cell of gap around the picture. To hug the picture instead, use 1/8-block
+  -- edges with arc corners, e.g.:
+  --   image_border = { "◞", "▁", "◟", "▏", "◜", "▔", "◝", "▕" }
+  image_border = false,
   force_ascii = false,
   chafa_cmd = nil, -- nil = { "chafa" }
   chafa_colors = "256", -- "none" | "2" | "16" | "256" | "full"
@@ -327,7 +333,7 @@ local function show_sixel(png, ctx, my)
   end
   hc = math.max(1, hc)
   ui.set_content(vim.fn["repeat"]({ "" }, hc))
-  local win, w, h = ui.open_float(wc, hc, ctx.anchor)
+  local win, w, h = ui.open_float(wc, hc, ctx.anchor, cfg.image_border or nil)
   popup.win = win
   -- Flush the blank float first, or Neovim's own repaint erases the sixel.
   pcall(vim.cmd, "redraw")

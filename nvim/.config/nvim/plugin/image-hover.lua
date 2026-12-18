@@ -61,6 +61,12 @@ local defaults = {
   max_width = 60,
   max_height = 25,
   border = "rounded",
+  -- Optional border for IMAGE popups only (false = use `border`, i.e. rounded).
+  -- A glyph border is drawn mid-cell, so a rounded border always leaves ~half a
+  -- cell of gap around the picture. To hug the picture instead, use 1/8-block
+  -- edges with arc corners, e.g.:
+  --   image_border = { "◞", "▁", "◟", "▏", "◜", "▔", "◝", "▕" }
+  image_border = false,
   buftypes = { "" },
   exclude_filetypes = {},
   cache_dir = vim.fs.joinpath(vim.fn.stdpath "cache", "image-hover"),
@@ -471,7 +477,7 @@ local function show_sixel(t, anchor, my)
     hc = math.max(1, hc)
     local padc, padr = cfg.sixel_pad_cols, cfg.sixel_pad_rows
     ui.set_content(vim.fn["repeat"]({ "" }, hc + padr))
-    local win, w, fh = ui.open_float(wc + padc, hc + padr, anchor)
+    local win, w, fh = ui.open_float(wc + padc, hc + padr, anchor, cfg.image_border or nil)
     popup.win = win
     pcall(vim.cmd, "redraw")
     local off = cfg.sixel_offset or (cfg.border ~= "none" and { 1, 1 } or { 0, 0 })

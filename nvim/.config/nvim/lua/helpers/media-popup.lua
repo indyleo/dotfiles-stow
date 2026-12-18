@@ -6,8 +6,21 @@ local M = {}
 
 local ANSI = {
   [0] = "#000000",
-  "#cd0000", "#00cd00", "#cdcd00", "#0000ee", "#cd00cd", "#00cdcd", "#e5e5e5",
-  "#7f7f7f", "#ff0000", "#00ff00", "#ffff00", "#5c5cff", "#ff00ff", "#00ffff", "#ffffff",
+  "#cd0000",
+  "#00cd00",
+  "#cdcd00",
+  "#0000ee",
+  "#cd00cd",
+  "#00cdcd",
+  "#e5e5e5",
+  "#7f7f7f",
+  "#ff0000",
+  "#00ff00",
+  "#ffff00",
+  "#5c5cff",
+  "#ff00ff",
+  "#00ffff",
+  "#ffffff",
 }
 
 local function palette256(n)
@@ -24,9 +37,12 @@ local function palette256(n)
 end
 
 local function sgr(params, state)
-  local codes = vim.iter(vim.split(params, ";", { plain = true })):map(function(x)
-    return tonumber(x) or 0
-  end):totable()
+  local codes = vim
+    .iter(vim.split(params, ";", { plain = true }))
+    :map(function(x)
+      return tonumber(x) or 0
+    end)
+    :totable()
   local i = 1
   while i <= #codes do
     local c, adv = codes[i], 1
@@ -124,7 +140,7 @@ function M.new(opts)
     return math.max(1, last - row - 4), math.max(1, row - 4)
   end
 
-  local function open_float(width, height, anchor)
+  local function open_float(width, height, anchor, border)
     local config = cfg()
     width = math.max(1, math.min(width, vim.o.columns - 4))
     local below, above = room(anchor)
@@ -150,7 +166,7 @@ function M.new(opts)
       width = width,
       height = height,
       style = "minimal",
-      border = config.border,
+      border = border or config.border,
       focusable = false,
       noautocmd = true,
       zindex = 60,
@@ -208,9 +224,12 @@ function M.new(opts)
       else
         local chunks = parse_line(line)
         rows[i] = chunks
-        texts[i] = vim.iter(chunks):map(function(chunk)
-          return chunk.text
-        end):join ""
+        texts[i] = vim
+          .iter(chunks)
+          :map(function(chunk)
+            return chunk.text
+          end)
+          :join ""
       end
       width = math.max(width, vim.fn.strdisplaywidth(texts[i]))
     end
@@ -244,7 +263,6 @@ function M.new(opts)
     end,
   }
 end
-
 
 --- Shared cursor/mouse trigger controller used by both media popups.
 --- Plugin-specific cursor columns and NORMAL-mode semantics are injected.
