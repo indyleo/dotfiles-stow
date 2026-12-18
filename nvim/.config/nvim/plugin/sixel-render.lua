@@ -206,12 +206,56 @@ local function cell_px()
   if cfg.cell_px then
     return cfg.cell_px
   end
+  local shared = rawget(vim.g, "__media_cell_px")
+  if shared then
+    return shared
+  end
   if not cell_cache then
     cell_cache = detect_cell_px() or { 10, 20 }
   end
   return cell_cache
 end
 M.cell_px = cell_px
+
+local function query_cell_px()
+  if cfg.cell_px or M._probing_cell then
+    return
+  end
+  M._probing_cell = true
+  api.nvim_create_autocmd("TermResponse", {
+    group = aug,
+    callback = function(ev)
+      local seq = (ev.data and ev.data.sequence) or vim.v.termresponse or ""
+      local ch, cw = seq:match "^\x1b%[6;(%d+);(%d+)t$" -- CSI 16 t: cell px
+      if not ch then
+        local h, w = seq:match "^\x1b%[4;(%d+);(%d+)t$" -- CSI 14 t: text-area px
+        if h and tonumber(vim.o.lines) > 0 and tonumber(vim.o.columns) > 0 then
+          ch = tonumber(h) / vim.o.lines
+          cw = tonumber(w) / vim.o.columns
+        end
+      end
+      if not ch then
+        return
+      end
+      local cw_n, ch_n = tonumber(cw), tonumber(ch)
+      if cw_n and ch_n and cw_n > 0 and ch_n > 0 then
+        cfg.cell_px = { cw_n, ch_n }
+        vim.g.__media_cell_px = cfg.cell_px -- publish to the other module
+        cell_cache = nil
+        vim.schedule(function()
+          M.refresh(nil)
+        end)
+        return true
+      end
+      return true
+    end,
+  })
+  M._write "\x1b[16t"
+  -- give up silently after 300 ms if the terminal ignored the query
+  vim.defer_fn(function()
+    M._probing_cell = false
+  end, 300)
+end
 
 --- Fit the image inside (width_cells x height_cells) preserving aspect.
 --- Returns wpx, hpx, wcells, hcells.
@@ -252,7 +296,8 @@ local function fit(opts, iw, ih)
     end
     hpx = snapped
   end
-  return wpx, hpx, math.max(1, math.ceil(wpx / cw)), math.max(1, math.ceil(hpx / ch))
+  -- epsilon: float cell sizes must not push an exact fit up a whole cell
+  return wpx, hpx, math.max(1, math.ceil(wpx / cw - 1e-6)), math.max(1, math.ceil(hpx / ch - 1e-6))
 end
 
 local function resolve_encoder()
@@ -699,6 +744,9 @@ end
 ---@param opts table|nil
 function M.setup(opts)
   cfg = vim.tbl_deep_extend("force", cfg, opts or {})
+  if not opts or opts.cell_px == nil then
+    cfg.cell_px = rawget(vim.g, "__media_cell_px") or cfg.cell_px
+  end
   encoder, supported = nil, nil
   if cfg.probe and not M._probing then
     M._probing = true
@@ -721,6 +769,7 @@ function M.setup(opts)
     M._write "\x1b[c"
   end
   M.supports()
+  query_cell_px()
   return M
 end
 
@@ -805,4 +854,5 @@ api.nvim_create_autocmd("ColorScheme", {
 api.nvim_create_autocmd("VimEnter", { group = aug, once = true, callback = warn_collision })
 
 M.supports() -- cache detection at load
+query_cell_px()
 return M

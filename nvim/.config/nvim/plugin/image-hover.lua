@@ -94,28 +94,36 @@ local ui = media_popup.new {
 }
 
 -- -----------------------------------------------------------------------------
--- Provider (sixel-render), lazy and null-safe
+-- Provider cascade: kitty -> sixel, lazy and null-safe
 -- -----------------------------------------------------------------------------
 local function provider()
-  return _G.sixel_render or package.loaded["sixel-render"]
+  local kitty = _G.kitty_render or package.loaded["kitty-render"]
+  if kitty and kitty.supports() then
+    return kitty
+  end
+  local sixel = _G.sixel_render or package.loaded["sixel-render"]
+  if sixel and sixel.supports() then
+    return sixel
+  end
+  return nil
 end
 
 local function P(fn, ...)
   local p = provider()
-  if not p or not p.supports() then
+  if not p then
     return nil
   end
   return p[fn](...)
 end
 
 local function sixel_ok()
-  local p = provider()
-  return p ~= nil and p.supports() == true
+  return provider() ~= nil
 end
 
 local function chafa_base()
   return cfg.chafa_cmd or { "chafa" }
 end
+
 local function have_chafa()
   return vim.fn.exepath(chafa_base()[1]) ~= ""
 end
@@ -475,8 +483,8 @@ local function show_sixel(t, anchor, my)
         col = off[2],
         path = png,
         id = "image-hover",
-        width_cells = wc,
-        height_cells = hc,
+        width_cells = w,
+        height_cells = fh,
         float = true,
       })
       if not handle then

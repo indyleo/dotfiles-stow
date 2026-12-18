@@ -94,15 +94,23 @@ local failed = {} -- sha -> true (dedupe mmdr failure notifications)
 local scan_cache = {} -- bufnr -> { tick, blocks }
 
 -- -----------------------------------------------------------------------------
--- Provider (sixel-render), lazy and null-safe
+-- Provider cascade: kitty -> sixel, lazy and null-safe
 -- -----------------------------------------------------------------------------
 local function provider()
-  return _G.sixel_render or package.loaded["sixel-render"]
+  local kitty = _G.kitty_render or package.loaded["kitty-render"]
+  if kitty and kitty.supports() then
+    return kitty
+  end
+  local sixel = _G.sixel_render or package.loaded["sixel-render"]
+  if sixel and sixel.supports() then
+    return sixel
+  end
+  return nil
 end
 
 local function P(fn, ...)
   local p = provider()
-  if not p or not p.supports() then
+  if not p then
     return nil
   end
   return p[fn](...)
@@ -112,15 +120,7 @@ local function sixel_ok()
   if cfg.force_ascii then
     return false
   end
-  local p = provider()
-  return p ~= nil and p.supports() == true
-end
-
-local function have(cmd)
-  return type(cmd) == "table" and cmd[1] ~= nil and vim.fn.exepath(cmd[1]) ~= ""
-end
-local function chafa_base()
-  return cfg.chafa_cmd or { "chafa" }
+  return provider() ~= nil
 end
 
 -- -----------------------------------------------------------------------------
