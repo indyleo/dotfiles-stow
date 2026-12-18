@@ -7,6 +7,9 @@ width="$2"
 height="$3"
 max_lines="${height:-80}"
 max_cols="${width:-120}"
+# lf passes preview coordinates as arguments 4 and 5 (zero-based).
+preview_x="${4:-0}"
+preview_y="${5:-0}"
 
 # Ensure target file exists
 [[ -f "$preview" ]] || exit 1
@@ -34,14 +37,14 @@ cache_key() {
 # doesn't add overhead to every single preview call.
 PRUNE_MARKER="$CACHE_DIR/.last_prune"
 if [[ ! -f "$PRUNE_MARKER" ]] || [[ -n $(find "$PRUNE_MARKER" -mmin +1440 2>/dev/null) ]]; then
-    ( find "$CACHE_DIR" -type f -name 'thumbnail.*' -mtime +30 -delete 2>/dev/null
-    touch "$PRUNE_MARKER" ) &
+    ( find "$CACHE_DIR" -type f -name 'thumbnail.*' -mtime +30 -delete
+    touch "$PRUNE_MARKER" ) >/dev/null 2>&1 </dev/null &
     disown 2>/dev/null
 fi
 
 # Limit long output for performance
 function headlimit() {
-    awk -v max="$max_lines" 'NR<=max'
+    head -n "$max_lines"
 }
 
 # Run a command and succeed ONLY if it exists, exits 0, and prints something.
@@ -53,9 +56,9 @@ function headlimit() {
 function try() {
     command -v "$1" >/dev/null 2>&1 || return 1
     local out
-    out="$("$@" 2>/dev/null)" || return 1
+    out="$("$@" 2>/dev/null | headlimit)"
     [[ -n "$out" ]] || return 1
-    printf '%s\n' "$out" | headlimit
+    printf '%s\n' "$out"
 }
 
 # Color-aware text display
@@ -82,24 +85,100 @@ function git_diff_preview() {
     git -C "$dir" diff --color=always HEAD -- "$preview" 2>/dev/null | headlimit
 }
 
-# Image preview (fallback to metadata)
+# Image preview
+#
+# lf captures the previewer's stdout. Kitty graphics therefore must be sent
+# directly to the controlling terminal (/dev/tty), with an explicit placement
+# rectangle using lf's x/y arguments. Writing Kitty escape sequences to stdout
+# makes them appear as literal protocol text in the preview pane.
+function terminal_kind() {
+    local term_program="${TERM_PROGRAM,,}"
+    local term="${TERM,,}"
+
+    case "$term_program" in
+        kitty|ghostty|wezterm) printf '%s' "$term_program"; return 0 ;;
+    esac
+    [[ -n "${KITTY_WINDOW_ID:-}" ]] && { printf kitty; return 0; }
+    [[ -n "${GHOSTTY_RESOURCES_DIR:-}" ]] && { printf ghostty; return 0; }
+    [[ -n "${WEZTERM_PANE:-}" ]] && { printf wezterm; return 0; }
+    case "$term" in
+        xterm-kitty) printf kitty; return 0 ;;
+        xterm-ghostty) printf ghostty; return 0 ;;
+        wezterm*) printf wezterm; return 0 ;;
+    esac
+    return 1
+}
+
 function imguse() {
     local img="${1:-$preview}"
-    # NOTE: this used to be `if chafa; then ... elif viu; then ... fi`, which
-    # meant viu was only ever tried when chafa was NOT installed. If chafa
-    # *was* installed but failed at runtime (corrupt image, bad geometry,
-    # unsupported format), the function fell straight to the mediainfo dump
-    # instead of trying viu as a real second-line fallback. Splitting these
-    # into separate `if` statements lets viu act as a genuine fallback.
+    local w="${width:-80}"
+    local h="${height:-40}"
+    local geometry="$(( w > 2 ? w - 2 : w ))x${h}"
+    local kind=""
+
+    kind="$(terminal_kind 2>/dev/null)" || kind=""
+
+    # Kitty Graphics Protocol. Use lf's actual preview rectangle and write
+    # straight to the terminal, not to lf's captured stdout.
+    if [[ -n "$kind" && -w /dev/tty ]]; then
+        if command -v kitten >/dev/null 2>&1; then
+            kitten icat --stdin no --transfer-mode memory \
+                --place "${w}x${h}@${preview_x}x${preview_y}" \
+                "$img" </dev/null >/dev/tty 2>/dev/null && return
+        fi
+        if command -v chafa >/dev/null 2>&1; then
+            {
+                printf '\033[%d;%dH' "$((preview_y + 1))" "$((preview_x + 1))"
+                chafa "$img" --format=kitty --size="$geometry" \
+                    --relative=on --animate=off
+            } >/dev/tty 2>/dev/null && return
+        fi
+    fi
+
+    # Sixel is not supported by every Kitty-protocol terminal. WezTerm has
+    # Sixel support; try it there after Kitty rendering, and on other terminals
+    # only when explicitly selected by their environment.
+    if [[ "$kind" == wezterm ]] && command -v chafa >/dev/null 2>&1 && [[ -w /dev/tty ]]; then
+        {
+            printf '\033[%d;%dH' "$((preview_y + 1))" "$((preview_x + 1))"
+            chafa "$img" --format=sixels --size="$geometry" --animate=off
+        } >/dev/tty 2>/dev/null && return
+    fi
+
+    # Text fallback is safe in every terminal and remains inside lf's pane.
     if command -v chafa >/dev/null 2>&1; then
-        local w="${width:-80}"
-        local geometry="$(( w > 2 ? w - 2 : w ))x${height:-40}"
-        chafa "$img" -f sixel -s "$geometry" --animate false && return
+        chafa "$img" --format=symbols --symbols=ascii --colors=none \
+            --size="$geometry" --animate=off && return
     fi
-    if command -v viu >/dev/null 2>&1; then
-        viu -w "$max_cols" -h "$max_lines" "$img" && return
-    fi
+
     command -v mediainfo >/dev/null 2>&1 && mediainfo "$img"
+}
+
+# Video thumbnail / metadata
+function videouse() {
+    cache="$(cache_key)"
+    if [ ! -f "${cache}.jpg" ]; then
+        ffmpegthumbnailer -i "$preview" -o "${cache}.jpg" -s 0 -q 5 2>/dev/null
+    fi
+    if [ -f "${cache}.jpg" ]; then
+        imguse "${cache}.jpg"
+    else
+        ffprobe -hide_banner -loglevel error \
+            -show_entries format=duration,bit_rate:stream=codec_name,width,height \
+            -of default=noprint_wrappers=1 "$preview" 2>/dev/null ||
+        exiftool "$preview"
+    fi
+}
+
+# Default: hex dump for binaries, git diff or highlighted text otherwise
+function fallback() {
+    if file --mime-encoding -b -- "$preview" 2>/dev/null | grep -q '^binary$'; then
+        file -b -- "$preview"
+        echo
+        xxd -l "$(( max_lines * 16 ))" "$preview" 2>/dev/null
+    else
+        git_diff_preview || txtuse
+    fi
 }
 
 # Main type-based preview logic
@@ -127,19 +206,17 @@ case "${preview,,}" in
         fi
         ;;
 
-    *.avi|*.mp4|*.wmv|*.dat|*.3gp|*.ogv|*.mkv|*.mpg|*.mpeg|*.vob|*.flv|*.flic|*.m2v|*.mov|*.webm|*.ts|*.mts|*.m4v|*.ram|*.qt|*.divx)
-        cache="$(cache_key)"
-        if [ ! -f "${cache}.jpg" ]; then
-            ffmpegthumbnailer -i "$preview" -o "${cache}.jpg" -s 0 -q 5 2>/dev/null
-        fi
-        if [ -f "${cache}.jpg" ]; then
-            imguse "${cache}.jpg"
+    *.ts|*.dat)
+        # .ts is usually TypeScript, not MPEG-TS; .dat is often generic data.
+        if file --mime-type -b -- "$preview" 2>/dev/null | grep -q '^video/'; then
+            videouse
         else
-            ffprobe -hide_banner -loglevel error \
-                -show_entries format=duration,bit_rate:stream=codec_name,width,height \
-                -of default=noprint_wrappers=1 "$preview" 2>/dev/null ||
-            exiftool "$preview"
+            fallback
         fi
+        ;;
+
+    *.avi|*.mp4|*.wmv|*.3gp|*.ogv|*.mkv|*.mpg|*.mpeg|*.vob|*.flv|*.flic|*.m2v|*.mov|*.webm|*.mts|*.m4v|*.ram|*.qt|*.divx)
+        videouse
         ;;
 
     *.wav|*.mp3|*.flac|*.m4a|*.wma|*.ape|*.ac3|*.ogg|*.oga|*.ogx|*.spx|*.opus|*.asx|*.asf|*.mka|*.aac)
@@ -164,11 +241,11 @@ case "${preview,,}" in
         ;;
 
     *.epub)
-        cache="$(cache_key)"
-        if [ ! -f "$cache" ]; then
+        cache="$(cache_key).jpg"
+        if [ ! -s "$cache" ]; then
             epub-thumbnailer "$preview" "$cache" 1024 2>/dev/null
         fi
-        if [ -f "$cache" ]; then
+        if [ -s "$cache" ]; then
             imguse "$cache"
         else
             epub-meta "$preview" 2>/dev/null || exiftool "$preview"
@@ -176,11 +253,11 @@ case "${preview,,}" in
         ;;
 
     *.cbz|*.cbr|*.cbt)
-        cache="$(cache_key)"
-        if [ ! -f "$cache" ]; then
+        cache="$(cache_key).jpg"
+        if [ ! -s "$cache" ]; then
             comicthumb "$preview" "$cache" 1024 2>/dev/null
         fi
-        if [ -f "$cache" ]; then
+        if [ -s "$cache" ]; then
             imguse "$cache"
         else
             exiftool "$preview" 2>/dev/null
@@ -189,7 +266,7 @@ case "${preview,,}" in
 
     *.tgz|*.tar.gz) tar tzf "$preview" | headlimit ;;
     *.tar.bz2|*.tbz2) tar tjf "$preview" | headlimit ;;
-    *.tar.xz|*.txz) xz --list "$preview" | headlimit ;;
+    *.tar.xz|*.txz) tar tJf "$preview" | headlimit ;;
     *.tar.zst|*.tzst) tar --zstd -tf "$preview" | headlimit ;;
     *.tar) tar tf "$preview" | headlimit ;;
     *.zip|*.jar|*.war|*.ear|*.oxt) unzip -l "$preview" | headlimit ;;
@@ -234,7 +311,7 @@ case "${preview,,}" in
 
     *.docx)
         try docx2txt "$preview" - ||
-        { unzip -p "$preview" | strings | headlimit; }
+        { unzip -p "$preview" word/document.xml 2>/dev/null | sed 's#</w:p>#\n#g; s/<[^>]*>//g' | headlimit; }
         ;;
 
     *.xls|*.xlsx)
@@ -245,7 +322,11 @@ case "${preview,,}" in
         fi
         ;;
 
-    *.xml|*.html|*.htm)
+    *.xml)
+        txtuse
+        ;;
+
+    *.html|*.htm)
         try w3m -dump "$preview" ||
         try lynx -dump "$preview" ||
         try elinks -dump "$preview" ||
@@ -270,8 +351,8 @@ case "${preview,,}" in
         ;;
 
     *.bin)
-        try xxd "$preview" ||
-        try hexdump -C "$preview"
+        try xxd -l "$(( max_lines * 16 ))" "$preview" ||
+        try hexdump -C -n "$(( max_lines * 16 ))" "$preview"
         ;;
 
     *.diff|*.patch)
@@ -292,18 +373,10 @@ case "${preview,,}" in
         fi
         ;;
 
-        # Default fallback (also covers scripts/code: bash, git*, sh, zsh, py,
-        # c, cpp, h, js, ts, go, rs, css, jsonnet, lua, etc. - txtuse is exactly
-        # what the catch-all below already does, so a separate case for them
-        # was redundant)
+    # Default fallback (also covers scripts/code: bash, py, c, js, ts, go, rs,
+    # css, lua, etc. -- txtuse handles them all)
     *)
-        if file --mime-encoding -b -- "$preview" 2>/dev/null | grep -q '^binary$'; then
-            file -b -- "$preview"
-            echo
-            xxd -l "$(( max_lines * 16 ))" "$preview" 2>/dev/null
-        else
-            git_diff_preview || txtuse
-        fi
+        fallback
         ;;
 esac
 
