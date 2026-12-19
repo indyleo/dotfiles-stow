@@ -84,7 +84,6 @@ vim.pack.add {
 
   -- ── Motion ────────────────────────────────────────────────────────────
   { src = gh "karb94/neoscroll.nvim", name = "neoscroll.nvim" },
-  { src = gh "sphamba/smear-cursor.nvim", name = "smear-cursor.nvim" },
 
   -- ── Markdown / Docs ───────────────────────────────────────────────────
   { src = gh "MeanderingProgrammer/render-markdown.nvim", name = "render-markdown.nvim" },
@@ -500,20 +499,9 @@ load("nvim-surround", function()
   require("nvim-surround").setup {}
 end)
 
--- ── neoscroll + smear-cursor ────────────────────────────────────────────
+-- ── neoscroll ────────────────────────────────────────────
 load("neoscroll.nvim", function()
   require("neoscroll").setup {}
-end)
-
-load("smear-cursor.nvim", function()
-  if vim.g.neovide then
-    require("smear_cursor").enabled = false
-  end
-  require("smear_cursor").setup {
-    stiffness = 0.5,
-    trailing_stiffness = 0.5,
-    matrix_pixel_threshold = 0.5,
-  }
 end)
 
 -- ── render-markdown ─────────────────────────────────────────────────────
