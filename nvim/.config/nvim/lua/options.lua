@@ -32,6 +32,7 @@ local bool_opts = {
   relativenumber = true,
   wrap = false,
   smartindent = true,
+  smoothscroll = true,
   showmode = false,
   title = true,
   foldenable = true,

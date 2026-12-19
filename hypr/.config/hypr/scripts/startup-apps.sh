@@ -43,7 +43,7 @@ launch() {
 
 launch librewolf ""         librewolf
 launch feishin   ""         feishin
-launch Alacritty "Terminal" alacritty --class Alacritty,Alacritty --title Terminal
-launch btop      ""         alacritty --class btop,btop --title btop -e btop
+launch Alacritty "Terminal" kitty --class Alacritty --instance Alacritty --title Terminal
+launch btop      ""         kitty --class btop      --instance btop      --title btop -e btop
 launch vesktop   ""         vesktop
 launch steam     ""         steam
