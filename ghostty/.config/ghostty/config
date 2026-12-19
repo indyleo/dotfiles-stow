@@ -19,6 +19,10 @@ window-decoration = none
 maximize = true
 confirm-close-surface = false
 
+# Cursor (added: explicit block + 1s blink)
+cursor-style = block
+cursor-style-blink = true
+
 # Colors: Celeste - Aurora Summit
 background = #0a0612
 foreground = #e2f1f8
@@ -69,5 +73,20 @@ keybind = shift+home=scroll_to_top
 keybind = shift+end=scroll_to_bottom
 keybind = ctrl+shift+k=clear_screen
 
+# Search (added)
+keybind = ctrl+shift+s=start_search
+# Ghostty navigates within search with Enter / Shift+Enter,
+# so one start_search binding covers both directions.
+
 # Shift+Enter as ESC+CR
 keybind = shift+enter=text:\x1b\r
+
+# =============================================================================
+# URL / LINK MATCHING
+# =============================================================================
+
+# make file paths clickable with the system opener.
+link = open=(?:[\w.\-]+/)+[\w.\-]+\.[A-Za-z0-9_]+
+
+# make git hashes clickable to copy to clipboard.
+link = copy_to_clipboard=[0-9a-f]{7,40}

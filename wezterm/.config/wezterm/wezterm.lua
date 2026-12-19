@@ -4,9 +4,6 @@ local config = wezterm.config_builder()
 ------------------------------------------------------------
 -- Helpers
 ------------------------------------------------------------
--- Defer a callback by one event-loop tick. Used by the auto-rebalance
--- handler so the mux has time to commit a pane removal before we read
--- tab:panes().
 local function schedule(fn)
 	wezterm.time.call_after(0.05, fn)
 end
@@ -35,7 +32,6 @@ local celeste = {
 		"#42bea0",
 		"#a6aebb",
 	},
-
 	brights = {
 		"#7e8293",
 		"#ff9f1c",
@@ -74,6 +70,7 @@ config.enable_wayland = false
 ------------------------------------------------------------
 config.font = wezterm.font("CaskaydiaCove NF")
 config.font_size = 12.0
+config.line_height = 1.1
 config.window_padding = { left = 6, right = 6, top = 6, bottom = 6 }
 config.window_background_opacity = 0.85
 config.enable_scroll_bar = false
@@ -83,18 +80,33 @@ config.use_fancy_tab_bar = true
 config.audible_bell = "Disabled"
 config.automatically_reload_config = true
 
+-- Matches Alacritty's draw_bold_text_with_bright_colors = true
+-- (default is "Bright", but being explicit documents the intent)
+config.bold_brightens_ansi_colors = "Bright"
+
+-- hide_window_decorations yes / decorations = "none"
+-- "RESIZE" keeps resize handles but removes titlebar/buttons.
+config.window_decorations = "RESIZE"
+
+-- initial_window_width/height = 1920x1080
+config.initial_window_width = 1920
+config.initial_window_height = 1080
+
+-- cursor_blink_interval 1 / blink_interval = 1000ms
+config.default_cursor_style = "BlinkingBlock"
+config.cursor_blink_rate = 1000
+config.cursor_blink_ease_in = "Constant"
+config.cursor_blink_ease_out = "Constant"
+
 ------------------------------------------------------------
 -- Performance
 ------------------------------------------------------------
 config.front_end = "WebGpu"
 config.webgpu_power_preference = "HighPerformance"
 config.max_fps = 60
-config.scrollback_lines = 10000
+config.scrollback_lines = 20000
 config.mux_output_parser_buffer_size = 1048576
 config.mux_output_parser_coalesce_delay_ms = 1
--- NOTE: prefer_egl only has an effect when front_end = "OpenGL" - it's a
--- no-op with WebGpu (current setting). Left in place in case you ever
--- switch front ends back, but it isn't doing anything right now.
 config.prefer_egl = false
 config.window_close_confirmation = "NeverPrompt"
 
@@ -132,10 +144,6 @@ local function safe_name(name)
 	return (name:gsub("[%.%s]", "_"))
 end
 
--- Single-quotes a string for safe interpolation into a POSIX shell command
--- line. Without this, a search_dirs entry containing a space or other shell
--- metacharacter would break (or silently misbehave) the `find` invocation
--- below.
 local function shell_quote(s)
 	return "'" .. s:gsub("'", "'\\''") .. "'"
 end
@@ -153,9 +161,6 @@ local function shell_lines(cmd)
 	return lines
 end
 
--- Cache: populated on first picker open, persists for the session.
--- Force a fresh scan with LEADER+SHIFT+P if you add a new project directory
--- and don't want to wait for a config reload.
 local _cache = {}
 
 local function scan_dirs()
@@ -178,12 +183,6 @@ local function scan_dirs()
 
 	table.sort(git_repos)
 
-	-- Build workspace names. Two repos with the same basename (e.g.
-	-- ~/Projects/foo and ~/Github/foo) would otherwise collide and
-	-- open_project() would treat the second one as "already open" and
-	-- just switch to the first repo's workspace instead of opening it.
-	-- Disambiguate by prefixing the parent directory name only when a
-	-- collision actually exists, so names stay short in the common case.
 	local basename_counts = {}
 	for _, repo in ipairs(git_repos) do
 		local b = basename(repo)
@@ -219,7 +218,7 @@ local function open_project(window, pane, project_path)
 	local nvim_tab, _, mux_window = wezterm.mux.spawn_window({
 		workspace = name,
 		cwd = project_path,
-		args = { "nvim", "-c", ":Lf" },
+		args = { "nvim", "-c", ":Yazi" },
 	})
 
 	mux_window:spawn_tab({ cwd = project_path })
@@ -265,17 +264,7 @@ end
 
 ------------------------------------------------------------
 -- Master / stack tiling
--- Layout:
---   +-------------+----------------+
---   |             |    stack 1     |
---   |   master    +----------------+
---   |             |    stack 2     |
---   |             +----------------+
---   |             |    stack 3     |
---   +-------------+----------------+
 ------------------------------------------------------------
--- Fraction of the tab width occupied by the master pane.
--- Stack column gets the remainder (1 - MASTER_RATIO).
 local MASTER_RATIO = 0.55
 local tile_state = {}
 
@@ -284,10 +273,7 @@ local function get_tile_state(tab)
 	local state = tile_state[id]
 
 	if not state then
-		state = {
-			master = nil,
-			stack = {},
-		}
+		state = { master = nil, stack = {} }
 		tile_state[id] = state
 	end
 
@@ -315,19 +301,16 @@ local function find_pane(tab, pane_id)
 	if not pane_id then
 		return nil
 	end
-
 	for _, p in ipairs(tab:panes()) do
 		if p:pane_id() == pane_id then
 			return p
 		end
 	end
-
 	return nil
 end
 
 local function register_existing_layout(tab)
 	local state = get_tile_state(tab)
-
 	if state.master then
 		return state
 	end
@@ -337,8 +320,6 @@ local function register_existing_layout(tab)
 		return state
 	end
 
-	-- Existing layouts are assumed to have the left-most pane as
-	-- master. Everything else is treated as the stack.
 	table.sort(panes, function(a, b)
 		if a.left == b.left then
 			return a.top < b.top
@@ -347,7 +328,6 @@ local function register_existing_layout(tab)
 	end)
 
 	state.master = panes[1].pane:pane_id()
-
 	for i = 2, #panes do
 		state.stack[#state.stack + 1] = panes[i].pane:pane_id()
 	end
@@ -355,11 +335,6 @@ local function register_existing_layout(tab)
 	return state
 end
 
--- Resolves the bottom-most stack pane from actual geometry rather than
--- insertion order or a cached "anchor" id. This is what the new pane
--- always gets split off of, so the stack grows as a flat run of
--- siblings-by-position instead of nesting deeper inside one shrinking
--- pane every time.
 local function bottom_stack_pane(tab, state)
 	local infos = tab:panes_with_info()
 	local by_id = {}
@@ -391,27 +366,11 @@ local function equalize_stack(window, tab, state)
 		return
 	end
 
-	-- IMPORTANT: AdjustPaneSize always resizes whichever pane is
-	-- currently ACTIVE in the GUI -- the `pane` argument passed to
-	-- window:perform_action() is documented upstream to have no
-	-- effect on which pane actually gets resized (see wezterm issue
-	-- #4038: "adjustPaneSize only acts on the active pane even in
-	-- the scope of perform_action"). So every target pane must be
-	-- explicitly activated immediately before its AdjustPaneSize
-	-- call, or the resize silently lands on whatever pane happened
-	-- to be focused instead. We restore the original focus once
-	-- equalization is done.
 	local original_active = tab:active_pane()
 
-	-- Normalize the stack using the actual pane geometry.  WezTerm's
-	-- AdjustPaneSize changes the boundary adjacent to the active pane,
-	-- so we adjust each boundary independently from top to bottom.
-	-- A tiny yield after each change lets the mux update its geometry
-	-- before we measure the next boundary.
 	for pass = 1, 4 do
 		local infos = tab:panes_with_info()
 		local by_id = {}
-
 		for _, info in ipairs(infos) do
 			by_id[info.pane:pane_id()] = info
 		end
@@ -441,8 +400,6 @@ local function equalize_stack(window, tab, state)
 		local changed = false
 
 		for i = 1, count - 1 do
-			-- The boundary below stack pane i should be exactly this far
-			-- down from the top of the stack column.
 			local desired = top + math.floor(total * i / count + 0.5)
 			local info = stack_infos[i]
 			local current = info.top + info.height
@@ -457,7 +414,6 @@ local function equalize_stack(window, tab, state)
 					}),
 					info.pane
 				)
-
 				changed = true
 				wezterm.sleep_ms(5)
 			end
@@ -474,13 +430,8 @@ local function equalize_stack(window, tab, state)
 end
 
 ------------------------------------------------------------
--- Auto-rebalance stack when a pane closes (polling approach)
+-- Auto-rebalance on pane close
 ------------------------------------------------------------
--- WezTerm has no pane-close event, and pane-focus-changed fires
--- *before* the mux removes the dead pane from tab:panes(), so it
--- cannot reliably detect a close. Instead we poll the pane count
--- on every status update. This is cheap because we early-out as
--- soon as the count matches what we expect.
 local _last_pane_count = {}
 
 wezterm.on("update-status", function(window, pane)
@@ -498,20 +449,16 @@ wezterm.on("update-status", function(window, pane)
 	local expected = (state.master and 1 or 0) + #state.stack
 	local actual = #tab:panes()
 
-	-- Fast path: count matches, nothing has closed.
 	if actual >= expected then
 		_last_pane_count[tab_id] = actual
 		return
 	end
 
-	-- Count dropped. Guard against firing multiple times for the
-	-- same close by checking we haven't already processed this count.
 	if _last_pane_count[tab_id] == actual then
 		return
 	end
 	_last_pane_count[tab_id] = actual
 
-	-- Rebuild the live set and rebalance.
 	local live = {}
 	for _, p in ipairs(tab:panes()) do
 		live[p:pane_id()] = true
@@ -530,7 +477,6 @@ wezterm.on("update-status", function(window, pane)
 	end
 
 	if not master_alive then
-		-- Master died; drop cache and let next tiling action re-derive.
 		tile_state[tab_id] = nil
 		return
 	end
@@ -540,7 +486,6 @@ wezterm.on("update-status", function(window, pane)
 	end
 
 	state.stack = new_stack
-
 	if #state.stack >= 2 then
 		equalize_stack(window, tab, state)
 	end
@@ -559,24 +504,17 @@ local function spawn_tile(window, pane)
 		return
 	end
 
-	-- First stack pane: create the master column and stack column.
 	if #state.stack == 0 then
 		local new_pane = pane:split({
 			direction = "Right",
 			size = 1 - MASTER_RATIO,
 			top_level = true,
 		})
-
 		state.stack[#state.stack + 1] = new_pane:pane_id()
 		new_pane:activate()
 		return
 	end
 
-	-- Always split the CURRENT bottom-most stack pane (resolved from
-	-- actual geometry), then immediately rebalance ALL stack panes.
-	-- The split's initial size is just a reasonable starting point --
-	-- it doesn't need to be exact, since equalize_stack() below
-	-- corrects every boundary to the true 1/N split afterward.
 	local new_count = #state.stack + 1
 	local anchor = bottom_stack_pane(tab, state)
 	if not anchor then
@@ -590,15 +528,11 @@ local function spawn_tile(window, pane)
 
 	state.stack[#state.stack + 1] = new_pane:pane_id()
 
-	-- Give the mux a moment to commit the new split before measuring it.
 	wezterm.sleep_ms(10)
 	equalize_stack(window, tab, state)
 	new_pane:activate()
 end
 
--- Swap the focused stack pane with the master.
--- WezTerm provides PaneSelect for this exact operation, so the
--- focused pane can be swapped with whichever pane is selected.
 local function swap_master_stack(window, pane)
 	local tab = pane:tab()
 	if not tab then
@@ -618,23 +552,9 @@ local function swap_master_stack(window, pane)
 		pane
 	)
 
-	-- PaneSelect performs the swap itself, asynchronously, once the user
-	-- picks a target -- it has no completion callback we can hook. The
-	-- swap exchanges the two panes' on-screen positions but not their
-	-- pane IDs, so our cached state.master/state.stack (which track
-	-- roles by ID) would go stale immediately: state.master would still
-	-- point at a pane that's no longer positioned as master.
-	--
-	-- Rather than guess at the outcome, drop the cached layout for this
-	-- tab entirely. The next tiling operation (spawn_tile, another swap,
-	-- focus_master_stack) will call register_existing_layout, see no
-	-- cached master, and re-derive master/stack from actual pane
-	-- geometry -- which by then reflects the completed swap.
 	tile_state[tab:tab_id()] = nil
 end
 
--- Master -> first stack pane.
--- Any stack pane -> master.
 local function focus_master_stack(window, pane)
 	local tab = pane:tab()
 	if not tab then
@@ -643,7 +563,6 @@ local function focus_master_stack(window, pane)
 
 	local state = register_existing_layout(tab)
 	local master = find_pane(tab, state.master)
-
 	if not master then
 		return
 	end
@@ -673,13 +592,10 @@ config.keys = {
 	{ key = "l", mods = "LEADER", action = wezterm.action.ActivatePaneDirection("Right") },
 
 	----------------------------------------------------------
-	-- Master / stack tiling
+	-- Master / stack tiling (WezTerm-exclusive)
 	----------------------------------------------------------
-	-- Spawn the next tile in the master/stack layout.
 	{ key = "Enter", mods = "LEADER", action = wezterm.action_callback(spawn_tile) },
-	-- Focused stack tile becomes master; old master becomes stack.
 	{ key = "m", mods = "LEADER", action = wezterm.action_callback(swap_master_stack) },
-	-- Master <-> first stack tile.
 	{ key = "Tab", mods = "LEADER", action = wezterm.action_callback(focus_master_stack) },
 
 	----------------------------------------------------------
@@ -702,40 +618,216 @@ config.keys = {
 	{ key = "9", mods = "ALT", action = wezterm.action.ActivateTab(8) },
 
 	----------------------------------------------------------
-	-- Workspace / project picker
+	-- Workspace / project picker (WezTerm-exclusive)
 	----------------------------------------------------------
 	{ key = "p", mods = "LEADER", action = wezterm.action_callback(pick_projects) },
 	{ key = "P", mods = "LEADER|SHIFT", action = wezterm.action_callback(refresh_projects) },
-	{
-		key = "w",
-		mods = "LEADER",
-		action = wezterm.action.ShowLauncherArgs({ flags = "WORKSPACES" }),
-	},
+	{ key = "w", mods = "LEADER", action = wezterm.action.ShowLauncherArgs({ flags = "WORKSPACES" }) },
 
 	----------------------------------------------------------
-	-- Clear screen
+	-- Clear screen (Ctrl+L = form feed)
 	----------------------------------------------------------
 	{ key = "l", mods = "CTRL", action = wezterm.action.SendString("\x0c") },
 
 	----------------------------------------------------------
-	-- Copy & paste
+	-- Clipboard
 	----------------------------------------------------------
 	{ key = "C", mods = "CTRL|SHIFT", action = wezterm.action.CopyTo("ClipboardAndPrimarySelection") },
 	{ key = "V", mods = "CTRL|SHIFT", action = wezterm.action.PasteFrom("Clipboard") },
+	{ key = "Insert", mods = "SHIFT", action = wezterm.action.PasteFrom("PrimarySelection") },
 
 	----------------------------------------------------------
-	-- Search
+	-- Font size
 	----------------------------------------------------------
-	{ key = "F", mods = "CTRL|SHIFT", action = wezterm.action.Search({ CaseSensitiveString = "" }) },
+	{ key = "0", mods = "CTRL", action = wezterm.action.ResetFontSize },
+	{ key = "=", mods = "CTRL", action = wezterm.action.IncreaseFontSize },
+	{ key = "+", mods = "CTRL", action = wezterm.action.IncreaseFontSize },
+	{ key = "-", mods = "CTRL", action = wezterm.action.DecreaseFontSize },
 
 	----------------------------------------------------------
-	-- Copy mode (vim normal mode)
+	-- Window
 	----------------------------------------------------------
-	{ key = "Space", mods = "CTRL|ALT", action = wezterm.action.ActivateCopyMode },
+	{ key = "F11", action = wezterm.action.ToggleFullScreen },
+	{ key = "Enter", mods = "CTRL|SHIFT", action = wezterm.action.SpawnWindow },
+
+	----------------------------------------------------------
+	-- Scrollback
+	----------------------------------------------------------
+	{ key = "PageUp", action = wezterm.action.ScrollByPage(-1) },
+	{ key = "PageDown", action = wezterm.action.ScrollByPage(1) },
+	{ key = "Home", mods = "SHIFT", action = wezterm.action.ScrollToTop },
+	{ key = "End", mods = "SHIFT", action = wezterm.action.ScrollToBottom },
+	{ key = "K", mods = "CTRL|SHIFT", action = wezterm.action.ClearScrollback("ScrollbackAndViewport") },
+
+	----------------------------------------------------------
+	-- Search (Ctrl+Shift+S forward, Ctrl+Shift+B backward).
+	-- WezTerm's Search action opens an overlay where Enter =
+	-- forward, Shift+Enter = backward -- so one action covers
+	-- both directions for either binding.
+	----------------------------------------------------------
+	{ key = "S", mods = "CTRL|SHIFT", action = wezterm.action.Search({ CaseSensitiveString = "" }) },
+	{ key = "B", mods = "CTRL|SHIFT", action = wezterm.action.Search({ CaseSensitiveString = "" }) },
+
+	----------------------------------------------------------
+	-- Copy mode (Ctrl+Escape toggles like Alacritty/Kitty)
+	----------------------------------------------------------
 	{
 		key = "Escape",
 		mods = "CTRL",
-		action = wezterm.action.Multiple({ wezterm.action.CopyMode("Close") }),
+		action = wezterm.action_callback(function(window, pane)
+			-- get_current_modes() may not exist on very old builds;
+			-- pcall protects against that, falling back to entering.
+			local ok, modes = pcall(function()
+				return pane:get_current_modes()
+			end)
+			if ok and modes and modes.copy_mode then
+				window:perform_action(wezterm.action.CopyMode("Close"), pane)
+			else
+				window:perform_action(wezterm.action.ActivateCopyMode, pane)
+			end
+		end),
+	},
+
+	----------------------------------------------------------
+	-- Live opacity toggle (dynamic_background_opacity)
+	----------------------------------------------------------
+	{
+		key = "O",
+		mods = "CTRL|ALT",
+		action = wezterm.action_callback(function(window, pane)
+			window:set_config_overrides({ window_background_opacity = 1.0 })
+		end),
+	},
+	{
+		key = "O",
+		mods = "CTRL|ALT|SHIFT",
+		action = wezterm.action_callback(function(window, pane)
+			window:set_config_overrides({ window_background_opacity = 0.85 })
+		end),
+	},
+
+	----------------------------------------------------------
+	-- Shift+Enter as ESC+CR
+	----------------------------------------------------------
+	{ key = "Enter", mods = "SHIFT", action = wezterm.action.SendString("\x1b\r") },
+
+	----------------------------------------------------------
+	-- Hints (QuickSelectArgs) -- ported from kitty + alacritty.
+	-- NOTE: keys are UPPERCASE with SHIFT in mods, matching
+	-- WezTerm's physical-key convention. Lowercase with SHIFT
+	-- will NOT fire.
+	----------------------------------------------------------
+
+	-- Ctrl+Shift+O: URLs -> xdg-open
+	{
+		key = "O",
+		mods = "CTRL|SHIFT",
+		action = wezterm.action.QuickSelectArgs({
+			label = "Open URL",
+			patterns = {
+				[[(?:ipfs:|ipns:|magnet:|mailto:|gemini://|gopher://|https?://|news:|file://|ssh://|git://|/)[^\s<>"'`]+]],
+			},
+			action = wezterm.action_callback(function(window, pane)
+				local url = window:get_selection_text_for_pane(pane)
+				if url and url ~= "" then
+					wezterm.open_with(url)
+				end
+			end),
+		}),
+	},
+
+	-- Ctrl+Shift+E: file:line(:col) -> nvim +{line} {path}
+	{
+		key = "E",
+		mods = "CTRL|SHIFT",
+		action = wezterm.action.QuickSelectArgs({
+			label = "Open file:line in nvim",
+			patterns = {
+				[[(?:[\w.\-]+/)*[\w.\-]+\.[A-Za-z0-9_]+(?::\d+){1,2}]],
+			},
+			action = wezterm.action_callback(function(window, pane)
+				local sel = window:get_selection_text_for_pane(pane)
+				if not sel or sel == "" then
+					return
+				end
+				local path, line = sel:match("^(.+):(%d+):%d+$")
+				if not path then
+					path, line = sel:match("^(.+):(%d+)$")
+				end
+				if not path then
+					return
+				end
+				window:perform_action(
+					wezterm.action.SpawnCommandInNewTab({
+						args = { "nvim", "+" .. line, path },
+					}),
+					pane
+				)
+			end),
+		}),
+	},
+
+	-- Ctrl+Shift+F: file paths -> nvim
+	{
+		key = "F",
+		mods = "CTRL|SHIFT",
+		action = wezterm.action.QuickSelectArgs({
+			label = "Open path in nvim",
+			patterns = {
+				[[(?:[\w.\-]+/)+[\w.\-]+\.[A-Za-z0-9_]+]],
+			},
+			action = wezterm.action_callback(function(window, pane)
+				local path = window:get_selection_text_for_pane(pane)
+				if path and path ~= "" then
+					window:perform_action(wezterm.action.SpawnCommandInNewTab({ args = { "nvim", path } }), pane)
+				end
+			end),
+		}),
+	},
+
+	-- Ctrl+Shift+D: directories -> yazi
+	{
+		key = "D",
+		mods = "CTRL|SHIFT",
+		action = wezterm.action.QuickSelectArgs({
+			label = "Open directory in yazi",
+			patterns = {
+				[[(?:[\w.\-]+/)+[\w.\-]+/]],
+			},
+			action = wezterm.action_callback(function(window, pane)
+				local dir = window:get_selection_text_for_pane(pane)
+				if dir and dir ~= "" then
+					window:perform_action(
+						wezterm.action.SpawnCommandInNewTab({
+							args = { "yazi", "--cwd-file=/tmp/yazi-cwd" },
+							cwd = dir,
+						}),
+						pane
+					)
+				end
+			end),
+		}),
+	},
+
+	-- Ctrl+Shift+G: git commit hashes -> git show | moor
+	{
+		key = "G",
+		mods = "CTRL|SHIFT",
+		action = wezterm.action.QuickSelectArgs({
+			label = "git show | moor",
+			patterns = { [[\b[0-9a-f]{7,40}\b]] },
+			action = wezterm.action_callback(function(window, pane)
+				local hash = window:get_selection_text_for_pane(pane)
+				if hash and hash ~= "" then
+					window:perform_action(
+						wezterm.action.SpawnCommandInNewTab({
+							args = { "sh", "-c", 'git show "$1" | moor', "_", hash },
+						}),
+						pane
+					)
+				end
+			end),
+		}),
 	},
 }
 

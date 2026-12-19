@@ -30,6 +30,11 @@ style = "Regular"
 x = 0
 y = 1
 
+[cursor]
+style = "Block"
+blink_interval = 1000
+blink_timeout = 0
+
 [scrolling]
 history = 20000
 
@@ -86,9 +91,9 @@ bindings = [
 	# --- History and search ---
 	{ key = "K", mods = "Control|Shift", action = "ClearHistory" },
 	{ key = "S", mods = "Control|Shift", action = "SearchForward" },
-	# Ctrl+Shift+B is Alacritty's default SearchBackward. Ctrl+Shift+F is taken by the file hint below.
+	{ key = "B", mods = "Control|Shift", action = "SearchBackward" },
 
-	# --- Opacity (live, via IPC; reloading the config restores 0.85) ---
+	# --- Opacity (live, via IPC) ---
 	{ key = "O", mods = "Control|Alt", command = { program = "alacritty", args = [
 		"msg",
 		"config",
@@ -110,8 +115,6 @@ bindings = [
 # =============================================================================
 # HINTS
 # =============================================================================
-# The `binding` field inside each hint is what activates it. You do NOT need
-# a matching entry in [keyboard].bindings — Alacritty registers these itself.
 
 [[hints.enabled]]
 regex = "(ipfs:|ipns:|magnet:|mailto:|gemini://|gopher://|https://|http://|news:|file://|ssh://|git://|/)[^\u0000-\u001F\u007F-\u009F<>\"\\s{-}\\^⟨⟩`]+"
@@ -137,7 +140,12 @@ binding = { key = "F", mods = "Control|Shift" }
 
 [[hints.enabled]]
 regex = "(?:[\\w.\\-]+/)+[\\w.\\-]+/"
-command = { program = "lf", args = ["-last-dir-path=/tmp/lf-hint", "{0}"] }
+command = { program = "sh", args = [
+	"-c",
+	"yazi --cwd-file=/tmp/yazi-cwd \"$1\"",
+	"_",
+	"{0}",
+] }
 post_processing = false
 mouse = { enabled = true }
 binding = { key = "D", mods = "Control|Shift" }
