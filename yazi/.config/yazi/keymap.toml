@@ -1,389 +1,113 @@
-# A TOML linter such as Tombi can use this schema to validate your config.
-# If you encounter any problems, please file an issue at https://github.com/yazi-rs/schemas.
-
 #:schema https://yazi-rs.github.io/schemas/keymap.json
+# Port of ~/.config/lf/lfrc mappings, layered on top of Yazi's default keymap.
+# Helper scripts: ~/.config/yazi/scripts/tools.sh  (lf command bodies, ported)
 
 [mgr]
-
-keymap = [
-	{ on = "<Esc>", run = "escape",             desc = "Exit visual mode, clear selection, or exit view" },
-	{ on = "<C-[>", run = "escape",             desc = "Exit visual mode, clear selection, or exit view" },
-	{ on = "q",     run = "quit",               desc = "Quit the process" },
-	{ on = "Q",     run = "quit --no-cwd-file", desc = "Quit without outputting cwd-file" },
-	{ on = "<C-c>", run = "close",              desc = "Close the current tab, or quit if it's last" },
-	{ on = "<C-z>", run = "suspend",            desc = "Suspend the process" },
-
-	# Hop around
-	{ on = "k",      run = "arrow prev", desc = "Previous file" },
-	{ on = "j",      run = "arrow next", desc = "Next file" },
-	{ on = "<Up>",   run = "arrow prev", desc = "Previous file" },
-	{ on = "<Down>", run = "arrow next", desc = "Next file" },
-
-	{ on = [ "g", "g" ], run = "arrow top", desc = "Go to top" },
-	{ on = "G",          run = "arrow bot", desc = "Go to bottom" },
-	{ on = "<Home>",     run = "arrow top", desc = "Go to top" },
-	{ on = "<End>",      run = "arrow bot", desc = "Go to bottom" },
-
-	{ on = "<C-u>", run = "arrow -50%",  desc = "Move cursor up half page" },
-	{ on = "<C-d>", run = "arrow 50%",   desc = "Move cursor down half page" },
-	{ on = "<C-b>", run = "arrow -100%", desc = "Move cursor up one page" },
-	{ on = "<C-f>", run = "arrow 100%",  desc = "Move cursor down one page" },
-
-	{ on = "<S-PageUp>",   run = "arrow -50%",  desc = "Move cursor up half page" },
-	{ on = "<S-PageDown>", run = "arrow 50%",   desc = "Move cursor down half page" },
-	{ on = "<PageUp>",     run = "arrow -100%", desc = "Move cursor up one page" },
-	{ on = "<PageDown>",   run = "arrow 100%",  desc = "Move cursor down one page" },
-
-	# Navigation
-	{ on = "h", run = "leave", desc = "Back to the parent directory" },
-	{ on = "l", run = "enter", desc = "Enter the child directory" },
-
-	{ on = "<Left>",  run = "leave", desc = "Back to the parent directory" },
-	{ on = "<Right>", run = "enter", desc = "Enter the child directory" },
-
-	{ on = "H", run = "back",    desc = "Back to previous directory" },
-	{ on = "L", run = "forward", desc = "Forward to next directory" },
-
-	# Toggle
-	{ on = "<Space>", run = [ "toggle", "arrow 1" ], desc = "Toggle the current selection state" },
-	{ on = "<C-a>",   run = "toggle_all --state=on", desc = "Select all files" },
-	{ on = "<C-r>",   run = "toggle_all",            desc = "Invert selection of all files" },
-
-	# Visual mode
-	{ on = "v", run = "visual_mode",         desc = "Enter visual mode (selection mode)" },
-	{ on = "V", run = "visual_mode --unset", desc = "Enter visual mode (unset mode)" },
-
-	# Seeking
-	{ on = "K", run = "seek -5", desc = "Seek up 5 units in the preview" },
-	{ on = "J", run = "seek 5",  desc = "Seek down 5 units in the preview" },
-
-	# Spotting
-	{ on = "<Tab>", run = "spot", desc = "Spot hovered file" },
-
-	# Operation
-	{ on = "o",         run = "open",                        desc = "Open selected files" },
-	{ on = "O",         run = "open --interactive",          desc = "Open selected files interactively" },
-	{ on = "<Enter>",   run = "open",                        desc = "Open selected files" },
-	{ on = "<S-Enter>", run = "open --interactive",          desc = "Open selected files interactively" },
-	{ on = "y",         run = "yank",                        desc = "Yank selected files (copy)" },
-	{ on = "x",         run = "yank --cut",                  desc = "Yank selected files (cut)" },
-	{ on = "p",         run = "paste",                       desc = "Paste yanked files" },
-	{ on = "P",         run = "paste --force",               desc = "Paste yanked files (overwrite if the destination exists)" },
-	{ on = "-",         run = "link",                        desc = "Symlink the absolute path of yanked files" },
-	{ on = "_",         run = "link --relative",             desc = "Symlink the relative path of yanked files" },
-	{ on = "<C-->",     run = "hardlink",                    desc = "Hardlink yanked files" },
-	{ on = "Y",         run = "unyank",                      desc = "Cancel the yank status" },
-	{ on = "X",         run = "unyank",                      desc = "Cancel the yank status" },
-	{ on = "d",         run = "remove",                      desc = "Trash selected files" },
-	{ on = "D",         run = "remove --permanently",        desc = "Permanently delete selected files" },
-	{ on = "a",         run = "create",                      desc = "Create a file (ends with / for directories)" },
-	{ on = "A",         run = "bulk_create",                 desc = "Bulk create files" },
-	{ on = "r",         run = "rename --cursor=before_ext",  desc = "Rename selected file(s)" },
-	{ on = ";",         run = "shell --interactive",         desc = "Run a shell command" },
-	{ on = ":",         run = "shell --block --interactive", desc = "Run a shell command (block until finishes)" },
-	{ on = ".",         run = "hidden toggle",               desc = "Toggle the visibility of hidden files" },
-	{ on = "s",         run = "plugin fd",                   desc = "Search files by name via fd" },
-	{ on = "S",         run = "plugin rg",                   desc = "Search files by content via ripgrep" },
-	{ on = "<C-s>",     run = "escape --search",             desc = "Cancel the ongoing search" },
-	{ on = "z",         run = "plugin fzf",                  desc = "Jump to a file/directory via fzf" },
-	{ on = "Z",         run = "plugin zoxide",               desc = "Jump to a directory via zoxide" },
-
-	# Linemode
-	{ on = [ "m", "s" ], run = "linemode size",        desc = "Linemode: size" },
-	{ on = [ "m", "p" ], run = "linemode permissions", desc = "Linemode: permissions" },
-	{ on = [ "m", "b" ], run = "linemode btime",       desc = "Linemode: btime" },
-	{ on = [ "m", "m" ], run = "linemode mtime",       desc = "Linemode: mtime" },
-	{ on = [ "m", "o" ], run = "linemode owner",       desc = "Linemode: owner" },
-	{ on = [ "m", "n" ], run = "linemode none",        desc = "Linemode: none" },
-
-	# Copy
-	{ on = [ "c", "c" ], run = "copy path",             desc = "Copy file path" },
-	{ on = [ "c", "C" ], run = "copy url",              desc = "Copy file URL" },
-	{ on = [ "c", "d" ], run = "copy dirpath",          desc = "Copy directory path" },
-	{ on = [ "c", "D" ], run = "copy dirurl",           desc = "Copy directory URL" },
-	{ on = [ "c", "f" ], run = "copy filename",         desc = "Copy filename" },
-	{ on = [ "c", "n" ], run = "copy name_without_ext", desc = "Copy filename without extension" },
-
-	# Filter
-	{ on = "f", run = "filter --smart", desc = "Filter files" },
-
-	# Find
-	{ on = "/", run = "find --smart",            desc = "Find next file" },
-	{ on = "?", run = "find --previous --smart", desc = "Find previous file" },
-	{ on = "n", run = "find_arrow",              desc = "Next found" },
-	{ on = "N", run = "find_arrow --previous",   desc = "Previous found" },
-
-	# Sorting
-	{ on = [ ",", "m" ], run = [ "sort mtime --reverse=no", "linemode mtime" ],  desc = "Sort by modified time" },
-	{ on = [ ",", "M" ], run = [ "sort mtime --reverse=yes", "linemode mtime" ], desc = "Sort by modified time (reverse)" },
-	{ on = [ ",", "b" ], run = [ "sort btime --reverse=no", "linemode btime" ],  desc = "Sort by birth time" },
-	{ on = [ ",", "B" ], run = [ "sort btime --reverse=yes", "linemode btime" ], desc = "Sort by birth time (reverse)" },
-	{ on = [ ",", "e" ], run = "sort extension --reverse=no",                    desc = "Sort by extension" },
-	{ on = [ ",", "E" ], run = "sort extension --reverse=yes",                   desc = "Sort by extension (reverse)" },
-	{ on = [ ",", "a" ], run = "sort alphabetical --reverse=no",                 desc = "Sort alphabetically" },
-	{ on = [ ",", "A" ], run = "sort alphabetical --reverse=yes",                desc = "Sort alphabetically (reverse)" },
-	{ on = [ ",", "n" ], run = "sort natural --reverse=no",                      desc = "Sort naturally" },
-	{ on = [ ",", "N" ], run = "sort natural --reverse=yes",                     desc = "Sort naturally (reverse)" },
-	{ on = [ ",", "s" ], run = [ "sort size --reverse=no", "linemode size" ],    desc = "Sort by size" },
-	{ on = [ ",", "S" ], run = [ "sort size --reverse=yes", "linemode size" ],   desc = "Sort by size (reverse)" },
-	{ on = [ ",", "r" ], run = "sort random --reverse=no",                       desc = "Sort randomly" },
-
-	# Goto
-	{ on = [ "g", "h" ],       run = "cd ~",             desc = "Go home" },
-	{ on = [ "g", "c" ],       run = "cd ~/.config",     desc = "Go to ~/.config" },
-	{ on = [ "g", "d" ],       run = "cd ~/Downloads",   desc = "Go to ~/Downloads" },
-	{ on = [ "g", "t" ],       run = "plugin trash",     desc = "Go to trash bin" },
-	{ on = [ "g", "<Space>" ], run = "cd --interactive", desc = "Jump interactively" },
-	{ on = [ "g", "f" ],       run = "follow",           desc = "Follow hovered symlink" },
-
-	# Tabs
-	{ on = [ "t", "t" ], run = "tab_create --current",     desc = "Create a new tab in CWD" },
-	{ on = [ "t", "r" ], run = "tab_rename --interactive", desc = "Rename current tab" },
-
-	{ on = "1", run = "tab_switch 0", desc = "Switch to first tab" },
-	{ on = "2", run = "tab_switch 1", desc = "Switch to second tab" },
-	{ on = "3", run = "tab_switch 2", desc = "Switch to third tab" },
-	{ on = "4", run = "tab_switch 3", desc = "Switch to fourth tab" },
-	{ on = "5", run = "tab_switch 4", desc = "Switch to fifth tab" },
-	{ on = "6", run = "tab_switch 5", desc = "Switch to sixth tab" },
-	{ on = "7", run = "tab_switch 6", desc = "Switch to seventh tab" },
-	{ on = "8", run = "tab_switch 7", desc = "Switch to eighth tab" },
-	{ on = "9", run = "tab_switch 8", desc = "Switch to ninth tab" },
-
-	{ on = "[", run = "tab_switch -1 --relative", desc = "Switch to previous tab" },
-	{ on = "]", run = "tab_switch 1 --relative",  desc = "Switch to next tab" },
-
-	{ on = "{", run = "tab_swap -1", desc = "Swap current tab with previous tab" },
-	{ on = "}", run = "tab_swap 1",  desc = "Swap current tab with next tab" },
-
-	# Tasks
-	{ on = "w", run = "tasks:show", desc = "Show task manager" },
-
-	# Help
-	{ on = "~",    run = "help", desc = "Open help" },
-	{ on = "<F1>", run = "help", desc = "Open help" },
-]
-
-[tasks]
-
-keymap = [
-	{ on = "<Esc>", run = "close", desc = "Close task manager" },
-	{ on = "<C-[>", run = "close", desc = "Close task manager" },
-	{ on = "<C-c>", run = "close", desc = "Close task manager" },
-	{ on = "w",     run = "close", desc = "Close task manager" },
-
-	{ on = "k", run = "arrow prev", desc = "Previous task" },
-	{ on = "j", run = "arrow next", desc = "Next task" },
-
-	{ on = "<Up>",   run = "arrow prev", desc = "Previous task" },
-	{ on = "<Down>", run = "arrow next", desc = "Next task" },
-
-	{ on = "<Enter>", run = "inspect", desc = "Inspect the task" },
-	{ on = "x",       run = "cancel",  desc = "Cancel the task" },
-
-	# Help
-	{ on = "~",    run = "help", desc = "Open help" },
-	{ on = "<F1>", run = "help", desc = "Open help" },
-]
-
-[spot]
-
-keymap = [
-	{ on = "<Esc>", run = "close", desc = "Close the spot" },
-	{ on = "<C-[>", run = "close", desc = "Close the spot" },
-	{ on = "<C-c>", run = "close", desc = "Close the spot" },
-	{ on = "<Tab>", run = "close", desc = "Close the spot" },
-
-	{ on = "k", run = "arrow prev", desc = "Previous line" },
-	{ on = "j", run = "arrow next", desc = "Next line" },
-	{ on = "h", run = "swipe prev", desc = "Swipe to previous file" },
-	{ on = "l", run = "swipe next", desc = "Swipe to next file" },
-
-	{ on = "<Up>",    run = "arrow prev", desc = "Previous line" },
-	{ on = "<Down>",  run = "arrow next", desc = "Next line" },
-	{ on = "<Left>",  run = "swipe prev", desc = "Swipe to previous file" },
-	{ on = "<Right>", run = "swipe next", desc = "Swipe to next file" },
-
-	# Copy
-	{ on = [ "c", "c" ], run = "copy cell", desc = "Copy selected cell" },
-
-	# Help
-	{ on = "~",    run = "help", desc = "Open help" },
-	{ on = "<F1>", run = "help", desc = "Open help" },
-]
-
-[pick]
-
-keymap = [
-	{ on = "<Esc>",   run = "close",          desc = "Cancel pick" },
-	{ on = "<C-[>",   run = "close",          desc = "Cancel pick" },
-	{ on = "<C-c>",   run = "close",          desc = "Cancel pick" },
-	{ on = "<Enter>", run = "close --submit", desc = "Submit the pick" },
-
-	{ on = "k", run = "arrow prev", desc = "Previous option" },
-	{ on = "j", run = "arrow next", desc = "Next option" },
-
-	{ on = "<Up>",   run = "arrow prev", desc = "Previous option" },
-	{ on = "<Down>", run = "arrow next", desc = "Next option" },
-
-	# Help
-	{ on = "~",    run = "help", desc = "Open help" },
-	{ on = "<F1>", run = "help", desc = "Open help" },
-]
-
-[input]
-
-keymap = [
-	{ on = "<C-c>",   run = "close",          desc = "Cancel input" },
-	{ on = "<Enter>", run = "close --submit", desc = "Submit input" },
-	{ on = "<Esc>",   run = "escape",         desc = "Back to normal mode, or cancel input" },
-	{ on = "<C-[>",   run = "escape",         desc = "Back to normal mode, or cancel input" },
-
-	# Mode
-	{ on = "i", run = "insert",                          desc = "Enter insert mode" },
-	{ on = "I", run = [ "move first-char", "insert" ],   desc = "Move to the BOL, and enter insert mode" },
-	{ on = "a", run = "insert --append",                 desc = "Enter append mode" },
-	{ on = "A", run = [ "move eol", "insert --append" ], desc = "Move to the EOL, and enter append mode" },
-	{ on = "v", run = "visual",                          desc = "Enter visual mode" },
-	{ on = "r", run = "replace",                         desc = "Replace a single character" },
-
-	# Selection
-	{ on = "V",     run = [ "move bol", "visual", "move eol" ], desc = "Select from BOL to EOL" },
-	{ on = "<C-A>", run = [ "move eol", "visual", "move bol" ], desc = "Select from EOL to BOL" },
-	{ on = "<C-E>", run = [ "move bol", "visual", "move eol" ], desc = "Select from BOL to EOL" },
-
-	# Character-wise movement
-	{ on = "h",       run = "move -1", desc = "Move back a character" },
-	{ on = "l",       run = "move 1",  desc = "Move forward a character" },
-	{ on = "<Left>",  run = "move -1", desc = "Move back a character" },
-	{ on = "<Right>", run = "move 1",  desc = "Move forward a character" },
-	{ on = "<C-b>",   run = "move -1", desc = "Move back a character" },
-	{ on = "<C-f>",   run = "move 1",  desc = "Move forward a character" },
-
-	# Word-wise movement
-	{ on = "b",         run = "backward",                   desc = "Move back to the start of the current or previous word" },
-	{ on = "B",         run = "backward wide",              desc = "Move back to the start of the current or previous WORD" },
-	{ on = "w",         run = "forward",                    desc = "Move forward to the start of the next word" },
-	{ on = "W",         run = "forward wide",               desc = "Move forward to the start of the next WORD" },
-	{ on = "e",         run = "forward --end-of-word",      desc = "Move forward to the end of the current or next word" },
-	{ on = "E",         run = "forward wide --end-of-word", desc = "Move forward to the end of the current or next WORD" },
-	{ on = "<A-b>",     run = "backward lean",              desc = "Move back to the start of the current or previous word" },
-	{ on = "<A-f>",     run = "forward lean --end-of-word", desc = "Move forward to the end of the current or next word" },
-	{ on = "<C-Left>",  run = "backward lean",              desc = "Move back to the start of the current or previous word" },
-	{ on = "<C-Right>", run = "forward lean --end-of-word", desc = "Move forward to the end of the current or next word" },
-
-	# Line-wise movement
-	{ on = "0",      run = "move bol",        desc = "Move to the BOL" },
-	{ on = "$",      run = "move eol",        desc = "Move to the EOL" },
-	{ on = "_",      run = "move first-char", desc = "Move to the first non-whitespace character" },
-	{ on = "^",      run = "move first-char", desc = "Move to the first non-whitespace character" },
-	{ on = "<C-a>",  run = "move bol",        desc = "Move to the BOL" },
-	{ on = "<C-e>",  run = "move eol",        desc = "Move to the EOL" },
-	{ on = "<Home>", run = "move bol",        desc = "Move to the BOL" },
-	{ on = "<End>",  run = "move eol",        desc = "Move to the EOL" },
-
-	# Delete
-	{ on = "<Backspace>", run = "backspace",         desc = "Delete the character before the cursor" },
-	{ on = "<Delete>",    run = "backspace --under", desc = "Delete the character under the cursor" },
-	{ on = "<C-h>",       run = "backspace",         desc = "Delete the character before the cursor" },
-	{ on = "<C-d>",       run = "backspace --under", desc = "Delete the character under the cursor" },
-
-	# Kill
-	{ on = "<C-u>",         run = "kill bol",      desc = "Kill backwards to the BOL" },
-	{ on = "<C-k>",         run = "kill eol",      desc = "Kill forwards to the EOL" },
-	{ on = "<C-w>",         run = "kill backward", desc = "Kill backwards to the start of the current word" },
-	{ on = "<A-d>",         run = "kill forward",  desc = "Kill forwards to the end of the current word" },
-	{ on = "<C-Backspace>", run = "kill backward", desc = "Kill backwards to the start of the current word" },
-	{ on = "<C-Delete>",    run = "kill forward",  desc = "Kill forwards to the end of the current word" },
-
-	# Cut/Yank/Paste
-	{ on = "d", run = "delete --cut",                                       desc = "Cut selected characters" },
-	{ on = "D", run = [ "delete --cut", "move eol" ],                       desc = "Cut until EOL" },
-	{ on = "c", run = "delete --cut --insert",                              desc = "Cut selected characters, and enter insert mode" },
-	{ on = "C", run = [ "delete --cut --insert", "move eol" ],              desc = "Cut until EOL, and enter insert mode" },
-	{ on = "s", run = [ "delete --cut --insert", "move 1 --in-operating" ], desc = "Cut current character, and enter insert mode" },
-	{ on = "S", run = [ "move bol", "delete --cut --insert", "move eol" ],  desc = "Cut from BOL until EOL, and enter insert mode" },
-	{ on = "x", run = [ "delete --cut", "move 1 --in-operating" ],          desc = "Cut current character" },
-	{ on = "y", run = "yank",                                               desc = "Copy selected characters" },
-	{ on = "p", run = "paste",                                              desc = "Paste copied characters after the cursor" },
-	{ on = "P", run = "paste --before",                                     desc = "Paste copied characters before the cursor" },
-
-	# Undo/Redo/Casefy
-	{ on = "u",     run = [ "undo", "casefy lower" ], desc = "Undo, or lowercase if in visual mode" },
-	{ on = "U",     run = "casefy upper",             desc = "Uppercase" },
-	{ on = "<C-r>", run = "redo",                     desc = "Redo the last operation" },
-
-	# History
-	{ on = "k",      run = "recall -1", desc = "Recall previous input" },
-	{ on = "j",      run = "recall 1",  desc = "Recall next input" },
-	{ on = "<Up>",   run = "recall -1", desc = "Recall previous input" },
-	{ on = "<Down>", run = "recall 1",  desc = "Recall next input" },
-	{ on = "<C-p>",  run = "recall -1", desc = "Recall previous input" },
-	{ on = "<C-n>",  run = "recall 1",  desc = "Recall next input" },
-
-	# Help
-	{ on = "~",    run = "help", desc = "Open help" },
-	{ on = "<F1>", run = "help", desc = "Open help" },
-]
-
-[confirm]
-
-keymap = [
-	{ on = "<Esc>",   run = "close",          desc = "Cancel the confirm" },
-	{ on = "<C-[>",   run = "close",          desc = "Cancel the confirm" },
-	{ on = "<C-c>",   run = "close",          desc = "Cancel the confirm" },
-	{ on = "<Enter>", run = "close --submit", desc = "Submit the confirm" },
-
-	{ on = "n", run = "close",          desc = "Cancel the confirm" },
-	{ on = "y", run = "close --submit", desc = "Submit the confirm" },
-
-	{ on = "k", run = "arrow prev", desc = "Previous line" },
-	{ on = "j", run = "arrow next", desc = "Next line" },
-
-	{ on = "<Up>",   run = "arrow prev", desc = "Previous line" },
-	{ on = "<Down>", run = "arrow next", desc = "Next line" },
-
-	# Help
-	{ on = "~",    run = "help", desc = "Open help" },
-	{ on = "<F1>", run = "help", desc = "Open help" },
-]
-
-[cmp]
-
-keymap = [
-	{ on = "<C-c>",   run = "close",                                      desc = "Cancel completion" },
-	{ on = "<Tab>",   run = "close --submit",                             desc = "Submit the completion" },
-	{ on = "<Enter>", run = [ "close --submit", "input:close --submit" ], desc = "Complete and submit the input" },
-
-	{ on = "<A-k>", run = "arrow prev", desc = "Previous item" },
-	{ on = "<A-j>", run = "arrow next", desc = "Next item" },
-
-	{ on = "<Up>",   run = "arrow prev", desc = "Previous item" },
-	{ on = "<Down>", run = "arrow next", desc = "Next item" },
-
-	{ on = "<C-p>", run = "arrow prev", desc = "Previous item" },
-	{ on = "<C-n>", run = "arrow next", desc = "Next item" },
-
-	# Help
-	{ on = "~",    run = "help", desc = "Open help" },
-	{ on = "<F1>", run = "help", desc = "Open help" },
-]
-
-[help]
-
-keymap = [
-	{ on = "<Esc>",   run = "escape",         desc = "Enter normal mode, or hide help menu" },
-	{ on = "<C-[>",   run = "escape",         desc = "Enter normal mode, or hide help menu" },
-	{ on = "<C-c>",   run = "close",          desc = "Close help menu" },
-	{ on = "<Enter>", run = "close --submit", desc = "Close help menu and run selected action(s)" },
-
-	# Navigation
-	{ on = "k", run = "arrow prev", desc = "Previous line" },
-	{ on = "j", run = "arrow next", desc = "Next line" },
-
-	{ on = "<Up>",   run = "arrow prev", desc = "Previous line" },
-	{ on = "<Down>", run = "arrow next", desc = "Next line" },
-
-	{ on = "<C-p>", run = "arrow prev", desc = "Previous line" },
-	{ on = "<C-n>", run = "arrow next", desc = "Next line" },
+prepend_keymap = [
+
+	# ── Free up keys that lf uses as chord prefixes (a bound key can't also be a prefix)
+	{ on = "d", run = "noop", desc = "Unbound: used as a chord prefix (see below)" },
+	{ on = "D", run = "noop", desc = "Unbound: used as a chord prefix (see below)" },
+	{ on = "f", run = "noop", desc = "Unbound: used as a chord prefix (see below)" },
+	{ on = "s", run = "noop", desc = "Unbound: used as a chord prefix (see below)" },
+
+	# ── lf core bindings
+	{ on = "H", run = "arrow top", desc = "Top of list (lf: top)" },
+	{ on = "L", run = "arrow bot", desc = "Bottom of list (lf: bottom)" },
+	{ on = "<A-h>", run = "back", desc = "Back to previous directory (moved from H)" },
+	{ on = "<A-l>", run = "forward", desc = "Forward to next directory (moved from L)" },
+	{ on = "C", run = "unyank", desc = "Clear copy/cut buffer (lf: clear)" },
+	{ on = "U", run = "escape --select", desc = "Unselect everything (lf: unselect)" },
+	{ on = "F", run = "filter --smart", desc = "Filter files (moved from f)" },
+	{ on = "<A-s>", run = "plugin fd", desc = "Search by name with fd (moved from s)" },
+	{ on = "<C-t>", run = "tab_create --current", desc = "New tab (moved from tt)" },
+	{ on = "<A-t>", run = "tab_rename --interactive", desc = "Rename tab (moved from tr)" },
+	{ on = [ "g", "T" ], run = "plugin trash", desc = "Go to trash bin (moved from gt)" },
+	{ on = [ "m", "S" ], run = "linemode size", desc = "Linemode: size (moved from ms)" },
+	{ on = [ "m", "P" ], run = "linemode permissions", desc = "Linemode: permissions (moved from mp)" },
+
+	# ── Files: create / delete / duplicate / run
+	{ on = [ "m", "d" ], run = "create --dir", desc = "Make directory" },
+	{ on = [ "m", "f" ], run = "create", desc = "Make file" },
+	{ on = [ "m", "s" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh mkscr %h %s", desc = "Make script in ~/Scripts" },
+	{ on = [ "m", "p" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh mkproj %h %s", desc = "Make project in ~/Projects" },
+	{ on = [ "m", "i" ], run = "shell --block -- repomix %s; printf '\\n[press Enter] '; read _", desc = "Repomix selection" },
+	{ on = [ "d", "d" ], run = "remove", desc = "Trash" },
+	{ on = [ "D", "D" ], run = "remove --permanently", desc = "Delete permanently" },
+	{ on = [ "d", "c" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh duplicate %h %s", desc = "Duplicate" },
+	{ on = [ "d", "r" ], run = "shell -- dragon-drop -a -x -T %s", desc = "Drag and drop (dragon)" },
+	{ on = [ "e", "e" ], run = "shell --block -- %h", desc = "Execute hovered file" },
+
+	# ── Trash (trash-cli)
+	{ on = [ "t", "t" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh trash_list %h %s", desc = "List trash" },
+	{ on = [ "t", "r" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh trash_restore %h %s", desc = "Restore from trash" },
+	{ on = [ "t", "e" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh trash_empty %h %s", desc = "Empty trash" },
+
+	# ── Archives, permissions, upload
+	{ on = [ "e", "t" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh chmod %h %s", desc = "chmod" },
+	{ on = [ "e", "x" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh extract %h %s", desc = "Extract (archives extract)" },
+	{ on = [ "e", "r" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh archive %h %s", desc = "Archive (archives archive)" },
+	{ on = [ "c", "s" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh scp %h %s", desc = "scp to host" },
+	{ on = [ "c", "r" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh rsync %h %s", desc = "rsync to host" },
+
+	# ── Video / audio
+	{ on = [ "e", "a" ], run = "shell -- ~/.config/yazi/scripts/tools.sh extract_audio %h %s", desc = "Extract audio" },
+	{ on = [ "e", "A" ], run = "shell -- ~/.config/yazi/scripts/tools.sh extract_audio:delete %h %s", desc = "Extract audio, delete source" },
+	{ on = [ "e", "c" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh compress_video %h %s", desc = "Compress video" },
+	{ on = [ "e", "g" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh video_gif %h %s", desc = "Video to GIF" },
+
+	# ── Images / PDF
+	{ on = [ "i", "c" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh img_convert %h %s", desc = "Convert format" },
+	{ on = [ "i", "r" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh img_resize %h %s", desc = "Resize" },
+	{ on = [ "i", "o" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh img_rotate %h %s", desc = "Rotate" },
+	{ on = [ "i", "q" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh img_compress %h %s", desc = "Compress quality" },
+	{ on = [ "i", "s" ], run = "shell -- ~/.config/yazi/scripts/tools.sh img_run:strip %h %s", desc = "Strip metadata" },
+	{ on = [ "i", "g" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh img_colorspace %h %s", desc = "Colorspace" },
+	{ on = [ "i", "G" ], run = "shell -- ~/.config/yazi/scripts/tools.sh img_run:colorspace:Gray %h %s", desc = "Grayscale" },
+	{ on = [ "i", "m" ], run = "shell -- ~/.config/yazi/scripts/tools.sh img_run:monochrome %h %s", desc = "Monochrome" },
+	{ on = [ "i", "p" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh img_pdf %h %s", desc = "Images to PDF" },
+	{ on = [ "e", "p" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh pdf_merge %h %s", desc = "Merge PDFs" },
+
+	# ── Jump / search
+	{ on = [ "g", "b" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh fzf_bookmark %h %s", desc = "fzf bookmarks" },
+	{ on = [ "g", "M" ], run = "shell -- ~/.config/yazi/scripts/tools.sh media %h %s", desc = "Removable media" },
+	{ on = [ "g", "z" ], run = "plugin zoxide", desc = "zoxide jump" },
+	{ on = [ "g", "Z" ], run = "plugin zoxide", desc = "zoxide jump (interactive)" },
+	{ on = [ "g", "t" ], run = "shell -- ~/.config/yazi/scripts/tools.sh term %h %s", desc = "Open terminal here" },
+	{ on = [ "f", "j" ], run = "plugin fzf", desc = "fzf jump to file/dir" },
+	{ on = [ "f", "g" ], run = "plugin rg", desc = "ripgrep search" },
+	{ on = [ "f", "n" ], run = "plugin fd", desc = "fd search by name" },
+	{ on = [ "f", "c" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh fzf_cd %h %s", desc = "fzf cd (directories)" },
+	{ on = [ "f", "r" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh fzf_recent %h %s", desc = "fzf recent files" },
+	{ on = [ "f", "f" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh fzf_filter %h %s", desc = "fzf filter" },
+	{ on = [ "f", "d" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh find_dupes %h %s", desc = "Find duplicate files" },
+
+	# ── Git
+	{ on = [ "g", "a" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh git_add %h %s", desc = "Git: add" },
+	{ on = [ "g", "u" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh git_unstage %h %s", desc = "Git: unstage" },
+	{ on = [ "g", "c" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh git_commit %h %s", desc = "Git: commit" },
+	{ on = [ "g", "p" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh git_pull %h %s", desc = "Git: pull" },
+	{ on = [ "g", "P" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh git_push %h %s", desc = "Git: push" },
+	{ on = [ "g", "D" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh git_discard %h %s", desc = "Git: discard changes" },
+	{ on = [ "g", "d" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh git_diff %h %s", desc = "Git: diff" },
+	{ on = [ "g", "l" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh git_log %h %s", desc = "Git: log" },
+	{ on = [ "g", "s" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh git_status %h %s", desc = "Git: status" },
+	{ on = [ "g", "S" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh git_stash %h %s", desc = "Git: stash" },
+	{ on = [ "g", "U" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh git_stash_pop %h %s", desc = "Git: stash pop" },
+	{ on = [ "g", "A" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh git_blame %h %s", desc = "Git: blame" },
+	{ on = [ "g", "B" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh git_branch %h %s", desc = "Git: branch picker" },
+
+	# ── Info, clipboard, disks
+	{ on = [ "s", "l" ], run = "link", desc = "Symlink yanked files (absolute)" },
+	{ on = [ "s", "L" ], run = "link --relative", desc = "Symlink yanked files (relative)" },
+	{ on = [ "s", "f" ], run = "spot", desc = "File info" },
+	{ on = [ "s", "h" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh checksum %h %s", desc = "Checksums" },
+	{ on = [ "s", "i" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh du_sort %h %s", desc = "Disk usage, sorted" },
+	{ on = [ "s", "I" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh dua %h %s", desc = "dua interactive" },
+	{ on = [ "c", "b" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh yank:content %h %s", desc = "Copy file contents to clipboard" },
+	{ on = [ "c", "i" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh yank:image %h %s", desc = "Copy image to clipboard" },
+	{ on = [ "e", "d" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh compare %h %s", desc = "Compare two files" },
+	{ on = [ "b", "i" ], run = "shell --block -- caligula burn %h", desc = "Burn ISO" },
+	{ on = [ "b", "m" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh mount_dev %h %s", desc = "Mount device" },
+	{ on = [ "b", "u" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh umount_dev %h %s", desc = "Unmount device" },
 ]

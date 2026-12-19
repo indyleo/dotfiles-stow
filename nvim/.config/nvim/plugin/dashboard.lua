@@ -89,7 +89,7 @@ local function get_menu()
     { key = "r", icon = "", desc = "Recent files", cmd = "FzfLua oldfiles" },
     { key = "g", icon = "", desc = "Grep project", cmd = "FzfLua live_grep" },
     { key = "n", icon = "", desc = "New file", cmd = "enew" },
-    { key = "e", icon = "", desc = "File manager", cmd = "Lf" },
+    { key = "e", icon = "", desc = "File manager", cmd = "Yazi" },
     { key = "c", icon = "", desc = "Edit config", cmd = "edit $MYVIMRC" },
     { key = "u", icon = "", desc = "Update plugins", cmd = "PackUpdate" },
     { key = "h", icon = "", desc = "Health check", cmd = "checkhealth" },

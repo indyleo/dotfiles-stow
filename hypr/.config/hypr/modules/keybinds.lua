@@ -152,7 +152,7 @@ hl.bind(mainMod .. " + CTRL + U", hl.dsp.window.move({ workspace = 25, follow = 
 
 -- --- Scratchpads ---
 hl.bind(mainMod .. " + T", hl.dsp.exec_cmd(scratchpad .. " termsc $SHELL"))
-hl.bind(mainMod .. " + Y", hl.dsp.exec_cmd(scratchpad .. " lfsc lf"))
+hl.bind(mainMod .. " + Y", hl.dsp.exec_cmd(scratchpad .. " yasc yazi"))
 hl.bind(mainMod .. " + Z", hl.dsp.exec_cmd(scratchpad .. " qalsc qalc"))
 hl.bind(mainMod .. " + A", hl.dsp.exec_cmd(scratchpad .. " wiremixsc wiremix"))
 

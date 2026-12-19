@@ -8,7 +8,6 @@ package.loaded["terminal-manager"] = M
 
 local termstate = { floating = { buf = -1, win = -1 } }
 local gitstate = { floating = { buf = -1, win = -1 } }
-local claudestate = { floating = { buf = -1, win = -1 }, server_job_id = nil }
 local cmdstate = { floating = { buf = -1, win = -1 } }
 local foreverstate = { floating = { buf = -1, win = -1 } }
 
@@ -121,67 +120,6 @@ local function toggle_git()
 end
 
 ------------------------------------------------------------
--- Terminal: Claude terminal
-------------------------------------------------------------
-local function open_claude_window()
-  if not vim.api.nvim_win_is_valid(claudestate.floating.win) then
-    claudestate.floating = create_floating_window { buf = claudestate.floating.buf }
-
-    if vim.bo[claudestate.floating.buf].buftype ~= "terminal" then
-      vim.fn.termopen { "sh", "-c", 'ANTHROPIC_AUTH_TOKEN="freecc" ANTHROPIC_BASE_URL="http://localhost:8082" claude' }
-    end
-
-    vim.cmd "startinsert"
-
-    vim.defer_fn(function()
-      if vim.api.nvim_win_is_valid(claudestate.floating.win) then
-        vim.api.nvim_set_current_win(claudestate.floating.win)
-        vim.cmd "startinsert"
-      end
-    end, 50)
-  else
-    vim.api.nvim_win_hide(claudestate.floating.win)
-  end
-end
-
-local function toggle_claude()
-  -- 1. If the server is already running in this Neovim session, just open
-  -- the window immediately -- no need to wait for anything.
-  if claudestate.server_job_id then
-    open_claude_window()
-    return
-  end
-
-  -- 2. Start the server silently in the background.
-  claudestate.server_job_id = vim.fn.jobstart({ "fcc-server" }, {
-    -- Clear the job ID if the server crashes/exits so it can be restarted
-    on_exit = function()
-      claudestate.server_job_id = nil
-    end,
-  })
-
-  -- 3. Poll for the server to come up instead of blocking the entire
-  -- Neovim UI with `sleep`. Checks every 150ms for up to ~1.5s, then opens
-  -- the window regardless -- if the server genuinely never came up, the
-  -- CLI itself will surface a connection error inside the terminal.
-  local attempts, max_attempts = 0, 10
-  local function wait_for_server()
-    attempts = attempts + 1
-    vim.system({ "curl", "-s", "-o", "/dev/null", "-w", "%{http_code}", "http://localhost:8082" }, {}, function(res)
-      local ready = res.code == 0
-      vim.schedule(function()
-        if ready or attempts >= max_attempts then
-          open_claude_window()
-        else
-          vim.defer_fn(wait_for_server, 150)
-        end
-      end)
-    end)
-  end
-  wait_for_server()
-end
-
-------------------------------------------------------------
 -- Terminal: Run command once
 ------------------------------------------------------------
 local function command_run(cmd)
@@ -238,7 +176,6 @@ mkau("VimResized", {
   callback = function()
     resize_floating_window(termstate.floating.win)
     resize_floating_window(gitstate.floating.win)
-    resize_floating_window(claudestate.floating.win)
     resize_floating_window(cmdstate.floating.win)
     resize_floating_window(foreverstate.floating.win)
   end,
@@ -257,11 +194,6 @@ mkcmd("ToggleTerminal", toggle_terminal, {
 mkcmd("ToggleGit", toggle_git, {
   nargs = 0,
   desc = "Toggle lazygit terminal",
-})
-
-mkcmd("ToggleClaude", toggle_claude, {
-  nargs = 0,
-  desc = "Toggle Claude terminal",
 })
 
 mkcmd("CommandRun", function(args)

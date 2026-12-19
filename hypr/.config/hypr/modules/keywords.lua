@@ -1,4 +1,4 @@
-terminal = "alacritty"
+terminal = "kitty"
 fileManager = "thunar"
 menu = "qs ipc call pick apps"
 command = "qs ipc call pick cmd"

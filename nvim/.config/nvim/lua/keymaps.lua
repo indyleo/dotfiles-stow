@@ -200,8 +200,8 @@ map("n", "[z", ":PrevFold<CR>", "Goes to previous fold")
 map("n", "<leader>zR", ":FoldsForceRefresh<CR>", "Refresh all folds forcefully")
 map("n", "<leader>zr", ":FoldsRefresh<CR>", "Refresh all folds")
 
--- Lf file manager
-map("n", "<leader>ee", ":Lf<CR>", "Open file manager")
+-- Yazi file manager
+map("n", "<leader>ee", ":Yazi<CR>", "Open file manager")
 
 -- Undotree
 map("n", "<leader>u", function()
