@@ -112,12 +112,12 @@ hl.window_rule({
 
 -- ========================= AUTO PLACEMENT ========================== --
 
--- Alacritty titled "Terminal" (the one startup-apps.sh opens) -> Workspace 9, main monitor
+-- Kitty titled "Terminal" (the one startup-apps.sh opens) -> Workspace 9, main monitor
 -- Terminals with any other title open on whatever workspace you're on.
 hl.window_rule({
 	name = "main-terminal",
 	match = {
-		class = "^Alacritty$",
+		class = "^Kitty$",
 		title = "^Terminal$",
 	},
 	workspace = ws(9, MON_MAIN),

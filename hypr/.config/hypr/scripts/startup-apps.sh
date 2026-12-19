@@ -1,14 +1,5 @@
 #!/usr/bin/env bash
 # ~/.config/hypr/scripts/startup-apps.sh
-#
-# Launches all daily apps. Workspace placement is handled by the window
-# rules in rules.lua (matched by class), so this script only starts the
-# processes and skips any that are already running.
-#
-# hyprsplit layout (num_workspaces = 5):
-#   monitor 0  HDMI-A-1  (top)    -> workspaces  1-5
-#   monitor 1  DP-1      (main)   -> workspaces  6-10
-#   monitor 2  HDMI-A-4  (touch)  -> workspaces 11-15
 
 set -uo pipefail
 
@@ -43,7 +34,7 @@ launch() {
 
 launch librewolf ""         librewolf
 launch feishin   ""         feishin
-launch Alacritty "Terminal" kitty --class Alacritty --instance Alacritty --title Terminal
+launch Kitty     "Terminal" kitty --class Kitty     --instance Kitty     --title Terminal
 launch btop      ""         kitty --class btop      --instance btop      --title btop -e btop
 launch vesktop   ""         vesktop
 launch steam     ""         steam
