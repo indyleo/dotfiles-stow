@@ -15,11 +15,15 @@
 #   tile.sh rebalance  re-apply the master/stack layout
 #   tile.sh swap       swap the focused pane with master
 #   tile.sh focus      toggle focus master <-> first stack pane
+#   tile.sh pick       let the user pick a pane to focus (display-panes)
 
 set -uo pipefail
 
 # ---------- globals ------------------------------------------------------
 MASTER_PERCENT=55
+MAX_STACK=12
+MIN_STACK_HEIGHT=2
+MIN_STACK_WIDTH=21
 
 # ---------- helpers ------------------------------------------------------
 
@@ -97,6 +101,10 @@ build_layout() {
 
     # Master column: MASTER_PERCENT% width, full height.
     local master_w=$(( W * MASTER_PERCENT / 100 ))
+    (( master_w < 20 )) && master_w=20
+    (( master_w > W - MIN_STACK_WIDTH - 1 )) && master_w=$(( W - MIN_STACK_WIDTH - 1 ))
+    (( master_w < 1 )) && master_w=1
+
     local stack_x=$(( master_w + 1 ))
     local stack_w=$(( W - stack_x ))
     (( stack_w < 1 )) && stack_w=1
@@ -111,6 +119,9 @@ build_layout() {
         local usable=$(( H - (ns - 1) ))
         local base=$(( usable / ns ))
         local extra=$(( usable - base * ns ))
+        if (( base < MIN_STACK_HEIGHT )); then
+            return 1
+        fi
         local y=0
         local k idx h
         local children=""
@@ -151,6 +162,11 @@ cmd_new() {
     local n=${#PANE_IDS[@]}
     (( n == 0 )) && return 0
 
+    if (( n >= MAX_STACK + 1 )); then
+        tmux display-message "tile: max stack size reached (${MAX_STACK})"
+        return 1
+    fi
+
     if (( n == 1 )); then
         # First tile: split the master horizontally 50/50.
         tmux split-window -h -p 50
@@ -170,7 +186,6 @@ cmd_new() {
         tmux split-window -v
     fi
 
-    sleep 0.05
     cmd_rebalance
 }
 
@@ -187,7 +202,6 @@ cmd_swap_master() {
     [[ "$active" == "${PANE_IDS[$m]}" ]] && return 0
 
     tmux swap-pane -s "%${PANE_IDS[$m]}" -t "%${active}" >/dev/null 2>&1 || return 1
-    sleep 0.03
     cmd_rebalance
     tmux select-pane -t "%${active}" 2>/dev/null || true
 }
@@ -216,6 +230,12 @@ cmd_focus_toggle() {
     fi
 }
 
+cmd_pick() {
+    # tmux display-panes is the closest native letter/number picker.
+    # It lets the user press a pane number to focus it.
+    tmux display-panes
+}
+
 # ---------- dispatch -----------------------------------------------------
 
 case "${1:-}" in
@@ -223,8 +243,9 @@ case "${1:-}" in
     rebalance) cmd_rebalance ;;
     swap)      cmd_swap_master ;;
     focus)     cmd_focus_toggle ;;
+    pick)      cmd_pick ;;
     *)
-        echo "usage: $0 {new|rebalance|swap|focus}" >&2
+        echo "usage: $0 {new|rebalance|swap|focus|pick}" >&2
         exit 1
         ;;
 esac

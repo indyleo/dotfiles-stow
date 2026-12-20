@@ -267,6 +267,8 @@ end
 ------------------------------------------------------------
 local MASTER_RATIO = 0.55
 local tile_state = {}
+local _rebalancing = {}
+local _pending_resync = {}
 
 local function get_tile_state(tab)
 	local id = tab:tab_id()
@@ -361,8 +363,80 @@ local function bottom_stack_pane(tab, state)
 	return stack_infos[#stack_infos].pane
 end
 
+------------------------------------------------------------
+-- Enforce master width (called from equalize_stack)
+------------------------------------------------------------
+local function enforce_master_width(window, tab, state)
+	if not state.master then
+		return
+	end
+
+	local infos = tab:panes_with_info()
+	local by_id = {}
+	for _, info in ipairs(infos) do
+		by_id[info.pane:pane_id()] = info
+	end
+
+	local master = by_id[state.master]
+	if not master then
+		return
+	end
+
+	local stack_width = 0
+	for _, pid in ipairs(state.stack) do
+		local info = by_id[pid]
+		if info then
+			stack_width = math.max(stack_width, info.width)
+		end
+	end
+
+	if stack_width == 0 then
+		return
+	end
+
+	local total = master.width + stack_width + 1
+	local desired = math.floor(total * MASTER_RATIO + 0.5)
+	desired = math.max(20, math.min(desired, total - 21))
+
+	local delta = desired - master.width
+	if math.abs(delta) < 1 then
+		return
+	end
+
+	local original = tab:active_pane()
+	master.pane:activate()
+
+	window:perform_action(
+		wezterm.action.AdjustPaneSize({
+			delta > 0 and "Right" or "Left",
+			math.abs(delta),
+		}),
+		master.pane
+	)
+
+	wezterm.sleep_ms(5)
+
+	if original then
+		original:activate()
+	end
+end
+
 local function equalize_stack(window, tab, state)
+	local tab_id = tab:tab_id()
+	if _rebalancing[tab_id] then
+		return
+	end
+	_rebalancing[tab_id] = true
+
+	if #state.stack == 0 then
+		_rebalancing[tab_id] = nil
+		return
+	end
+
+	enforce_master_width(window, tab, state)
+
 	if #state.stack < 2 then
+		_rebalancing[tab_id] = nil
 		return
 	end
 
@@ -427,10 +501,12 @@ local function equalize_stack(window, tab, state)
 	if original_active then
 		original_active:activate()
 	end
+
+	_rebalancing[tab_id] = nil
 end
 
 ------------------------------------------------------------
--- Auto-rebalance on pane close
+-- Auto-rebalance on pane close / state resync
 ------------------------------------------------------------
 local _last_pane_count = {}
 
@@ -441,6 +517,17 @@ wezterm.on("update-status", function(window, pane)
 	end
 
 	local tab_id = tab:tab_id()
+
+	if _pending_resync[tab_id] then
+		_pending_resync[tab_id] = nil
+		tile_state[tab_id] = nil
+		local st = register_existing_layout(tab)
+		if st and st.master then
+			equalize_stack(window, tab, st)
+		end
+		return
+	end
+
 	local state = tile_state[tab_id]
 	if not state then
 		return
@@ -478,6 +565,10 @@ wezterm.on("update-status", function(window, pane)
 
 	if not master_alive then
 		tile_state[tab_id] = nil
+		local st = register_existing_layout(tab)
+		if st and st.master then
+			equalize_stack(window, tab, st)
+		end
 		return
 	end
 
@@ -486,11 +577,35 @@ wezterm.on("update-status", function(window, pane)
 	end
 
 	state.stack = new_stack
-	if #state.stack >= 2 then
+
+	if #state.stack >= 1 then
 		equalize_stack(window, tab, state)
 	end
 end)
 
+------------------------------------------------------------
+-- Auto-rebalance on window resize
+------------------------------------------------------------
+wezterm.on("window-resized", function(window, pane)
+	local tab = pane:tab()
+	if not tab then
+		return
+	end
+
+	local tab_id = tab:tab_id()
+	if _rebalancing[tab_id] then
+		return
+	end
+
+	local state = tile_state[tab_id]
+	if state and state.master then
+		equalize_stack(window, tab, state)
+	end
+end)
+
+------------------------------------------------------------
+-- Spawn / swap / focus / rebalance actions
+------------------------------------------------------------
 local function spawn_tile(window, pane)
 	local tab = pane:tab()
 	if not tab then
@@ -544,6 +659,8 @@ local function swap_master_stack(window, pane)
 		return
 	end
 
+	_pending_resync[tab:tab_id()] = true
+
 	window:perform_action(
 		wezterm.action.PaneSelect({
 			mode = "SwapWithActiveKeepFocus",
@@ -551,8 +668,6 @@ local function swap_master_stack(window, pane)
 		}),
 		pane
 	)
-
-	tile_state[tab:tab_id()] = nil
 end
 
 local function focus_master_stack(window, pane)
@@ -577,6 +692,107 @@ local function focus_master_stack(window, pane)
 	end
 end
 
+local function rebalance_tiles(window, pane)
+	local tab = pane:tab()
+	if not tab then
+		return
+	end
+
+	local state = register_existing_layout(tab)
+	if state and state.master then
+		equalize_stack(window, tab, state)
+	end
+end
+
+------------------------------------------------------------
+-- Picker helpers (InputSelector for focus / close / promote)
+------------------------------------------------------------
+local function pick_pane(window, pane, on_choose)
+	local tab = pane:tab()
+	if not tab then
+		return
+	end
+
+	local choices = {}
+
+	for _, info in ipairs(tab:panes_with_info()) do
+		local p = info.pane
+		choices[#choices + 1] = {
+			label = string.format("%s  %s", tostring(p:pane_id()), p:get_title() or ""),
+			id = tostring(p:pane_id()),
+		}
+	end
+
+	if #choices == 0 then
+		return
+	end
+
+	window:perform_action(
+		wezterm.action.InputSelector({
+			action = wezterm.action_callback(function(win, pn, id)
+				if id then
+					on_choose(win, pn, id)
+				end
+			end),
+			title = "Panes",
+			choices = choices,
+			fuzzy = true,
+			fuzzy_description = "Pane: ",
+		}),
+		pane
+	)
+end
+
+local function pick_focus(window, pane)
+	pick_pane(window, pane, function(win, pn, id)
+		local tab = pn:tab()
+		if not tab then
+			return
+		end
+
+		for _, p in ipairs(tab:panes()) do
+			if tostring(p:pane_id()) == id then
+				p:activate()
+				break
+			end
+		end
+	end)
+end
+
+local function pick_close(window, pane)
+	pick_pane(window, pane, function(win, pn, id)
+		local tab = pn:tab()
+		if not tab then
+			return
+		end
+
+		for _, p in ipairs(tab:panes()) do
+			if tostring(p:pane_id()) == id then
+				p:activate()
+				win:perform_action(wezterm.action.CloseCurrentPane({ confirm = false }), p)
+				break
+			end
+		end
+	end)
+end
+
+local function pick_master_select(window, pane)
+	local tab = pane:tab()
+	if not tab then
+		return
+	end
+
+	_pending_resync[tab:tab_id()] = true
+
+	window:perform_action(
+		wezterm.action.PaneSelect({
+			mode = "SwapWithActiveKeepFocus",
+			show_pane_ids = true,
+		}),
+		pane
+	)
+end
+
 ------------------------------------------------------------
 -- Leader and keybindings
 ------------------------------------------------------------
@@ -597,6 +813,10 @@ config.keys = {
 	{ key = "Enter", mods = "LEADER", action = wezterm.action_callback(spawn_tile) },
 	{ key = "m", mods = "LEADER", action = wezterm.action_callback(swap_master_stack) },
 	{ key = "Tab", mods = "LEADER", action = wezterm.action_callback(focus_master_stack) },
+	{ key = "e", mods = "LEADER", action = wezterm.action_callback(rebalance_tiles) },
+	{ key = "f", mods = "LEADER", action = wezterm.action_callback(pick_focus) },
+	{ key = "x", mods = "LEADER", action = wezterm.action_callback(pick_close) },
+	{ key = "M", mods = "LEADER|SHIFT", action = wezterm.action_callback(pick_master_select) },
 
 	----------------------------------------------------------
 	-- Pane close
@@ -660,10 +880,7 @@ config.keys = {
 	{ key = "K", mods = "CTRL|SHIFT", action = wezterm.action.ClearScrollback("ScrollbackAndViewport") },
 
 	----------------------------------------------------------
-	-- Search (Ctrl+Shift+S forward, Ctrl+Shift+B backward).
-	-- WezTerm's Search action opens an overlay where Enter =
-	-- forward, Shift+Enter = backward -- so one action covers
-	-- both directions for either binding.
+	-- Search
 	----------------------------------------------------------
 	{ key = "S", mods = "CTRL|SHIFT", action = wezterm.action.Search({ CaseSensitiveString = "" }) },
 	{ key = "B", mods = "CTRL|SHIFT", action = wezterm.action.Search({ CaseSensitiveString = "" }) },
@@ -675,8 +892,6 @@ config.keys = {
 		key = "Escape",
 		mods = "CTRL",
 		action = wezterm.action_callback(function(window, pane)
-			-- get_current_modes() may not exist on very old builds;
-			-- pcall protects against that, falling back to entering.
 			local ok, modes = pcall(function()
 				return pane:get_current_modes()
 			end)
@@ -689,7 +904,7 @@ config.keys = {
 	},
 
 	----------------------------------------------------------
-	-- Live opacity toggle (dynamic_background_opacity)
+	-- Live opacity toggle
 	----------------------------------------------------------
 	{
 		key = "O",
@@ -712,10 +927,7 @@ config.keys = {
 	{ key = "Enter", mods = "SHIFT", action = wezterm.action.SendString("\x1b\r") },
 
 	----------------------------------------------------------
-	-- Hints (QuickSelectArgs) -- ported from kitty + alacritty.
-	-- NOTE: keys are UPPERCASE with SHIFT in mods, matching
-	-- WezTerm's physical-key convention. Lowercase with SHIFT
-	-- will NOT fire.
+	-- Hints (QuickSelectArgs)
 	----------------------------------------------------------
 
 	-- Ctrl+Shift+O: URLs -> xdg-open

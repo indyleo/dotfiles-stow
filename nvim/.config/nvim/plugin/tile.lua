@@ -8,12 +8,24 @@ vim.g.loaded_tile_plugin = true
 local api = vim.api
 
 ------------------------------------------------------------
--- Configuration
+-- Public config
 ------------------------------------------------------------
 
-local MASTER_PERCENT = 55
-local MAX_STACK = 12
-local MIN_STACK_HEIGHT = 2
+local M = {}
+
+M.config = {
+  master_percent = 55,
+  max_stack = 12,
+  min_stack_height = 2,
+}
+
+function M.setup(opts)
+  M.config = vim.tbl_deep_extend("force", {
+    master_percent = 55,
+    max_stack = 12,
+    min_stack_height = 2,
+  }, opts or {})
+end
 
 ------------------------------------------------------------
 -- State
@@ -125,7 +137,7 @@ local function set_master_width(state)
     return
   end
 
-  local desired = math.floor(total * MASTER_PERCENT / 100)
+  local desired = math.floor(total * M.config.master_percent / 100)
 
   ----------------------------------------------------------
   -- Keep enough room for the stack.
@@ -184,7 +196,7 @@ local function equalize_stack(state)
   local base = math.floor(sum / count)
   local extra = sum % count
 
-  if base < MIN_STACK_HEIGHT then
+  if base < M.config.min_stack_height then
     return
   end
 
@@ -195,7 +207,7 @@ local function equalize_stack(state)
       height = height + 1
     end
 
-    pcall(api.nvim_win_set_height, stack[i], math.max(MIN_STACK_HEIGHT, height))
+    pcall(api.nvim_win_set_height, stack[i], math.max(M.config.min_stack_height, height))
   end
 
   set_master_width(state)
@@ -276,8 +288,8 @@ local function create_stack_tile()
     return
   end
 
-  if #stack >= MAX_STACK then
-    vim.notify("Tile: maximum stack size reached (" .. MAX_STACK .. ")", vim.log.levels.WARN)
+  if #stack >= M.config.max_stack then
+    vim.notify("Tile: maximum stack size reached (" .. M.config.max_stack .. ")", vim.log.levels.WARN)
     return
   end
 
@@ -359,6 +371,12 @@ end
 
 ------------------------------------------------------------
 -- Swap master / stack
+--
+-- Neovim does not expose a native "swap two windows" primitive.
+-- This swaps the buffers and views between the master window and
+-- the focused stack window. Window IDs and tile state are
+-- unchanged, so state.master / state.stack remain valid; the
+-- layout geometry stays exactly as it was.
 ------------------------------------------------------------
 
 local function swap_master_stack()
@@ -511,22 +529,48 @@ local function rebalance_all()
     end
 
     --------------------------------------------------------
-    -- Check whether master still exists.
+    -- Live non-floating windows in this tab.
     --------------------------------------------------------
 
-    if state.master and not valid_win(state.master) then
-      tile_state[tab] = nil
-      goto continue
+    local live = {}
+
+    for _, win in ipairs(api.nvim_tabpage_list_wins(tab)) do
+      if valid_win(win) and api.nvim_win_get_config(win).relative == "" then
+        live[win] = true
+      end
     end
 
     --------------------------------------------------------
-    -- Remove closed stack windows.
+    -- Master closed: promote the first surviving stack
+    -- window; otherwise drop the tab state.
+    --------------------------------------------------------
+
+    if state.master and not live[state.master] then
+      local promoted = nil
+
+      for _, win in ipairs(sort_stack(state)) do
+        if live[win] then
+          promoted = win
+          break
+        end
+      end
+
+      if promoted then
+        state.master = promoted
+      else
+        tile_state[tab] = nil
+        goto continue
+      end
+    end
+
+    --------------------------------------------------------
+    -- Remove closed stack windows. Never keep master in stack.
     --------------------------------------------------------
 
     local stack = {}
 
     for _, win in ipairs(state.stack) do
-      if valid_win(win) and win ~= state.master then
+      if live[win] and win ~= state.master then
         stack[#stack + 1] = win
       end
     end
@@ -534,10 +578,11 @@ local function rebalance_all()
     state.stack = stack
 
     --------------------------------------------------------
-    -- Rebalance.
+    -- Rebalance. With zero stack panes, master just keeps the
+    -- full area; nothing to equalize.
     --------------------------------------------------------
 
-    if #state.stack > 0 then
+    if valid_win(state.master) and #state.stack > 0 then
       equalize_stack(state)
     end
 
@@ -898,3 +943,7 @@ api.nvim_create_autocmd({ "VimEnter", "ColorScheme" }, {
 })
 
 apply_pick_highlights()
+
+_G.Tile = M
+
+return M
