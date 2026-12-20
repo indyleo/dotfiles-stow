@@ -81,16 +81,15 @@ config.audible_bell = "Disabled"
 config.automatically_reload_config = true
 
 -- Matches Alacritty's draw_bold_text_with_bright_colors = true
--- (default is "Bright", but being explicit documents the intent)
-config.bold_brightens_ansi_colors = "Bright"
+config.bold_brightens_ansi_colors = "BrightAndBold"
 
 -- hide_window_decorations yes / decorations = "none"
 -- "RESIZE" keeps resize handles but removes titlebar/buttons.
 config.window_decorations = "RESIZE"
 
--- initial_window_width/height = 1920x1080
-config.initial_window_width = 1920
-config.initial_window_height = 1080
+-- Size is set in character cells (columns/rows).
+config.initial_cols = 192
+config.initial_rows = 54
 
 -- cursor_blink_interval 1 / blink_interval = 1000ms
 config.default_cursor_style = "BlinkingBlock"
@@ -511,7 +510,7 @@ end
 local _last_pane_count = {}
 
 wezterm.on("update-status", function(window, pane)
-	local tab = pane:tab()
+	local tab = window:active_tab()
 	if not tab then
 		return
 	end
@@ -587,7 +586,7 @@ end)
 -- Auto-rebalance on window resize
 ------------------------------------------------------------
 wezterm.on("window-resized", function(window, pane)
-	local tab = pane:tab()
+	local tab = window:active_tab()
 	if not tab then
 		return
 	end
@@ -607,7 +606,7 @@ end)
 -- Spawn / swap / focus / rebalance actions
 ------------------------------------------------------------
 local function spawn_tile(window, pane)
-	local tab = pane:tab()
+	local tab = window:active_tab()
 	if not tab then
 		return
 	end
@@ -649,7 +648,7 @@ local function spawn_tile(window, pane)
 end
 
 local function swap_master_stack(window, pane)
-	local tab = pane:tab()
+	local tab = window:active_tab()
 	if not tab then
 		return
 	end
@@ -671,7 +670,7 @@ local function swap_master_stack(window, pane)
 end
 
 local function focus_master_stack(window, pane)
-	local tab = pane:tab()
+	local tab = window:active_tab()
 	if not tab then
 		return
 	end
@@ -693,7 +692,7 @@ local function focus_master_stack(window, pane)
 end
 
 local function rebalance_tiles(window, pane)
-	local tab = pane:tab()
+	local tab = window:active_tab()
 	if not tab then
 		return
 	end
@@ -708,7 +707,7 @@ end
 -- Picker helpers (InputSelector for focus / close / promote)
 ------------------------------------------------------------
 local function pick_pane(window, pane, on_choose)
-	local tab = pane:tab()
+	local tab = window:active_tab()
 	if not tab then
 		return
 	end
@@ -745,7 +744,7 @@ end
 
 local function pick_focus(window, pane)
 	pick_pane(window, pane, function(win, pn, id)
-		local tab = pn:tab()
+		local tab = win:active_tab()
 		if not tab then
 			return
 		end
@@ -761,7 +760,7 @@ end
 
 local function pick_close(window, pane)
 	pick_pane(window, pane, function(win, pn, id)
-		local tab = pn:tab()
+		local tab = win:active_tab()
 		if not tab then
 			return
 		end
@@ -777,7 +776,7 @@ local function pick_close(window, pane)
 end
 
 local function pick_master_select(window, pane)
-	local tab = pane:tab()
+	local tab = window:active_tab()
 	if not tab then
 		return
 	end
