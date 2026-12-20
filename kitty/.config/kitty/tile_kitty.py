@@ -1,28 +1,31 @@
 #!/usr/bin/env python3
 """
-tile_kitty.py — master/stack auto-tiling for kitty via remote control.
+tile_kitty.py - master/stack auto-tiling for kitty via remote control.
 
 Requires:
   allow_remote_control yes
+  enabled_layouts that includes `tall` (see kitty.conf)
+
+How it works: kitty's `tall` layout already is master/stack (first window =
+master on the left, the rest stacked on the right with equal heights).
+`kitty @ ls` lists windows in layout order and exposes no geometry, so this
+script relies on that order and on layout actions, not on pixel/cell maths.
 
 Commands:
-  new        create first stack split or add a stack pane, then rebalance
-  rebalance  re-apply tall layout + master width + stack equalization
-  swap       swap the focused pane with the master pane
-  focus      toggle focus between master and first stack pane
-  close      close the focused pane, then rebalance
-  pick [id]  focus a pane by id; kitty has no native letter overlay picker
+  new        append a window to the bottom of the stack, then rebalance
+  rebalance  re-apply tall layout, master width and equal stack sizes
+  swap       swap the focused window with the master window
+  focus      toggle focus between master and first stack window
+  close      close the focused window, then rebalance
+  pick [id]  focus a window by id; kitty has no native letter overlay picker
 """
 
 import json
-import math
 import subprocess
 import sys
 
 MASTER_PERCENT = 55
 MAX_STACK = 12
-MIN_STACK_WIDTH = 21
-MIN_STACK_HEIGHT = 2
 
 
 def run_kitty(*args):
@@ -32,8 +35,16 @@ def run_kitty(*args):
         capture_output=True,
     )
     if proc.returncode != 0:
-        raise RuntimeError(proc.stderr.strip() or proc.stdout.strip() or "kitty @ failed")
+        raise RuntimeError(
+            proc.stderr.strip() or proc.stdout.strip() or "kitty @ failed"
+        )
     return proc.stdout
+
+
+def run_action(action):
+    """Run a kitty keyboard action (e.g. 'move_window_to_top') on the
+    currently active window/tab."""
+    return run_kitty("action", *action.split())
 
 
 def get_ls():
@@ -42,22 +53,6 @@ def get_ls():
 
 def win_id(w):
     return w.get("id", w.get("window_id"))
-
-
-def win_cols(w):
-    return int(w.get("columns", w.get("width", 0)) or 0)
-
-
-def win_lines(w):
-    return int(w.get("lines", w.get("height", 0)) or 0)
-
-
-def win_left(w):
-    return int(w.get("left", 0) or 0)
-
-
-def win_top(w):
-    return int(w.get("top", 0) or 0)
 
 
 def active_context(data=None):
@@ -104,100 +99,83 @@ def tab_windows(tab):
 
 
 def split_master_stack(windows):
+    """`kitty @ ls` lists a tab's windows in layout order; in the tall
+    layout the first one is the master and the rest are the stack."""
     if not windows:
         return None, []
-
-    ordered = sorted(windows, key=lambda w: (win_left(w), win_top(w)))
-    master = ordered[0]
-    stack = ordered[1:]
-    stack.sort(key=lambda w: (win_top(w), win_left(w)))
-    return master, stack
+    return windows[0], list(windows[1:])
 
 
-def kitty_resize(win, axis, delta):
-    if abs(delta) < 1:
-        return
-    run_kitty(
-        "resize-window",
-        "--match", f"id:{win_id(win)}",
-        "--axis", axis,
-        "--increment", str(delta),
-    )
+def focus_window(wid):
+    run_kitty("focus-window", "--match", f"id:{wid}")
 
 
-def enforce_master_width(master, stack):
-    if not master or not stack:
-        return
-
-    mw = win_cols(master)
-    sw = max((win_cols(w) for w in stack), default=0)
-    if sw <= 0:
-        return
-
-    total = mw + sw + 1
-    desired = int(total * MASTER_PERCENT / 100)
-    desired = max(20, min(desired, total - MIN_STACK_WIDTH))
-    kitty_resize(master, "horizontal", desired - mw)
+def window_order():
+    _osw, tab, _active = active_context()
+    return [win_id(w) for w in tab_windows(tab)]
 
 
-def equalize_stack(stack):
-    if len(stack) < 2:
-        return
-
-    top = min(win_top(w) for w in stack)
-    bottom = max(win_top(w) + win_lines(w) for w in stack)
-    total = bottom - top
-    if total <= 0:
-        return
-
-    n = len(stack)
-    base = total // n
-    extra = total % n
-    if base < MIN_STACK_HEIGHT:
-        return
-
-    cursor = top
-    for i, w in enumerate(stack[:-1]):
-        h = base + (1 if i < extra else 0)
-        desired_bottom = cursor + h
-        current_bottom = win_top(w) + win_lines(w)
-        kitty_resize(w, "vertical", desired_bottom - current_bottom)
-        cursor = desired_bottom + 1
+def move_to_index(wid, target):
+    """Move window `wid` to position `target` in the layout order using
+    move_window_forward/backward. Self-corrects if the direction naming is
+    the opposite of what is assumed, and gives up if the layout won't move."""
+    focus_window(wid)
+    forward, backward = "move_window_forward", "move_window_backward"
+    for _ in range(MAX_STACK + 2):
+        idx = window_order().index(wid)
+        if idx == target:
+            return
+        step = forward if idx < target else backward
+        run_action(step)
+        new_idx = window_order().index(wid)
+        if new_idx == idx:
+            return
+        if (new_idx > idx) != (step == forward):
+            forward, backward = backward, forward
 
 
-def rebalance_from(data=None):
-    _osw, tab, _active = active_context(data)
-
-    # Let kitty's tall layout do the structural equalization.
+def rebalance_from():
+    # Make sure the tall layout is active.
     try:
         run_kitty("goto-layout", "tall")
     except RuntimeError:
         pass
 
-    _osw, tab, _active = active_context()
-    master, stack = split_master_stack(tab_windows(tab))
-    if not master:
-        return
-
-    enforce_master_width(master, stack)
-    equalize_stack(stack)
+    # Drop manual resizes, then set the master width. Both are best effort:
+    # an older kitty may lack one of them.
+    for args in (
+        ("resize-window", "--axis", "reset"),
+        ("action", "layout_action", "bias", MASTER_PERCENT),
+    ):
+        try:
+            run_kitty(*args)
+        except RuntimeError:
+            pass
 
 
 def cmd_new():
-    _osw, tab, _active = active_context()
+    _osw, tab, active = active_context()
     wins = tab_windows(tab)
 
     if len(wins) - 1 >= MAX_STACK:
         print(f"tile_kitty: max stack size reached ({MAX_STACK})", file=sys.stderr)
         return 1
 
-    if len(wins) == 1:
-        run_kitty("new-window", "--location", "vsplit")
-    else:
-        _master, stack = split_master_stack(wins)
-        anchor = stack[-1] if stack else _active
-        run_kitty("focus-window", "--match", f"id:{win_id(anchor)}")
-        run_kitty("new-window", "--location", "bottom")
+    # Ensure `tall` first so `--location=last` appends to the bottom of the
+    # stack (or creates the first stack window when only the master exists).
+    try:
+        run_kitty("goto-layout", "tall")
+    except RuntimeError:
+        pass
+
+    run_kitty(
+        "launch",
+        "--type=window",
+        "--location=last",
+        "--cwd=current",
+        "--match",
+        f"id:{win_id(active)}",
+    )
 
     rebalance_from()
     return 0
@@ -210,7 +188,8 @@ def cmd_rebalance():
 
 def cmd_swap():
     _osw, tab, active = active_context()
-    master, stack = split_master_stack(tab_windows(tab))
+    wins = tab_windows(tab)
+    master, stack = split_master_stack(wins)
 
     if not master or not stack:
         return 0
@@ -221,14 +200,18 @@ def cmd_swap():
     if active_id == master_id:
         return 0
 
+    slot = [win_id(w) for w in wins].index(active_id)
+
     try:
-        run_kitty(
-            "swap-window",
-            "--match", f"id:{active_id}",
-            "--with", f"id:{master_id}",
-        )
+        # Active window becomes master; the old master lands at index 1 ...
+        focus_window(active_id)
+        run_action("move_window_to_top")
+        # ... so move it into the slot the active window came from.
+        if slot > 1:
+            move_to_index(master_id, slot)
+        focus_window(active_id)
     except RuntimeError as e:
-        print(f"tile_kitty: swap-window unavailable: {e}", file=sys.stderr)
+        print(f"tile_kitty: swap failed: {e}", file=sys.stderr)
         return 1
 
     rebalance_from()
@@ -247,14 +230,17 @@ def cmd_focus():
     else:
         target = master
 
-    run_kitty("focus-window", "--match", f"id:{win_id(target)}")
+    focus_window(win_id(target))
     return 0
 
 
 def cmd_close():
     _osw, _tab, active = active_context()
     run_kitty("close-window", "--match", f"id:{win_id(active)}")
-    rebalance_from()
+    try:
+        rebalance_from()
+    except RuntimeError:
+        pass  # that was the last window; nothing left to balance
     return 0
 
 
@@ -267,13 +253,16 @@ def cmd_pick(args):
         )
         return 2
 
-    run_kitty("focus-window", "--match", f"id:{args[0]}")
+    focus_window(args[0])
     return 0
 
 
 def main(argv):
     if len(argv) < 2:
-        print("usage: tile_kitty.py {new|rebalance|swap|focus|close|pick <id>}", file=sys.stderr)
+        print(
+            "usage: tile_kitty.py {new|rebalance|swap|focus|close|pick <id>}",
+            file=sys.stderr,
+        )
         return 2
 
     cmd = argv[1]
