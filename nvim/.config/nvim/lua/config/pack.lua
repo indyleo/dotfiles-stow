@@ -80,7 +80,6 @@ vim.pack.add {
   { src = gh "folke/noice.nvim", name = "noice.nvim" },
   { src = gh "MunifTanjim/nui.nvim", name = "nui.nvim" },
   { src = gh "rcarriga/nvim-notify", name = "nvim-notify" },
-  { src = gh "stevearc/dressing.nvim", name = "dressing.nvim" },
 
   -- ── Editing helpers ───────────────────────────────────────────────────
   { src = gh "windwp/nvim-autopairs", name = "nvim-autopairs" },
@@ -215,11 +214,6 @@ load("noice.nvim", function()
       return "<c-b>"
     end
   end, { silent = true, expr = true, desc = "Scroll Backward" })
-end)
-
--- ── dressing.nvim ───────────────────────────────────────────────────────
-load("dressing.nvim", function()
-  require("dressing").setup {}
 end)
 
 -- ── nvim-treesitter ─────────────────────────────────────────────────────
