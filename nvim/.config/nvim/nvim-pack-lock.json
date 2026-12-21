@@ -82,7 +82,7 @@
       "src": "https://github.com/kylechui/nvim-surround"
     },
     "nvim-treesitter": {
-      "rev": "ac130d8d0b6bbcd7e1bb77c350790739557b224b",
+      "rev": "76b73e307f1f1f207780457cbdf94107dabbd01a",
       "src": "https://github.com/nvim-treesitter/nvim-treesitter"
     },
     "nvim-web-devicons": {
@@ -98,7 +98,7 @@
       "src": "https://github.com/MeanderingProgrammer/render-markdown.nvim"
     },
     "sword-nvim": {
-      "rev": "4ac6fc367e7eb039c6a7e23d3e074a608aac7356",
+      "rev": "cb719273e91306ee694ae62b2d7dbb205deecbbb",
       "src": "https://github.com/indyleo/sword-nvim"
     },
     "which-key.nvim": {
