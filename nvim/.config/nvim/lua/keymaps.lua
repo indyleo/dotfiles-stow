@@ -57,7 +57,7 @@ map("n", "<M-,>", ":BufferLineMovePrev<CR>", "Buffer: move left")
 map("n", "gb", ":BufferLinePick<CR>", "Buffer: pick")
 map("n", "gB", ":BufferLinePickClose<CR>", "Buffer: pick to close")
 for i = 1, 9 do
-  map("n", "<leader>" .. i, ":BufferLineGoToBuffer " .. i .. "<CR>", "Buffer: go to " .. i)
+  map("n", "<leader>b" .. i, ":BufferLineGoToBuffer " .. i .. "<CR>", "Buffer: go to " .. i)
 end
 map("n", "<leader>0", ":BufferLineGoToBuffer -1<CR>", "Buffer: go to last")
 map("n", "<leader>Bp", ":BufferLineTogglePin<CR>", "Buffer: pin/unpin")
@@ -232,6 +232,152 @@ map("n", "<leader>vk", ":MultiCursorUp<CR>", "Multicursor: add above")
 map("n", "<leader>vt", ":MultiCursorToggle<CR>", "Multicursor: toggle cursor here")
 map("n", "<leader>vv", ":MultiCursorFollow<CR>", "Multicursor: toggle motion follow")
 map("n", "<leader>vc", ":MultiCursorClear<CR>", "Multicursor: clear")
+
+-- Git conflicts (plugin/git-conflict.lua)
+map("n", "]x", function()
+  vim.cmd("GitConflictNext " .. vim.v.count1)
+end, "Conflict: next")
+map("n", "[x", function()
+  vim.cmd("GitConflictPrev " .. vim.v.count1)
+end, "Conflict: previous")
+map("n", "<leader>gco", ":GitConflictChooseOurs<CR>", "Conflict: choose ours (current)")
+map("n", "<leader>gct", ":GitConflictChooseTheirs<CR>", "Conflict: choose theirs (incoming)")
+map("n", "<leader>gcb", ":GitConflictChooseBoth<CR>", "Conflict: keep both")
+map("n", "<leader>gc0", ":GitConflictChooseNone<CR>", "Conflict: drop both")
+map("n", "<leader>gcB", ":GitConflictChooseBase<CR>", "Conflict: choose base (diff3)")
+map("n", "<leader>gcao", ":GitConflictChooseOurs!<CR>", "Conflict: choose ours in the whole buffer")
+map("n", "<leader>gcat", ":GitConflictChooseTheirs!<CR>", "Conflict: choose theirs in the whole buffer")
+map("n", "<leader>gcab", ":GitConflictChooseBoth!<CR>", "Conflict: keep both in the whole buffer")
+map("n", "<leader>gca0", ":GitConflictChooseNone!<CR>", "Conflict: drop both in the whole buffer")
+map("n", "<leader>gcq", ":GitConflictListQf<CR>", "Conflict: list project conflicts")
+
+-- Trouble lists (plugin/trouble.lua)
+map("n", "<leader>xx", ":Trouble diagnostics toggle<CR>", "Trouble: workspace diagnostics")
+map("n", "<leader>xX", ":Trouble diagnostics_buffer toggle<CR>", "Trouble: buffer diagnostics")
+map("n", "<leader>xs", ":Trouble lsp_document_symbols toggle<CR>", "Trouble: document symbols")
+map("n", "<leader>xl", ":Trouble lsp toggle<CR>", "Trouble: definitions / references / calls")
+map("n", "<leader>xr", ":Trouble lsp_references toggle<CR>", "Trouble: references")
+map("n", "<leader>xi", ":Trouble lsp_implementations toggle<CR>", "Trouble: implementations")
+map("n", "<leader>xt", ":Trouble lsp_type_definitions toggle<CR>", "Trouble: type definitions")
+map("n", "<leader>xq", ":Trouble qflist toggle<CR>", "Trouble: quickfix list")
+map("n", "<leader>xL", ":Trouble loclist toggle<CR>", "Trouble: location list")
+map("n", "<leader>xf", ":TroubleFocus<CR>", "Trouble: focus the open list")
+map("n", "<leader>xc", ":TroubleClose<CR>", "Trouble: close all lists")
+-- Shadows Neovim's default ]q / [q (:cnext / :cprevious); they still work when no list is open.
+map("n", "]q", function()
+  vim.cmd("TroubleNext " .. vim.v.count1)
+end, "Trouble: next item (quickfix when no list is open)")
+map("n", "[q", function()
+  vim.cmd("TroublePrev " .. vim.v.count1)
+end, "Trouble: previous item (quickfix when no list is open)")
+
+-- Inside a Trouble list. The window itself is plugin/trouble.lua; filetype is "Trouble".
+vim.api.nvim_create_autocmd("FileType", {
+  pattern = "Trouble",
+  group = vim.api.nvim_create_augroup("TroubleKeymaps", { clear = true }),
+  callback = function(ev)
+    local function list(lhs, action, desc)
+      map("n", lhs, function()
+        vim.cmd(("TroubleAction %s %d"):format(action, vim.v.count1))
+      end, "Trouble: " .. desc, { buffer = ev.buf, nowait = true })
+    end
+
+    list("<CR>", "jump", "jump to item / toggle group")
+    list("o", "jump_close", "jump and close the list")
+    list("<C-s>", "jump_split", "jump in a split")
+    list("<C-v>", "jump_vsplit", "jump in a vertical split")
+    list("<C-t>", "jump_tab", "jump in a new tab")
+    list("q", "close", "close")
+    list("<Esc>", "cancel", "close the preview")
+    list("r", "refresh", "refresh")
+    list("R", "toggle_refresh", "toggle auto refresh")
+    list("p", "preview", "toggle preview of this item")
+    list("P", "toggle_preview", "toggle auto preview")
+    list("}", "next", "next item")
+    list("{", "prev", "previous item")
+    list("za", "fold_toggle", "toggle fold")
+    list("zo", "fold_open", "open fold")
+    list("zc", "fold_close", "close fold")
+    list("zR", "fold_open_all", "open all folds")
+    list("zM", "fold_close_all", "close all folds")
+    list("s", "severity", "cycle severity filter")
+    list("b", "filter_buffer", "toggle current-buffer filter")
+    list("i", "inspect", "inspect item")
+    list("?", "help", "list keys")
+  end,
+})
+
+-- Minimap (plugin/neominimap.lua)
+map("n", "<leader>Mm", ":NeominimapToggle<CR>", "Minimap: toggle")
+map("n", "<leader>Mf", ":NeominimapFocus<CR>", "Minimap: focus / back to source")
+map("n", "<leader>Mr", ":NeominimapRefresh<CR>", "Minimap: refresh")
+map("n", "<leader>Mw", ":Neominimap winToggle<CR>", "Minimap: toggle for this window")
+map("n", "<leader>Mb", ":Neominimap bufToggle<CR>", "Minimap: toggle for this buffer")
+
+-- Inside the minimap (focus mode): j k gg G <C-d> ... move the source cursor too.
+vim.api.nvim_create_autocmd("FileType", {
+  pattern = "neominimap",
+  group = vim.api.nvim_create_augroup("NeominimapKeymaps", { clear = true }),
+  callback = function(ev)
+    map("n", "<CR>", ":Neominimap unfocus<CR>", "Minimap: back to the source here", { buffer = ev.buf, nowait = true })
+    map("n", "q", ":Neominimap unfocus<CR>", "Minimap: back to the source", { buffer = ev.buf, nowait = true })
+    map("n", "<Esc>", ":Neominimap unfocus<CR>", "Minimap: back to the source", { buffer = ev.buf, nowait = true })
+  end,
+})
+
+-- Paste images (plugin/img-clip.lua)
+map({ "n", "x" }, "<leader>pi", ":PasteImage<CR>", "Paste image from the clipboard (selection becomes the alt text)")
+
+-- Math rendering (plugin/math-render.lua)
+map("n", "<leader>cm", ":MathToggle<CR>", "Math rendering: toggle")
+map("n", "<leader>cM", ":MathConceal<CR>", "Math rendering: toggle hiding display-equation source")
+map("n", "]e", function()
+  vim.cmd("MathNext " .. vim.v.count1)
+end, "Math: next equation")
+map("n", "[e", function()
+  vim.cmd("MathPrev " .. vim.v.count1)
+end, "Math: previous equation")
+
+-- PDF preview (plugin/pdf-preview.lua)
+map("n", "<leader>pv", ":PdfPreview<CR>", "PDF: preview the path under the cursor / this buffer")
+
+-- Inside the PDF page viewer popup.
+vim.api.nvim_create_autocmd("FileType", {
+  pattern = "pdfpreview",
+  group = vim.api.nvim_create_augroup("PdfPreviewKeymaps", { clear = true }),
+  callback = function(ev)
+    local function viewer(lhs, rhs, desc)
+      map("n", lhs, rhs, "PDF: " .. desc, { buffer = ev.buf, nowait = true })
+    end
+    for _, lhs in ipairs { "n", "<Space>", "<C-f>", "<Right>", "]]", "j" } do
+      viewer(lhs, function()
+        vim.cmd("PdfNext " .. vim.v.count1)
+      end, "next page")
+    end
+    for _, lhs in ipairs { "p", "<BS>", "<C-b>", "<Left>", "[[", "k" } do
+      viewer(lhs, function()
+        vim.cmd("PdfPrev " .. vim.v.count1)
+      end, "previous page")
+    end
+    viewer("gg", ":PdfFirst<CR>", "first page")
+    viewer("G", function()
+      vim.cmd(vim.v.count > 0 and ("PdfPage " .. vim.v.count) or "PdfLast")
+    end, "last page (or page {count})")
+    viewer("r", ":PdfRefresh<CR>", "re-render")
+    viewer("o", ":PdfExternal<CR>", "open in the system viewer")
+    viewer("q", ":PdfClose<CR>", "close")
+    viewer("<Esc>", ":PdfClose<CR>", "close")
+  end,
+})
+
+-- A `.pdf` buffer (shows the summary text; the viewer opens on its own).
+vim.api.nvim_create_autocmd("FileType", {
+  pattern = "pdf",
+  group = vim.api.nvim_create_augroup("PdfBufferKeymaps", { clear = true }),
+  callback = function(ev)
+    map("n", "<CR>", ":PdfPreview<CR>", "PDF: open the page viewer", { buffer = ev.buf })
+  end,
+})
 
 -- Insert mode
 map("i", "jk", "<Esc>", "Exit insert mode")
