@@ -2,12 +2,19 @@
 local gh = function(x)
   return "https://github.com/" .. x
 end
-local _gl = function(x)
+--[[
+
+local gl = function(x)
   return "https://gitlab.com/" .. x
 end
-local _cb = function(x)
+local cb = function(x)
   return "https://codeberg.org/" .. x
 end
+local xy = function(x)
+	return "https://xyz.xyz.xyz/" .. x
+end
+
+]]
 
 -- ═══════════════════════════════════════════════════════════════════════════
 -- §1  PackChanged hook  (build steps after install / update)
@@ -96,12 +103,6 @@ vim.pack.add {
   { src = gh "rcarriga/nvim-dap-ui", name = "nvim-dap-ui" },
   { src = gh "nvim-neotest/nvim-nio", name = "nvim-nio" },
   { src = gh "mfussenegger/nvim-dap-python", name = "nvim-dap-python" },
-
-  -- ── Graphs ─────────────────────────────────────────────────────────
-  { src = gh "Owen-Dechow/videre.nvim", name = "videre" },
-  { src = gh "Owen-Dechow/graph_view_yaml_parser", name = "graph_view_yaml_parser" }, -- Optional: YAML support
-  { src = gh "Owen-Dechow/graph_view_toml_parser", name = "graph_view_toml_parser" }, -- Optional: TOML support
-  { src = gh "a-usr/xml2lua.nvim", name = "xml2lua.nvim" }, -- Optional | Experimental: XML support
 
   -- ── Personal ──────────────────────────────────────────────────────────
   { src = gh "indyleo/sword-nvim", name = "sword-nvim" },
@@ -301,7 +302,6 @@ load("mason-tool-installer.nvim", function()
       "prettier",
       "pylint",
       "rust-analyzer",
-      -- NOTE: rustfmt is not a Mason package; install it via rustup: `rustup component add rustfmt`
       "selene",
       "stylua",
       "emmylua_ls",
@@ -514,72 +514,6 @@ load("which-key.nvim", function()
   vim.o.timeout = true
   vim.o.timeoutlen = 500
   require("which-key").setup {}
-end)
-
--- ── videre.nvim ──────────────────────────────────────────────────────────
-load("videre", function()
-  require("videre").setup {
-    -- ── Visual style ──────────────────────────────────────────────────────
-    box_style = "sharp",
-    line_style = "sharp",
-    value_space = "·",
-
-    -- ── Layout ────────────────────────────────────────────────────────────
-    connection_spacing = 2,
-    cell_spacing = 1,
-
-    max_cell_lines = 5,
-
-    -- ── Window behaviour ──────────────────────────────────────────────────
-    editor_type = "floating",
-
-    floating_editor_style = {
-      border = "rounded",
-      margin = 2,
-      zindex = 10,
-    },
-
-    -- ── Navigation & editing keymaps ──────────────────────────────────────
-    keymaps = {
-      -- expand/collapse (the same key toggles, since they are inverses)
-      expand = "E",
-      collapse = "E",
-
-      -- jump to a linked cell
-      jump_forward = "L",
-
-      -- jump back to the parent cell (also used to return to the root)
-      jump_back = "H",
-      return_to_parent_table = "H",
-
-      -- vertical navigation within a cell column
-      jump_down = "J",
-      jump_up = "K",
-
-      -- editing
-      set_as_root = "R",
-      change_key = "C",
-      change_value = "V",
-      delete_value = "D",
-      add_value = "A",
-      change_type = "T",
-
-      -- history
-      undo = "u",
-      redo = "<C-r>",
-
-      -- window control
-      help = "g?",
-      close_window = "q",
-    },
-
-    -- ── Indexing ──────────────────────────────────────────────────────────
-    index_base = 0,
-
-    -- ── XML (experimental) ────────────────────────────────────────────────
-    xml_inline_attributes = true,
-    xml_attribute_prefix = "@",
-  }
 end)
 
 -- ── sword-nvim ──────────────────────────────────────────────────────────

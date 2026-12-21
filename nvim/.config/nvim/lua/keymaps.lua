@@ -57,9 +57,9 @@ map("n", "<M-,>", ":BufferLineMovePrev<CR>", "Buffer: move left")
 map("n", "gb", ":BufferLinePick<CR>", "Buffer: pick")
 map("n", "gB", ":BufferLinePickClose<CR>", "Buffer: pick to close")
 for i = 1, 9 do
-  map("n", "<leader>b" .. i, ":BufferLineGoToBuffer " .. i .. "<CR>", "Buffer: go to " .. i)
+  map("n", "<leader>B" .. i, ":BufferLineGoToBuffer " .. i .. "<CR>", "Buffer: go to " .. i)
 end
-map("n", "<leader>0", ":BufferLineGoToBuffer -1<CR>", "Buffer: go to last")
+map("n", "<leader>B0", ":BufferLineGoToBuffer -1<CR>", "Buffer: go to last")
 map("n", "<leader>Bp", ":BufferLineTogglePin<CR>", "Buffer: pin/unpin")
 map("n", "<leader>Bo", ":BufferLineCloseOthers<CR>", "Buffer: close others")
 map("n", "<leader>Bh", ":BufferLineCloseLeft<CR>", "Buffer: close to the left")
