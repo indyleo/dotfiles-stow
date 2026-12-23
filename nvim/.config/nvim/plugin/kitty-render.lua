@@ -1,7 +1,7 @@
 -- =============================================================================
 -- kitty-render.lua  --  kitty graphics protocol provider for Neovim
 --
--- Target:    Neovim >= 0.12.6
+-- Target:    Neovim >= 0.12
 -- Location:  ~/.config/nvim/plugin/kitty-render.lua
 -- Exposes:   _G.kitty_render  (mirrored to package.loaded["kitty-render"])
 --            supports / place / clear / clear_all / refresh / setup / measure
@@ -23,8 +23,8 @@
 -- terminal detection.
 -- =============================================================================
 
-if vim.fn.has "nvim-0.12.6" ~= 1 then
-  vim.notify("kitty-render requires Neovim >= 0.12.6", vim.log.levels.ERROR)
+if vim.fn.has "nvim-0.12" ~= 1 then
+  vim.notify("kitty-render requires Neovim >= 0.12", vim.log.levels.ERROR)
   return
 end
 
@@ -61,8 +61,8 @@ local defaults = {
   -- false (default): the terminal scales the image over exactly the wc x hc cell
   --   box (c=/r=), so box and image always match even if the detected cell size
   --   is slightly off. Costs at most a fraction of a cell of stretch.
-  -- true: show the pixel-exact resized PNG at native size (no stretch, identical
-  --   to sixel) -- only correct when the detected cell px are accurate; otherwise
+  -- true: show the pixel-exact resized PNG at native size (no stretch)
+  --   -- only correct when the detected cell px are accurate; otherwise
   --   the box can end up one row taller/wider than the image.
   native = false,
   cache_dir = vim.fs.joinpath(vim.fn.stdpath "cache", "kitty-render"),
@@ -127,7 +127,7 @@ local function b64_encode(s)
 end
 
 -- -----------------------------------------------------------------------------
--- Terminal writer (same approach as sixel-render: stderr channel)
+-- Terminal writer (stderr channel)
 -- -----------------------------------------------------------------------------
 function M._write(bytes)
   if not bytes or bytes == "" then
@@ -173,8 +173,8 @@ local function png_size(path)
 end
 
 --- Return a PNG at exactly (wpx, hpx). cb(path, exact): `exact` is true when the
---- file really is wpx x hpx (so it can be shown at native size, pixel-for-pixel
---- like the sixel path). If no converter is available (or it fails) the original
+--- file really is wpx x hpx (so it can be shown at native size, pixel-for-pixel).
+--- If no converter is available (or it fails) the original
 --- is returned with exact=false and the terminal is asked to scale it into the
 --- cell box instead (c=/r=).
 local function ensure_sized(src, wpx, hpx, cb)
@@ -232,7 +232,7 @@ local function ensure_sized(src, wpx, hpx, cb)
 end
 
 -- -----------------------------------------------------------------------------
--- Cell size in pixels (same detection as sixel-render)
+-- Cell size in pixels
 -- -----------------------------------------------------------------------------
 local function detect_cell_px()
   local ok, ffi = pcall(require, "ffi")
@@ -318,10 +318,9 @@ local function query_cell_px()
 end
 
 -- -----------------------------------------------------------------------------
--- Fit: same maths as sixel-render EXCEPT the 6px band snap. That snap only
--- exists because sixel paints in 6px bands; applied here it shrank the image
--- (and, via the aspect ratio, its width) whenever the cell height was not a
--- multiple of 6 -- e.g. 19px cells in WezTerm -- leaving the image smaller than
+-- Fit: no snapping of the height to a pixel grid. Snapping to 6px bands (a
+-- sixel habit) shrank the image (and, via the aspect ratio, its width) whenever
+-- the cell height was not a multiple of 6 -- e.g. 19px cells in WezTerm -- leaving the image smaller than
 -- the float. Kitty has no such constraint.
 -- -----------------------------------------------------------------------------
 local function fit(opts, iw, ih)
@@ -405,7 +404,7 @@ end
 
 --- Build the chunked APC transmit+display sequence for a base64 PNG.
 --- native=true: no c=/r= -> displayed at its own pixel size (PNG was resized to
---- the fitted size), identical to what the sixel path draws. Otherwise the
+--- the fitted size). Otherwise the
 --- terminal stretches it over wc x hc cells.
 local function build_transmit(b64, image_id, wc, hc, native)
   local CHUNK = 4000
@@ -437,7 +436,7 @@ local function delete_image(image_id)
 end
 
 -- -----------------------------------------------------------------------------
--- Position computation (same semantics as sixel-render)
+-- Position computation
 -- -----------------------------------------------------------------------------
 local function target_pos(p)
   local win = p.winid
@@ -682,7 +681,7 @@ function M.setup(opts)
 end
 
 -- -----------------------------------------------------------------------------
--- Autocmds (mirrors sixel-render)
+-- Autocmds
 -- -----------------------------------------------------------------------------
 local function debounced_refresh()
   cell_cache = nil

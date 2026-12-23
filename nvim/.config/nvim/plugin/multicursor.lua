@@ -423,8 +423,8 @@ local function build_maps()
       operator(key)
     end
   end
-  -- q mirrors this config's "decrement" binding
-  local edits = { x = "x", X = "X", D = "D", J = "J", ["~"] = "~", ["<C-a>"] = "\1", ["<C-x>"] = "\24", q = "\24" }
+  -- <M-a> / <M-x> mirror this config's increment / decrement bindings
+  local edits = { x = "x", X = "X", D = "D", J = "J", ["~"] = "~", ["<C-a>"] = "\1", ["<C-x>"] = "\24", ["<M-a>"] = "\1", ["<M-x>"] = "\24" }
   for lhs, keys in pairs(edits) do
     n[lhs] = function()
       edit(keys)

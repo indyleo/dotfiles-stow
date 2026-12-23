@@ -1,6 +1,6 @@
 -- pdf-preview.lua
 -- PDFs as an image-preview target: a floating page viewer for PDF files, drawn
--- through kitty-render.lua / sixel-render.lua (chafa symbols as a last resort).
+-- through kitty-render.lua (chafa symbols as a last resort).
 -- Works on a path under the cursor (file.pdf, file.pdf:3, file.pdf#page=3), on
 -- the current buffer, or on an explicit argument; resting the cursor on a PDF
 -- path shows page 1 like image-hover does for images, and `:edit file.pdf`
@@ -69,10 +69,6 @@ local function provider()
   local kitty = _G.kitty_render or package.loaded["kitty-render"]
   if kitty and kitty.supports() then
     return kitty
-  end
-  local sixel = _G.sixel_render or package.loaded["sixel-render"]
-  if sixel and sixel.supports() then
-    return sixel
   end
 end
 
@@ -369,7 +365,7 @@ local function show_page(v)
         end)
       end)
     else
-      notify_once("no image renderer (kitty-render / sixel-render) and no chafa for a text fallback", vim.log.levels.WARN)
+      notify_once("no image renderer (kitty-render) and no chafa for a text fallback", vim.log.levels.WARN)
       set_lines(v, { " no image renderer available" })
     end
   end)

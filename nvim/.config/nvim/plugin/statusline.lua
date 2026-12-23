@@ -124,6 +124,13 @@ end
 local git_cache = {}
 local GIT_CACHE_TTL = 5000 -- 5 seconds
 
+-- Mark every entry stale instead of dropping it: git_info keeps showing the last value while the refresh runs.
+local function invalidate_git_cache()
+  for _, entry in pairs(git_cache) do
+    entry.time = 0
+  end
+end
+
 local function git_info()
   local cwd = fn.getcwd()
   local cache = git_cache[cwd]
@@ -450,7 +457,7 @@ api.nvim_create_autocmd({ "LspAttach", "LspDetach", "DiagnosticChanged" }, {
 api.nvim_create_autocmd({ "BufWritePost" }, {
   group = group,
   callback = function()
-    git_cache = {}
+    invalidate_git_cache()
     vim.cmd.redrawstatus()
   end,
 })
@@ -462,7 +469,7 @@ if not _G.__statusline_git_timer then
     5000,
     5000,
     vim.schedule_wrap(function()
-      git_cache = {}
+      invalidate_git_cache()
       vim.cmd.redrawstatus()
     end)
   )

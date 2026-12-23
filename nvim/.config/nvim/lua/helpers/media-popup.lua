@@ -176,29 +176,6 @@ function M.new(opts)
     return win, width, height
   end
 
-  local function erase_rect(rect)
-    if not rect then
-      return
-    end
-    local r0 = math.max(0, rect.row)
-    local r1 = math.min(vim.o.lines - 1, rect.row + rect.h - 1)
-    local c0 = math.max(0, rect.col)
-    local width = math.min(vim.o.columns, rect.col + rect.w) - c0
-    if width <= 0 then
-      return
-    end
-    local out = { "\0277" }
-    for row = r0, r1 do
-      out[#out + 1] = string.format("\27[%d;%dH%s", row + 1, c0 + 1, string.rep(" ", width))
-    end
-    out[#out + 1] = "\0278"
-    local data = table.concat(out)
-    if not pcall(api.nvim_ui_send, data) then
-      io.stdout:write(data)
-      io.stdout:flush()
-    end
-  end
-
   local function chunk_hl(fg, bg)
     local name = prefix .. vim.fn.sha256((fg or "") .. "|" .. (bg or ""))
     if not hl_made[name] then
@@ -256,7 +233,6 @@ function M.new(opts)
     set_content = set_content,
     open_float = open_float,
     room = room,
-    erase_rect = erase_rect,
     render_ascii = render_ascii,
     reset_highlights = function()
       hl_made = {}

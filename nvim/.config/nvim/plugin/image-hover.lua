@@ -1,7 +1,7 @@
 -- =============================================================================
 -- image-hover.lua  --  hover a file path, see the image in a popup
 --
--- Target:    Neovim >= 0.12.6
+-- Target:    Neovim >= 0.12
 -- Location:  ~/.config/nvim/plugin/image-hover.lua (uses lua/media-popup.lua)
 --
 -- What it does: when the cursor rests on (or the mouse hovers over) a file path
@@ -9,19 +9,20 @@
 -- `![alt](img.png)`, quoted strings, `path.png:12` -- it resolves the path,
 -- checks the FILE CONTENT (magic bytes, not just the extension) and, only if it
 -- is an image, opens a floating popup:
---   1. sixel   : via the companion `sixel-render.lua` (_G.sixel_render),
---                resolved lazily at every call.
---   2. ASCII   : when sixel is unsupported, conversion fails, or placement
---                fails: `chafa --format symbols` (coloured with --colors 256
---                by default, `chafa_colors = "none"` for plain text).
+--   1. image   : kitty graphics protocol via the companion `kitty-render.lua`
+--                (_G.kitty_render), resolved lazily at every call.
+--   2. ASCII   : when kitty graphics are unsupported, conversion fails, or
+--                placement fails: `chafa --format symbols` (coloured with
+--                --colors 256 by default, `chafa_colors = "none"` for plain text).
 --   3. nothing : not an image / file not found / no renderer available
 --                (one vim.notify_once in the last case).
 --
 -- Dependencies:
---   * shared UI : lua/helpers/media-popup.lua (float, hover triggers, chafa SGR).\n--   * sixel path : sixel-render.lua (+ img2sixel | chafa | ImageMagick).
+--   * shared UI : lua/helpers/media-popup.lua (float, hover triggers, chafa SGR).
+--   * image path : kitty-render.lua (a kitty-graphics terminal).
 --   * ASCII path : `chafa` (any image format it can read).
 --   * Non-PNG images (jpg/gif/webp/bmp/tiff/avif/svg) need ONE converter for
---     the sixel path: `magick`/`convert`, `ffmpeg`, or `rsvg-convert` (svg).
+--     the image path: `magick`/`convert`, `ffmpeg`, or `rsvg-convert` (svg).
 --     Without a converter those files fall back to chafa ASCII.
 --   No third-party Lua plugins, no image.nvim.
 --
@@ -36,8 +37,8 @@
 --    Zero-config works: setup{} runs on VimEnter.)
 -- =============================================================================
 
-if vim.fn.has "nvim-0.12.6" ~= 1 then
-  vim.notify("image-hover requires Neovim >= 0.12.6 (found " .. tostring(vim.version()) .. ")", vim.log.levels.ERROR)
+if vim.fn.has "nvim-0.12" ~= 1 then
+  vim.notify("image-hover requires Neovim >= 0.12 (found " .. tostring(vim.version()) .. ")", vim.log.levels.ERROR)
   return
 end
 
@@ -75,9 +76,9 @@ local defaults = {
   chafa_colors = "256",
   chafa_symbols = "block+border+space",
   chafa_extra_args = {},
-  sixel_pad_cols = 0,
-  sixel_pad_rows = 0,
-  sixel_offset = nil,
+  pad_cols = 0,
+  pad_rows = 0,
+  offset = nil, -- { row, col } of the image inside the float; default { 1, 1 } with a border
   highlights = { popup = "ImageHoverPopup", border = "ImageHoverBorder" },
 }
 local cfg = vim.deepcopy(defaults)
@@ -100,16 +101,12 @@ local ui = media_popup.new {
 }
 
 -- -----------------------------------------------------------------------------
--- Provider cascade: kitty -> sixel, lazy and null-safe
+-- Image provider (kitty graphics), lazy and null-safe
 -- -----------------------------------------------------------------------------
 local function provider()
   local kitty = _G.kitty_render or package.loaded["kitty-render"]
   if kitty and kitty.supports() then
     return kitty
-  end
-  local sixel = _G.sixel_render or package.loaded["sixel-render"]
-  if sixel and sixel.supports() then
-    return sixel
   end
   return nil
 end
@@ -122,7 +119,7 @@ local function P(fn, ...)
   return p[fn](...)
 end
 
-local function sixel_ok()
+local function image_ok()
   return provider() ~= nil
 end
 
@@ -320,25 +317,14 @@ function M.close()
     pcall(job.kill, job, "sigterm")
     job = nil
   end
-  -- Only sixel pixels live in the cell grid and need blanking; kitty images are
-  -- a separate layer (clear = delete image), so blanking text for them only
-  -- leaves holes. Blank solely for sixel placements.
-  local had_sixel = popup.handle ~= nil and popup.blank == true
+  -- Kitty images are a separate layer: deleting the image is all the clearing needed.
   if popup.handle then
     P("clear", popup.handle)
-  end
-  if had_sixel then
-    ui.erase_rect(popup.rect)
   end
   if popup.win and api.nvim_win_is_valid(popup.win) then
     pcall(api.nvim_win_close, popup.win, true)
   end
   popup = {}
-  if had_sixel then
-    vim.defer_fn(function()
-      pcall(vim.cmd, "redraw!")
-    end, 30)
-  end
 end
 
 -- -----------------------------------------------------------------------------
@@ -346,7 +332,7 @@ end
 -- -----------------------------------------------------------------------------
 local function show_ascii(t, anchor, my)
   if not have_chafa() then
-    vim.notify_once("image-hover: no sixel support and `chafa` not found; " .. "image popups are disabled.", vim.log.levels.WARN)
+    vim.notify_once("image-hover: no kitty graphics support and `chafa` not found; " .. "image popups are disabled.", vim.log.levels.WARN)
     return
   end
   local w, h = cfg.max_width, cfg.max_height
@@ -456,7 +442,7 @@ local function ensure_png(t, cb)
   end
 end
 
-local function show_sixel(t, anchor, my)
+local function show_image(t, anchor, my)
   ensure_png(t, function(png)
     if my ~= gen then
       return
@@ -475,21 +461,16 @@ local function show_sixel(t, anchor, my)
       end
     end
     hc = math.max(1, hc)
-    local padc, padr = cfg.sixel_pad_cols, cfg.sixel_pad_rows
+    local padc, padr = cfg.pad_cols, cfg.pad_rows
     ui.set_content(vim.fn["repeat"]({ "" }, hc + padr))
     local win, w, fh = ui.open_float(wc + padc, hc + padr, anchor, cfg.image_border or nil)
     popup.win = win
     pcall(vim.cmd, "redraw")
-    local off = cfg.sixel_offset or (cfg.border ~= "none" and { 1, 1 } or { 0, 0 })
+    local off = cfg.offset or (cfg.border ~= "none" and { 1, 1 } or { 0, 0 })
     vim.defer_fn(function()
       if my ~= gen or not api.nvim_win_is_valid(win) then
         return
       end
-      local pos = api.nvim_win_get_position(win)
-      local sixel_mod = _G.sixel_render or package.loaded["sixel-render"]
-      popup.blank = sixel_mod ~= nil and provider() == sixel_mod
-      -- pos is already the BORDER corner (verified), so no -1
-      popup.rect = { row = pos[1], col = pos[2], h = fh + 2, w = w + 2 }
       local handle = P("place", {
         bufnr = api.nvim_get_current_buf(),
         winid = win,
@@ -541,8 +522,8 @@ local function evaluate(ctx)
   M.close()
   popup.key, popup.span, popup.source = key, t.span, ctx.source
   local my = gen
-  if sixel_ok() then
-    show_sixel(t, ctx.anchor, my)
+  if image_ok() then
+    show_image(t, ctx.anchor, my)
   else
     show_ascii(t, ctx.anchor, my)
   end
@@ -654,9 +635,9 @@ end, { desc = "Close the image hover popup" })
 
 api.nvim_create_user_command("ImageHoverWipe", function()
   M.close()
-  ui.erase_rect { row = 0, col = 0, h = vim.o.lines, w = vim.o.columns }
+  P "clear_all"
   vim.cmd "redraw!"
-end, { desc = "Erase every leftover sixel pixel on screen" })
+end, { desc = "Delete every kitty image still on screen" })
 
 api.nvim_create_user_command("ImageHoverToggle", function()
   cfg.enabled = not cfg.enabled

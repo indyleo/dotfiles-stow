@@ -3,7 +3,7 @@
 -- an image on the clipboard (or an image path / URL on the clipboard, or
 -- dropped onto the terminal) is saved next to your notes and a filetype
 -- specific link is inserted. The inserted path is picked up by image-hover.lua
--- (and so by the sixel / kitty renderers). Keymaps live in lua/keymaps.lua.
+-- (and so by the kitty renderers). Keymaps live in lua/keymaps.lua.
 if vim.g.loaded_img_clip_plugin then
   return
 end

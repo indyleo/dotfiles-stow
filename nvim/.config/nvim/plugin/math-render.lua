@@ -2,7 +2,7 @@
 -- Inline LaTeX / Typst math as images: equations in markdown, tex and typst
 -- buffers are compiled in the background (latex + dvipng, or typst) into
 -- transparent PNGs in your theme's text colour and shown below the equation
--- through kitty-render.lua / sixel-render.lua. Display equations can hide
+-- through kitty-render.lua. Display equations can hide
 -- their source while the cursor is elsewhere.
 -- Keymaps live in lua/keymaps.lua.
 if vim.g.loaded_math_render_plugin then
@@ -103,10 +103,6 @@ local function provider()
   local kitty = _G.kitty_render or package.loaded["kitty-render"]
   if kitty and kitty.supports() then
     return kitty
-  end
-  local sixel = _G.sixel_render or package.loaded["sixel-render"]
-  if sixel and sixel.supports() then
-    return sixel
   end
 end
 
@@ -755,7 +751,7 @@ command("MathRender", function()
   vim.b.math_render_disabled = nil
   config.enabled = true
   if not provider() then
-    notify_once("no image renderer: enable kitty-render.lua or sixel-render.lua", vim.log.levels.WARN)
+    notify_once("no image renderer: enable kitty-render.lua", vim.log.levels.WARN)
   end
   M.refresh()
 end, "Render the equations of the visible windows")

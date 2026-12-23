@@ -1,7 +1,7 @@
 -- =============================================================================
 -- mermaid-render.lua  --  Mermaid diagram popup (via mmdr), image-hover style
 --
--- Target:    Neovim >= 0.12.6
+-- Target:    Neovim >= 0.12
 -- Location:  ~/.config/nvim/plugin/mermaid-render.lua (uses lua/media-popup.lua)
 --
 -- Behaviour (same model as image-hover.lua):
@@ -11,12 +11,13 @@
 --   * INSERT mode: nothing is shown; any open popup is closed.
 --   * The popup closes when the cursor leaves the block, on InsertEnter, mode
 --     change, buffer/window leave, scroll and resize.
---   * Backends: sixel via `_G.sixel_render` (resolved lazily at every call),
---     else ASCII via `chafa --format symbols`, else nothing (one notify_once).
+--   * Backends: kitty graphics via `_G.kitty_render` (resolved lazily at every
+--     call), else ASCII via `chafa --format symbols`, else nothing (one notify_once).
 --
 -- Dependencies:
---   * shared UI : lua/helpers/media-popup.lua (float, hover triggers, chafa SGR).\n--   * `mmdr` (mermaid-rs-renderer)  REQUIRED (source -> PNG, cached).
---   * sixel popup: sixel-render.lua + a sixel encoder (img2sixel|chafa|magick).
+--   * shared UI : lua/helpers/media-popup.lua (float, hover triggers, chafa SGR).
+--   * `mmdr` (mermaid-rs-renderer)  REQUIRED (source -> PNG, cached).
+--   * image popup: kitty-render.lua (a kitty-graphics terminal).
 --   * ASCII popup: `chafa`.
 --   No third-party Lua plugins, no image.nvim.
 --
@@ -32,8 +33,8 @@
 --   require("image").setup({ integrations = { markdown = { enabled = false } } })
 -- =============================================================================
 
-if vim.fn.has "nvim-0.12.6" ~= 1 then
-  vim.notify("mermaid-render requires Neovim >= 0.12.6 (found " .. tostring(vim.version()) .. ")", vim.log.levels.ERROR)
+if vim.fn.has "nvim-0.12" ~= 1 then
+  vim.notify("mermaid-render requires Neovim >= 0.12 (found " .. tostring(vim.version()) .. ")", vim.log.levels.ERROR)
   return
 end
 
@@ -100,16 +101,12 @@ local failed = {} -- sha -> true (dedupe mmdr failure notifications)
 local scan_cache = {} -- bufnr -> { tick, blocks }
 
 -- -----------------------------------------------------------------------------
--- Provider cascade: kitty -> sixel, lazy and null-safe
+-- Image provider (kitty graphics), lazy and null-safe
 -- -----------------------------------------------------------------------------
 local function provider()
   local kitty = _G.kitty_render or package.loaded["kitty-render"]
   if kitty and kitty.supports() then
     return kitty
-  end
-  local sixel = _G.sixel_render or package.loaded["sixel-render"]
-  if sixel and sixel.supports() then
-    return sixel
   end
   return nil
 end
@@ -122,7 +119,7 @@ local function P(fn, ...)
   return p[fn](...)
 end
 
-local function sixel_ok()
+local function image_ok()
   if cfg.force_ascii then
     return false
   end
@@ -232,25 +229,14 @@ function M.close()
     pcall(job.kill, job, "sigterm")
     job = nil
   end
-  -- Only sixel pixels live in the cell grid and need blanking; kitty images are
-  -- a separate layer (clear = delete image), so blanking text for them only
-  -- leaves holes. Blank solely for sixel placements.
-  local had_sixel = popup.handle ~= nil and popup.blank == true
+  -- Kitty images are a separate layer: deleting the image is all the clearing needed.
   if popup.handle then
     P("clear", popup.handle)
-  end
-  if had_sixel then
-    ui.erase_rect(popup.rect)
   end
   if popup.win and api.nvim_win_is_valid(popup.win) then
     pcall(api.nvim_win_close, popup.win, true)
   end
   popup = {}
-  if had_sixel then
-    vim.defer_fn(function()
-      pcall(vim.cmd, "redraw!")
-    end, 30)
-  end
 end
 
 -- -----------------------------------------------------------------------------
@@ -274,7 +260,7 @@ end
 --- (plus one notify_once) when chafa is missing.
 local function show_ascii(png, anchor, my)
   if not have(chafa_base()) then
-    vim.notify_once("mermaid-render: no sixel support and `chafa` not found; " .. "diagram popups are disabled.", vim.log.levels.WARN)
+    vim.notify_once("mermaid-render: no kitty graphics support and `chafa` not found; " .. "diagram popups are disabled.", vim.log.levels.WARN)
     return
   end
   local w, h = cfg.max_width, cfg.max_height
@@ -330,9 +316,9 @@ local function show_ascii(png, anchor, my)
   end
 end
 
---- Sixel backend: float sized to the image, pixels via sixel_render.place
+--- Image backend: float sized to the image, pixels via kitty_render.place
 --- (float = true, 0-based window-relative). Any failure falls back to ASCII.
-local function show_sixel(png, ctx, my)
+local function show_image(png, ctx, my)
   -- Fit inside the room that really exists (the float is clamped to it, and an
   -- image taller than its float is what made the box not contain the image).
   local below, above = ui.room(ctx.anchor)
@@ -349,7 +335,6 @@ local function show_sixel(png, ctx, my)
   ui.set_content(vim.fn["repeat"]({ "" }, hc))
   local win, w, h = ui.open_float(wc, hc, ctx.anchor, cfg.image_border or nil)
   popup.win = win
-  -- Flush the blank float first, or Neovim's own repaint erases the sixel.
   pcall(vim.cmd, "redraw")
   -- Bordered float: window position is the border cell, so draw at (1,1).
   local off = cfg.border ~= "none" and { 1, 1 } or { 0, 0 }
@@ -357,11 +342,6 @@ local function show_sixel(png, ctx, my)
     if my ~= gen or not api.nvim_win_is_valid(win) then
       return
     end
-    local pos = api.nvim_win_get_position(win)
-    local sixel_mod = _G.sixel_render or package.loaded["sixel-render"]
-    popup.blank = sixel_mod ~= nil and provider() == sixel_mod
-    -- pos is already the BORDER corner (verified), so no -1
-    popup.rect = { row = pos[1], col = pos[2], h = h + 2, w = w + 2 }
     local handle = P("place", {
       bufnr = api.nvim_get_current_buf(),
       winid = win,
@@ -475,8 +455,8 @@ local function evaluate(ctx)
       return
     end
     popup.png = png
-    if sixel_ok() then
-      show_sixel(png, ctx, my)
+    if image_ok() then
+      show_image(png, ctx, my)
     else
       show_ascii(png, ctx.anchor, my)
     end

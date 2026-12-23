@@ -183,9 +183,9 @@ map("n", "<leader>cT", ":TodoToggle<CR>", "Todo highlight: toggle")
 -- Clear highlights
 map("n", "<leader>hl", ":nohlsearch<CR>", "Clear highlights")
 
--- Increment/Decrement numbers
-map("n", "a", "<C-a>", "Increment number")
-map("n", "q", "<C-x>", "Decrement number")
+-- Increment/Decrement numbers (<C-a> / <C-x> still work; `a` and `q` are the native append / macro keys again)
+map("n", "<M-a>", "<C-a>", "Increment number")
+map("n", "<M-x>", "<C-x>", "Decrement number")
 
 -- Commenting
 map("n", "<leader>/", ":ToggleComment<CR>", "Toggle comment")
