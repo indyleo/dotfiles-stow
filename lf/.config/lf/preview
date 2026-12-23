@@ -94,20 +94,61 @@ function git_diff_preview() {
 function terminal_kind() {
     local term_program="${TERM_PROGRAM,,}"
     local term="${TERM,,}"
+    local term_program_version="${TERM_PROGRAM_VERSION:-}"
 
+    # Terminals with Kitty Graphics Protocol support.
     case "$term_program" in
-        kitty|ghostty|wezterm) printf '%s' "$term_program"; return 0 ;;
+        kitty|ghostty|wezterm|iterm.app)
+            printf '%s' "$term_program"
+            return 0
+            ;;
     esac
+
     [[ -n "${KITTY_WINDOW_ID:-}" ]] && { printf kitty; return 0; }
     [[ -n "${GHOSTTY_RESOURCES_DIR:-}" ]] && { printf ghostty; return 0; }
     [[ -n "${WEZTERM_PANE:-}" ]] && { printf wezterm; return 0; }
+
+    # Konsole added Kitty Graphics Protocol support in 22.04 (220400).
+    if [[ "${KONSOLE_VERSION:-0}" =~ ^[0-9]+$ ]] &&
+       (( KONSOLE_VERSION >= 220400 )); then
+        printf konsole
+        return 0
+    fi
+
+    # iTerm2 support starts with 3.5 beta. Ignore suffixes such as "beta1".
+    if [[ "$term_program" == iterm.app ]] &&
+       [[ "$term_program_version" =~ ^([0-9]+)\.([0-9]+) ]]; then
+        local major="${BASH_REMATCH[1]}"
+        local minor="${BASH_REMATCH[2]}"
+        if (( major > 3 || (major == 3 && minor >= 5) )); then
+            printf iterm2
+            return 0
+        fi
+    fi
+
     case "$term" in
-        xterm-kitty) printf kitty; return 0 ;;
+        xterm-kitty)   printf kitty; return 0 ;;
         xterm-ghostty) printf ghostty; return 0 ;;
-        wezterm*) printf wezterm; return 0 ;;
+        wezterm*)      printf wezterm; return 0 ;;
     esac
+
     return 1
 }
+
+# Remove Kitty-protocol image placements left by the previous lf preview.
+# This must run for every preview invocation, including text/non-image files,
+# otherwise old images remain visible when the cursor moves away from them.
+function clear_image_previews() {
+    local kind=""
+    kind="$(terminal_kind 2>/dev/null)" || return 0
+    [[ -w /dev/tty ]] || return 0
+
+    # Kitty Graphics Protocol: delete all image placements from the terminal.
+    # Send directly to the TTY because lf captures previewer stdout.
+    printf '\033_Ga=d,d=A,q=2\033\\' >/dev/tty 2>/dev/null || true
+}
+
+clear_image_previews
 
 function imguse() {
     local img="${1:-$preview}"
@@ -118,14 +159,15 @@ function imguse() {
 
     kind="$(terminal_kind 2>/dev/null)" || kind=""
 
-    # Kitty Graphics Protocol. Use lf's actual preview rectangle and write
-    # straight to the terminal, not to lf's captured stdout.
+    # Use only Kitty Graphics Protocol in supported terminals. lf captures
+    # previewer stdout, so image escape sequences must go directly to /dev/tty.
     if [[ -n "$kind" && -w /dev/tty ]]; then
         if command -v kitten >/dev/null 2>&1; then
             kitten icat --stdin no --transfer-mode memory \
                 --place "${w}x${h}@${preview_x}x${preview_y}" \
                 "$img" </dev/null >/dev/tty 2>/dev/null && return
         fi
+
         if command -v chafa >/dev/null 2>&1; then
             {
                 printf '\033[%d;%dH' "$((preview_y + 1))" "$((preview_x + 1))"
@@ -135,17 +177,7 @@ function imguse() {
         fi
     fi
 
-    # Sixel is not supported by every Kitty-protocol terminal. WezTerm has
-    # Sixel support; try it there after Kitty rendering, and on other terminals
-    # only when explicitly selected by their environment.
-    if [[ "$kind" == wezterm ]] && command -v chafa >/dev/null 2>&1 && [[ -w /dev/tty ]]; then
-        {
-            printf '\033[%d;%dH' "$((preview_y + 1))" "$((preview_x + 1))"
-            chafa "$img" --format=sixels --size="$geometry" --animate=off
-        } >/dev/tty 2>/dev/null && return
-    fi
-
-    # Text fallback is safe in every terminal and remains inside lf's pane.
+    # Safe fallback for unsupported/older terminals or missing protocol tools.
     if command -v chafa >/dev/null 2>&1; then
         chafa "$img" --format=symbols --symbols=ascii --colors=none \
             --size="$geometry" --animate=off && return
@@ -153,7 +185,6 @@ function imguse() {
 
     command -v mediainfo >/dev/null 2>&1 && mediainfo "$img"
 }
-
 # Video thumbnail / metadata
 function videouse() {
     cache="$(cache_key)"
@@ -381,4 +412,3 @@ case "${preview,,}" in
 esac
 
 exit 0
-
