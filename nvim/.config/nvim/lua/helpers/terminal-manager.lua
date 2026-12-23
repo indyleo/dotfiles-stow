@@ -1,4 +1,4 @@
--- lua/terminal-manager.lua
+-- lua/helpers/terminal-manager.lua
 -- Shared floating terminal manager. plugin/terminal.lua loads this module.
 ------------------------------------------------------------
 -- State
