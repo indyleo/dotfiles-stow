@@ -3,10 +3,10 @@
 # Port of ~/.config/lf/lfrc settings, `open` command and `preview` script.
 
 [mgr]
-show_hidden    = true          # lf: set hidden true
-sort_sensitive = false         # lf: set ignorecase true
-scrolloff      = 10            # lf: set scrolloff 10
-show_symlink   = true
+show_hidden = true     # lf: set hidden true
+sort_sensitive = false # lf: set ignorecase true
+scrolloff = 10         # lf: set scrolloff 10
+show_symlink = true
 
 [preview]
 tab_size = 4
@@ -35,33 +35,62 @@ burn = [
 
 [open]
 prepend_rules = [
-	{ mime = "text/*", use = [ "edit", "reveal" ] },
-	{ mime = "image/*", use = [ "image", "open", "reveal" ] },
-	{ mime = "{audio,video}/*", use = [ "play", "reveal" ] },
-	{ mime = "application/pdf", use = [ "pdf", "open", "reveal" ] },
-	{ mime = "application/{zip,rar,7z*,tar,gzip,xz,zstd,bzip*,lzma,compress,archive,cpio,arj,xar,ms-cab*}", use = [ "extract", "reveal" ] },
-	{ url = "*.iso", use = [ "burn", "open", "reveal" ] },
-	{ url = "*.{sh,py,c,cpp,lua,rs,go,js,ts,md,json,yml,yaml}", use = [ "edit", "reveal" ] },
+	{ mime = "text/*", use = [
+		"edit",
+		"reveal",
+	] },
+	{ mime = "image/*", use = [
+		"image",
+		"open",
+		"reveal",
+	] },
+	{ mime = "{audio,video}/*", use = [
+		"play",
+		"reveal",
+	] },
+	{ mime = "application/pdf", use = [
+		"pdf",
+		"open",
+		"reveal",
+	] },
+	{ mime = "application/{zip,rar,7z*,tar,gzip,xz,zstd,bzip*,lzma,compress,archive,cpio,arj,xar,ms-cab*}", use = [
+		"extract",
+		"reveal",
+	] },
+	{ url = "*.iso", use = [
+		"burn",
+		"open",
+		"reveal",
+	] },
+	{ url = "*.{sh,py,c,cpp,lua,rs,go,js,ts,md,json,yml,yaml}", use = [
+		"edit",
+		"reveal",
+	] },
 ]
 
 # ── Fetchers / previewers ────────────────────────────────────────────────────
 [plugin]
 prepend_fetchers = [
 	# git status next to file names (replaces lf's on-load git hook)
-	{ url = "*",  run = "git", group = "git" },
+	{ url = "*", run = "git", group = "git" },
 	{ url = "*/", run = "git", group = "git" },
 ]
 # Ports of lf's `preview` script. Images, video, pdf, archives, fonts, code and
 # json are handled by Yazi natively (thumbnails/kitty/sixel included).
 prepend_previewers = [
-	{ url = "*.md",                   run = 'piper -- CLICOLOR_FORCE=1 glow -s dark -w=$w "$1"' },
-	{ url = "*.{html,htm}",           run = 'piper -- w3m -dump "$1"' },
-	{ url = "*.docx",                 run = 'piper -- docx2txt "$1" -' },
-	{ url = "*.doc",                  run = 'piper -- catdoc "$1"' },
-	{ url = "*.{odt,ods,odp,sxw}",    run = 'piper -- odt2txt "$1"' },
-	{ url = "*.{xls,xlsx}",           run = 'piper -- ssconvert --export-type=Gnumeric_stf:stf_csv "$1" fd://1' },
-	{ url = "*.torrent",              run = 'piper -- transmission-show "$1"' },
-	{ url = "*.{yaml,yml}",           run = 'piper -- yq -C . "$1"' },
-	{ mime = "audio/*",               run = 'piper -- exiftool "$1"' },
-	{ url = "*.[1-8]",                run = 'piper -- man -l "$1" | col -b' },
+	{ url = "*.md", run = 'piper -- CLICOLOR_FORCE=1 glow -s dark -w=$w "$1"' },
+	{ url = "*.{html,htm}", run = 'piper -- w3m -dump "$1"' },
+	{ url = "*.docx", run = 'piper -- docx2txt "$1" -' },
+	{ url = "*.doc", run = 'piper -- catdoc "$1"' },
+	{ url = "*.{odt,ods,odp,sxw}", run = 'piper -- odt2txt "$1"' },
+	{ url = "*.{xls,xlsx}", run = 'piper -- ssconvert --export-type=Gnumeric_stf:stf_csv "$1" fd://1' },
+	{ url = "*.torrent", run = 'piper -- transmission-show "$1"' },
+	{ url = "*.{yaml,yml}", run = 'piper -- yq -C . "$1"' },
+	{ mime = "audio/*", run = 'piper -- exiftool "$1"' },
+	{ url = "*.[1-8]", run = 'piper -- man -l "$1" | col -b' },
+]
+append_previewers = [
+	# Hex dump fallback for binary/unmatched files (replaces the default file-only fallback;
+	# runs only after all built-in and prepend previewers).
+	{ url = "*", run = 'piper -- file -bL -- "$1" 2>/dev/null; if [ -f "$1" ] && command -v xxd >/dev/null 2>&1; then echo; xxd -l 65536 -- "$1" 2>/dev/null; fi' },
 ]

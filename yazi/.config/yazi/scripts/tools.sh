@@ -103,10 +103,7 @@ mkscr() {
         *)              t=-b ;;
     esac
 
-    sep=$(printf '\037')
-    [ -e "$HOME/Scripts/$name" ] && existed=true || existed=false
     if out=$(mkscript -n -l "$l" "$t" "$name" 2>&1); then
-        $existed || printf 'mkscr%s%s\n' "$sep" "$HOME/Scripts/$name" >> /dev/null
         lf -remote "send $id cd '~/Scripts/'"
     else
         printf '%s\n' "$out" | tail -n 1
@@ -152,8 +149,6 @@ trash_empty() {
 
 # ── chmod ───────────────────────────────────────────────────────
 chmod() {
-  sep=$(printf '\037')
-  oldperms=$(stat -c "%a" "$f")
   printf " Chmod bits: "
   read -r bits
   [ -z "$bits" ] && exit
@@ -175,15 +170,11 @@ chmod() {
     *) echo "Cancelled"; exit 0 ;;
   esac
   chmod "$bits" "$f"
-  printf 'chmod%s%s%s%s\n' "$sep" "$oldperms" "$sep" "$f" >> /dev/null
   lf -remote 'send reload'
 }
 
 # ── extract ─────────────────────────────────────────────────────
 extract() {
-  sep=$(printf '\037')
-  before=$(mktemp)
-  ls -A > "$before"
   failed=
   for f in $fx; do
     if ! out=$(archives extract "$f" 2>&1); then
@@ -191,19 +182,12 @@ extract() {
       [ -n "$failed" ] || failed="Extract failed: ${f##*/}"
     fi
   done
-  new=$(ls -A | grep -vxFf "$before" || true)
-  rm -f "$before"
-  if [ -n "$new" ]; then
-    line=$(printf '%s\n' "$new" | awk -v sep="$sep" -v pwd="$PWD" '{printf "%s%s/%s", sep, pwd, $0}')
-    printf 'extract%s\n' "$line" >> /dev/null
-  fi
   lf -remote 'send reload'
   [ -z "$failed" ] || echo "$failed"
 }
 
 # ── archive ─────────────────────────────────────────────────────
 archive() {
-  sep=$(printf '\037')
   printf " Archive name (.tar.gz/.zip/.rar): "
   read -r out
   [ -n "$out" ] || exit 0
@@ -211,10 +195,7 @@ archive() {
   # store the full /home/... path of every member
   set -f
   names=$(printf '%s\n' "$fx" | sed 's|.*/||')
-  if msg=$(archives archive "$out" $names 2>&1); then
-    case "$out" in /*) path=$out ;; *) path="$PWD/$out" ;; esac
-    printf 'archive%s%s\n' "$sep" "$path" >> /dev/null
-  else
+  if ! msg=$(archives archive "$out" $names 2>&1); then
     err=$(printf '%s\n' "$msg" | grep '^Error' | tail -n 1 || true)
     echo "${err:-Archive failed}"
     exit 1
@@ -226,8 +207,6 @@ archive() {
 extract_audio() {
     set -f
     dest=${XDG_MUSIC_DIR:-$HOME/Music}
-    sep=$(printf '\037')
-    undo=$HOME/.local/state/lf/undo.log
     okf=$(mktemp); skf=$(mktemp); erf=$(mktemp)
     trap 'rm -f "$okf" "$skf" "$erf"' EXIT
 
@@ -276,10 +255,9 @@ extract_audio() {
         # Write to .part first so a failed run never leaves a broken mp3 behind
         if ffmpeg -nostdin -loglevel error -i "$src" -vn -map a:0 -c:a libmp3lame -q:a 2 -f mp3 "$out.part"; then
             mv -- "$out.part" "$out"
-            printf 'convert%s%s\n' "$sep" "$out" >> "$undo"
             printf '%s\n' "$name" >> "$okf"
-            if [ "${1:-}" = delete ] && trash-put -- "$src"; then
-                printf 'trash%s%s\n' "$sep" "$src" >> "$undo"
+            if [ "${1:-}" = delete ]; then
+                trash-put -- "$src" || true
             fi
         else
             rm -f -- "$out.part"
@@ -408,8 +386,6 @@ video_gif_run() {
     w=${1:-480}
     fps=${2:-12}
     secs=${3:-10}
-    sep=$(printf '\037')
-    undo=$HOME/.local/state/lf/undo.log
     okf=$(mktemp); erf=$(mktemp)
     trap 'rm -f "$okf" "$erf"' EXIT
 
@@ -454,7 +430,6 @@ video_gif_run() {
             -vf "fps=$fps,scale=min($w\,iw):-1:flags=lanczos,split[s0][s1];[s0]palettegen=stats_mode=diff[p];[s1][p]paletteuse=dither=bayer:bayer_scale=5" \
             -loop 0 -f gif "$out.part"; then
             mv -- "$out.part" "$out"
-            printf 'convert%s%s\n' "$sep" "$out" >> "$undo"
             printf '%s\n' "${out##*/}" >> "$okf"
         else
             rm -f -- "$out.part"
@@ -544,8 +519,6 @@ img_run() {
     set -f
     op=${1:-}
     arg=${2:-}
-    sep=$(printf '\037')
-    undo=$HOME/.local/state/lf/undo.log
     okf=$(mktemp); skf=$(mktemp); erf=$(mktemp)
     trap 'rm -f "$okf" "$skf" "$erf"' EXIT
 
@@ -668,7 +641,6 @@ img_run() {
                 n=$((n + 1))
             done
             mv -- "$tmp" "$out"
-            printf 'convert%s%s\n' "$sep" "$out" >> "$undo"
             printf '%s\n' "${out##*/}" >> "$okf"
         else
             rm -f -- "$tmp"
@@ -688,7 +660,6 @@ img_run() {
 # ── img_pdf ─────────────────────────────────────────────────────
 img_pdf() {
     set -f
-    sep=$(printf '\037')
     command -v magick >/dev/null 2>&1 || { echo "magick not found, install imagemagick"; exit 1; }
     printf " PDF name [images.pdf]: "
     read -r name
@@ -713,7 +684,6 @@ img_pdf() {
     [ $# -gt 0 ] || { echo "No image selected"; exit 0; }
 
     if err=$(magick "$@" -auto-orient "$name" 2>&1); then
-        printf 'convert%s%s\n' "$sep" "$PWD/$name" >> /dev/null
         lf -remote "send $id reload"
         lf -remote "send $id select \"$PWD/$name\""
     else
@@ -726,7 +696,6 @@ img_pdf() {
 # ── pdf_merge ───────────────────────────────────────────────────
 pdf_merge() {
     set -f
-    sep=$(printf '\037')
     command -v pdfunite >/dev/null 2>&1 || { echo "pdfunite not found, install poppler"; exit 1; }
     printf " Merged PDF name [merged.pdf]: "
     read -r name
@@ -750,7 +719,6 @@ pdf_merge() {
     [ $# -ge 2 ] || { echo "Select at least two PDFs"; exit 1; }
 
     if err=$(pdfunite "$@" "$name" 2>&1); then
-        printf 'convert%s%s\n' "$sep" "$PWD/$name" >> /dev/null
         lf -remote "send $id reload"
         lf -remote "send $id select \"$PWD/$name\""
     else
@@ -928,7 +896,6 @@ yank() {
 
 # ── duplicate ───────────────────────────────────────────────────
 duplicate() {
-    sep=$(printf '\037')
     for src in $fx; do
         dir=$(dirname -- "$src")
         base=$(basename -- "$src")
@@ -946,7 +913,6 @@ duplicate() {
             n=$((n + 1))
         done
         cp -r -- "$src" "$target"
-        printf 'duplicate%s%s\n' "$sep" "$target" >> /dev/null
     done
     lf -remote "send $id reload"
 }

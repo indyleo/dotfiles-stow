@@ -10,104 +10,341 @@ prepend_keymap = [
 	{ on = "D", run = "noop", desc = "Unbound: used as a chord prefix (see below)" },
 	{ on = "f", run = "noop", desc = "Unbound: used as a chord prefix (see below)" },
 	{ on = "s", run = "noop", desc = "Unbound: used as a chord prefix (see below)" },
+	{ on = "y", run = "noop", desc = "Unbound: used as a chord prefix (see below)" },
 
 	# ── lf core bindings
 	{ on = "H", run = "arrow top", desc = "Top of list (lf: top)" },
 	{ on = "L", run = "arrow bot", desc = "Bottom of list (lf: bottom)" },
 	{ on = "<A-h>", run = "back", desc = "Back to previous directory (moved from H)" },
 	{ on = "<A-l>", run = "forward", desc = "Forward to next directory (moved from L)" },
+	{ on = [
+		"y",
+		"y",
+	], run = "yank", desc = "Yank selected files (moved from y)" },
 	{ on = "C", run = "unyank", desc = "Clear copy/cut buffer (lf: clear)" },
 	{ on = "U", run = "escape --select", desc = "Unselect everything (lf: unselect)" },
 	{ on = "F", run = "filter --smart", desc = "Filter files (moved from f)" },
 	{ on = "<A-s>", run = "plugin fd", desc = "Search by name with fd (moved from s)" },
 	{ on = "<C-t>", run = "tab_create --current", desc = "New tab (moved from tt)" },
 	{ on = "<A-t>", run = "tab_rename --interactive", desc = "Rename tab (moved from tr)" },
-	{ on = [ "g", "T" ], run = "plugin trash", desc = "Go to trash bin (moved from gt)" },
-	{ on = [ "m", "S" ], run = "linemode size", desc = "Linemode: size (moved from ms)" },
-	{ on = [ "m", "P" ], run = "linemode permissions", desc = "Linemode: permissions (moved from mp)" },
+	{ on = [
+		"g",
+		"T",
+	], run = "plugin trash", desc = "Go to trash bin (moved from gt)" },
+	{ on = [
+		"m",
+		"S",
+	], run = "linemode size", desc = "Linemode: size (moved from ms)" },
+	{ on = [
+		"m",
+		"P",
+	], run = "linemode permissions", desc = "Linemode: permissions (moved from mp)" },
 
 	# ── Files: create / delete / duplicate / run
-	{ on = [ "m", "d" ], run = "create --dir", desc = "Make directory" },
-	{ on = [ "m", "f" ], run = "create", desc = "Make file" },
-	{ on = [ "m", "s" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh mkscr %h %s", desc = "Make script in ~/Scripts" },
-	{ on = [ "m", "p" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh mkproj %h %s", desc = "Make project in ~/Projects" },
-	{ on = [ "m", "i" ], run = "shell --block -- repomix %s; printf '\\n[press Enter] '; read _", desc = "Repomix selection" },
-	{ on = [ "d", "d" ], run = "remove", desc = "Trash" },
-	{ on = [ "D", "D" ], run = "remove --permanently", desc = "Delete permanently" },
-	{ on = [ "d", "c" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh duplicate %h %s", desc = "Duplicate" },
-	{ on = [ "d", "r" ], run = "shell -- dragon-drop -a -x -T %s", desc = "Drag and drop (dragon)" },
-	{ on = [ "e", "e" ], run = "shell --block -- %h", desc = "Execute hovered file" },
+	{ on = [
+		"m",
+		"d",
+	], run = "create --dir", desc = "Make directory" },
+	{ on = [
+		"m",
+		"f",
+	], run = "create", desc = "Make file" },
+	{ on = [
+		"m",
+		"s",
+	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh mkscr %h %s", desc = "Make script in ~/Scripts" },
+	{ on = [
+		"m",
+		"p",
+	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh mkproj %h %s", desc = "Make project in ~/Projects" },
+	{ on = [
+		"m",
+		"i",
+	], run = "shell --block -- repomix %s; printf '\\n[press Enter] '; read _", desc = "Repomix selection" },
+	{ on = [
+		"d",
+		"d",
+	], run = "remove", desc = "Trash" },
+	{ on = [
+		"D",
+		"D",
+	], run = "remove --permanently", desc = "Delete permanently" },
+	{ on = [
+		"d",
+		"c",
+	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh duplicate %h %s", desc = "Duplicate" },
+	{ on = [
+		"d",
+		"r",
+	], run = "shell --orphan -- dragon-drop -a -x -T %s", desc = "Drag and drop (dragon)" },
+	{ on = [
+		"e",
+		"e",
+	], run = "shell --block -- %h", desc = "Execute hovered file" },
 
 	# ── Trash (trash-cli)
-	{ on = [ "t", "t" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh trash_list %h %s", desc = "List trash" },
-	{ on = [ "t", "r" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh trash_restore %h %s", desc = "Restore from trash" },
-	{ on = [ "t", "e" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh trash_empty %h %s", desc = "Empty trash" },
+	{ on = [
+		"t",
+		"t",
+	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh trash_list %h %s", desc = "List trash" },
+	{ on = [
+		"t",
+		"r",
+	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh trash_restore %h %s", desc = "Restore from trash" },
+	{ on = [
+		"t",
+		"e",
+	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh trash_empty %h %s", desc = "Empty trash" },
 
 	# ── Archives, permissions, upload
-	{ on = [ "e", "t" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh chmod %h %s", desc = "chmod" },
-	{ on = [ "e", "x" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh extract %h %s", desc = "Extract (archives extract)" },
-	{ on = [ "e", "r" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh archive %h %s", desc = "Archive (archives archive)" },
-	{ on = [ "c", "s" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh scp %h %s", desc = "scp to host" },
-	{ on = [ "c", "r" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh rsync %h %s", desc = "rsync to host" },
+	{ on = [
+		"e",
+		"t",
+	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh chmod %h %s", desc = "chmod" },
+	{ on = [
+		"e",
+		"x",
+	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh extract %h %s", desc = "Extract (archives extract)" },
+	{ on = [
+		"e",
+		"r",
+	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh archive %h %s", desc = "Archive (archives archive)" },
+	{ on = [
+		"c",
+		"s",
+	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh scp %h %s", desc = "scp to host" },
+	{ on = [
+		"c",
+		"r",
+	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh rsync %h %s", desc = "rsync to host" },
 
 	# ── Video / audio
-	{ on = [ "e", "a" ], run = "shell -- ~/.config/yazi/scripts/tools.sh extract_audio %h %s", desc = "Extract audio" },
-	{ on = [ "e", "A" ], run = "shell -- ~/.config/yazi/scripts/tools.sh extract_audio:delete %h %s", desc = "Extract audio, delete source" },
-	{ on = [ "e", "c" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh compress_video %h %s", desc = "Compress video" },
-	{ on = [ "e", "g" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh video_gif %h %s", desc = "Video to GIF" },
+	{ on = [
+		"e",
+		"a",
+	], run = "shell -- ~/.config/yazi/scripts/tools.sh extract_audio %h %s", desc = "Extract audio" },
+	{ on = [
+		"e",
+		"A",
+	], run = "shell -- ~/.config/yazi/scripts/tools.sh extract_audio:delete %h %s", desc = "Extract audio, delete source" },
+	{ on = [
+		"e",
+		"c",
+	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh compress_video %h %s", desc = "Compress video" },
+	{ on = [
+		"e",
+		"g",
+	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh video_gif %h %s", desc = "Video to GIF" },
 
 	# ── Images / PDF
-	{ on = [ "i", "c" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh img_convert %h %s", desc = "Convert format" },
-	{ on = [ "i", "r" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh img_resize %h %s", desc = "Resize" },
-	{ on = [ "i", "o" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh img_rotate %h %s", desc = "Rotate" },
-	{ on = [ "i", "q" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh img_compress %h %s", desc = "Compress quality" },
-	{ on = [ "i", "s" ], run = "shell -- ~/.config/yazi/scripts/tools.sh img_run:strip %h %s", desc = "Strip metadata" },
-	{ on = [ "i", "g" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh img_colorspace %h %s", desc = "Colorspace" },
-	{ on = [ "i", "G" ], run = "shell -- ~/.config/yazi/scripts/tools.sh img_run:colorspace:Gray %h %s", desc = "Grayscale" },
-	{ on = [ "i", "m" ], run = "shell -- ~/.config/yazi/scripts/tools.sh img_run:monochrome %h %s", desc = "Monochrome" },
-	{ on = [ "i", "p" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh img_pdf %h %s", desc = "Images to PDF" },
-	{ on = [ "e", "p" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh pdf_merge %h %s", desc = "Merge PDFs" },
+	{ on = [
+		"i",
+		"c",
+	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh img_convert %h %s", desc = "Convert format" },
+	{ on = [
+		"i",
+		"r",
+	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh img_resize %h %s", desc = "Resize" },
+	{ on = [
+		"i",
+		"o",
+	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh img_rotate %h %s", desc = "Rotate" },
+	{ on = [
+		"i",
+		"q",
+	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh img_compress %h %s", desc = "Compress quality" },
+	{ on = [
+		"i",
+		"s",
+	], run = "shell -- ~/.config/yazi/scripts/tools.sh img_run:strip %h %s", desc = "Strip metadata" },
+	{ on = [
+		"i",
+		"g",
+	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh img_colorspace %h %s", desc = "Colorspace" },
+	{ on = [
+		"i",
+		"G",
+	], run = "shell -- ~/.config/yazi/scripts/tools.sh img_run:colorspace:Gray %h %s", desc = "Grayscale" },
+	{ on = [
+		"i",
+		"m",
+	], run = "shell -- ~/.config/yazi/scripts/tools.sh img_run:monochrome %h %s", desc = "Monochrome" },
+	{ on = [
+		"i",
+		"p",
+	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh img_pdf %h %s", desc = "Images to PDF" },
+	{ on = [
+		"e",
+		"p",
+	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh pdf_merge %h %s", desc = "Merge PDFs" },
 
 	# ── Jump / search
-	{ on = [ "g", "b" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh fzf_bookmark %h %s", desc = "fzf bookmarks" },
-	{ on = [ "g", "M" ], run = "shell -- ~/.config/yazi/scripts/tools.sh media %h %s", desc = "Removable media" },
-	{ on = [ "g", "z" ], run = "plugin zoxide", desc = "zoxide jump" },
-	{ on = [ "g", "Z" ], run = "plugin zoxide", desc = "zoxide jump (interactive)" },
-	{ on = [ "g", "t" ], run = "shell -- ~/.config/yazi/scripts/tools.sh term %h %s", desc = "Open terminal here" },
-	{ on = [ "f", "j" ], run = "plugin fzf", desc = "fzf jump to file/dir" },
-	{ on = [ "f", "g" ], run = "plugin rg", desc = "ripgrep search" },
-	{ on = [ "f", "n" ], run = "plugin fd", desc = "fd search by name" },
-	{ on = [ "f", "c" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh fzf_cd %h %s", desc = "fzf cd (directories)" },
-	{ on = [ "f", "r" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh fzf_recent %h %s", desc = "fzf recent files" },
-	{ on = [ "f", "f" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh fzf_filter %h %s", desc = "fzf filter" },
-	{ on = [ "f", "d" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh find_dupes %h %s", desc = "Find duplicate files" },
+	{ on = [
+		"g",
+		"b",
+	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh fzf_bookmark %h %s", desc = "fzf bookmarks" },
+	{ on = [
+		"g",
+		"f",
+	], run = "follow", desc = "Follow hovered symlink" },
+	{ on = [
+		"g",
+		"M",
+	], run = "shell -- ~/.config/yazi/scripts/tools.sh media %h %s", desc = "Removable media" },
+	{ on = [
+		"g",
+		"z",
+	], run = "plugin zoxide", desc = "zoxide jump" },
+	{ on = [
+		"g",
+		"Z",
+	], run = "plugin zoxide", desc = "zoxide jump (interactive)" },
+	{ on = [
+		"g",
+		"t",
+	], run = "shell -- ~/.config/yazi/scripts/tools.sh term %h %s", desc = "Open terminal here" },
+	{ on = [
+		"f",
+		"j",
+	], run = "plugin fzf", desc = "fzf jump to file/dir" },
+	{ on = [
+		"f",
+		"g",
+	], run = "plugin rg", desc = "ripgrep search" },
+	{ on = [
+		"f",
+		"n",
+	], run = "plugin fd", desc = "fd search by name" },
+	{ on = [
+		"f",
+		"c",
+	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh fzf_cd %h %s", desc = "fzf cd (directories)" },
+	{ on = [
+		"f",
+		"r",
+	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh fzf_recent %h %s", desc = "fzf recent files" },
+	{ on = [
+		"f",
+		"f",
+	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh fzf_filter %h %s", desc = "fzf filter" },
+	{ on = [
+		"f",
+		"d",
+	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh find_dupes %h %s", desc = "Find duplicate files" },
 
 	# ── Git
-	{ on = [ "g", "a" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh git_add %h %s", desc = "Git: add" },
-	{ on = [ "g", "u" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh git_unstage %h %s", desc = "Git: unstage" },
-	{ on = [ "g", "c" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh git_commit %h %s", desc = "Git: commit" },
-	{ on = [ "g", "p" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh git_pull %h %s", desc = "Git: pull" },
-	{ on = [ "g", "P" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh git_push %h %s", desc = "Git: push" },
-	{ on = [ "g", "D" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh git_discard %h %s", desc = "Git: discard changes" },
-	{ on = [ "g", "d" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh git_diff %h %s", desc = "Git: diff" },
-	{ on = [ "g", "l" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh git_log %h %s", desc = "Git: log" },
-	{ on = [ "g", "s" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh git_status %h %s", desc = "Git: status" },
-	{ on = [ "g", "S" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh git_stash %h %s", desc = "Git: stash" },
-	{ on = [ "g", "U" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh git_stash_pop %h %s", desc = "Git: stash pop" },
-	{ on = [ "g", "A" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh git_blame %h %s", desc = "Git: blame" },
-	{ on = [ "g", "B" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh git_branch %h %s", desc = "Git: branch picker" },
+	{ on = [
+		"g",
+		"a",
+	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh git_add %h %s", desc = "Git: add" },
+	{ on = [
+		"g",
+		"u",
+	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh git_unstage %h %s", desc = "Git: unstage" },
+	{ on = [
+		"g",
+		"c",
+	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh git_commit %h %s", desc = "Git: commit" },
+	{ on = [
+		"g",
+		"p",
+	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh git_pull %h %s", desc = "Git: pull" },
+	{ on = [
+		"g",
+		"P",
+	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh git_push %h %s", desc = "Git: push" },
+	{ on = [
+		"g",
+		"D",
+	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh git_discard %h %s", desc = "Git: discard changes" },
+	{ on = [
+		"g",
+		"d",
+	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh git_diff %h %s", desc = "Git: diff" },
+	{ on = [
+		"g",
+		"l",
+	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh git_log %h %s", desc = "Git: log" },
+	{ on = [
+		"g",
+		"s",
+	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh git_status %h %s", desc = "Git: status" },
+	{ on = [
+		"g",
+		"S",
+	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh git_stash %h %s", desc = "Git: stash" },
+	{ on = [
+		"g",
+		"U",
+	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh git_stash_pop %h %s", desc = "Git: stash pop" },
+	{ on = [
+		"g",
+		"A",
+	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh git_blame %h %s", desc = "Git: blame" },
+	{ on = [
+		"g",
+		"B",
+	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh git_branch %h %s", desc = "Git: branch picker" },
 
 	# ── Info, clipboard, disks
-	{ on = [ "s", "l" ], run = "link", desc = "Symlink yanked files (absolute)" },
-	{ on = [ "s", "L" ], run = "link --relative", desc = "Symlink yanked files (relative)" },
-	{ on = [ "s", "f" ], run = "spot", desc = "File info" },
-	{ on = [ "s", "h" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh checksum %h %s", desc = "Checksums" },
-	{ on = [ "s", "i" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh du_sort %h %s", desc = "Disk usage, sorted" },
-	{ on = [ "s", "I" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh dua %h %s", desc = "dua interactive" },
-	{ on = [ "c", "b" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh yank:content %h %s", desc = "Copy file contents to clipboard" },
-	{ on = [ "c", "i" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh yank:image %h %s", desc = "Copy image to clipboard" },
-	{ on = [ "e", "d" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh compare %h %s", desc = "Compare two files" },
-	{ on = [ "b", "i" ], run = "shell --block -- caligula burn %h", desc = "Burn ISO" },
-	{ on = [ "b", "m" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh mount_dev %h %s", desc = "Mount device" },
-	{ on = [ "b", "u" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh umount_dev %h %s", desc = "Unmount device" },
+	{ on = [
+		"s",
+		"l",
+	], run = "link", desc = "Symlink yanked files (absolute)" },
+	{ on = [
+		"s",
+		"L",
+	], run = "link --relative", desc = "Symlink yanked files (relative)" },
+	{ on = [
+		"s",
+		"f",
+	], run = "spot", desc = "File info" },
+	{ on = [
+		"s",
+		"h",
+	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh checksum %h %s", desc = "Checksums" },
+	{ on = [
+		"s",
+		"i",
+	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh du_sort %h %s", desc = "Disk usage, sorted" },
+	{ on = [
+		"s",
+		"I",
+	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh dua %h %s", desc = "dua interactive" },
+	{ on = [
+		"y",
+		"p",
+	], run = "copy path", desc = "Copy file path(s)" },
+	{ on = [
+		"y",
+		"n",
+	], run = "copy filename", desc = "Copy file name(s)" },
+	{ on = [
+		"y",
+		"d",
+	], run = "copy dirpath", desc = "Copy parent directory path" },
+	{ on = [
+		"c",
+		"b",
+	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh yank:content %h %s", desc = "Copy file contents to clipboard" },
+	{ on = [
+		"c",
+		"i",
+	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh yank:image %h %s", desc = "Copy image to clipboard" },
+	{ on = [
+		"e",
+		"d",
+	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh compare %h %s", desc = "Compare two files" },
+	{ on = [
+		"b",
+		"i",
+	], run = "shell --block -- caligula burn %h", desc = "Burn ISO" },
+	{ on = [
+		"b",
+		"m",
+	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh mount_dev %h %s", desc = "Mount device" },
+	{ on = [
+		"b",
+		"u",
+	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh umount_dev %h %s", desc = "Unmount device" },
 ]
