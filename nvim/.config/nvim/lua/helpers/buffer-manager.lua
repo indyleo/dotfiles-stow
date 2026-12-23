@@ -1,4 +1,4 @@
--- Shared buffer deletion and window-preservation logic for bufdelete and bufferline.
+-- Shared buffer deletion and window-preservation logic for the bufferline and :Bdelete.
 local api, fn = vim.api, vim.fn
 local M = {}
 

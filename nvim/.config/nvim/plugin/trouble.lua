@@ -79,22 +79,8 @@ local modes = {
   diagnostics_buffer = { source = "diagnostics", title = "Buffer Diagnostics", groups = { "filename" }, filter = { buf = 0 }, follow = true },
   qflist = { source = "qflist", title = "Quickfix", groups = { "filename" }, follow = false },
   loclist = { source = "loclist", title = "Location List", groups = { "filename" }, follow = false },
-  lsp_references = { source = "lsp", specs = { "references" }, title = "References", groups = { "filename" }, auto_jump = true },
-  lsp_definitions = { source = "lsp", specs = { "definitions" }, title = "Definitions", groups = { "filename" }, auto_jump = true },
-  lsp_declarations = { source = "lsp", specs = { "declarations" }, title = "Declarations", groups = { "filename" }, auto_jump = true },
-  lsp_type_definitions = { source = "lsp", specs = { "type_definitions" }, title = "Type Definitions", groups = { "filename" }, auto_jump = true },
-  lsp_implementations = { source = "lsp", specs = { "implementations" }, title = "Implementations", groups = { "filename" }, auto_jump = true },
   lsp_incoming_calls = { source = "lsp", specs = { "incoming_calls" }, title = "Incoming Calls", groups = {} },
   lsp_outgoing_calls = { source = "lsp", specs = { "outgoing_calls" }, title = "Outgoing Calls", groups = {} },
-  lsp_document_symbols = {
-    source = "lsp",
-    specs = { "document_symbols" },
-    title = "Symbols",
-    groups = {},
-    follow = true,
-    auto_preview = false,
-    win = { position = "right" },
-  },
   lsp = {
     source = "lsp",
     specs = { "definitions", "references", "implementations", "type_definitions", "declarations", "incoming_calls", "outgoing_calls" },
@@ -109,14 +95,8 @@ local mode_order = {
   "qflist",
   "loclist",
   "lsp",
-  "lsp_references",
-  "lsp_definitions",
-  "lsp_declarations",
-  "lsp_type_definitions",
-  "lsp_implementations",
   "lsp_incoming_calls",
   "lsp_outgoing_calls",
-  "lsp_document_symbols",
 }
 
 -- ========================
@@ -358,28 +338,6 @@ local function symbol_kind(kind)
   return vim.lsp.protocol.SymbolKind[kind] or "Object"
 end
 
-local function symbol_items(symbols, filename, depth)
-  local items = {}
-  for _, s in ipairs(symbols or {}) do
-    local range = s.selectionRange or (s.location and s.location.range) or s.range
-    local item = {
-      filename = s.location and vim.uri_to_fname(s.location.uri) or filename,
-      row = range.start.line + 1,
-      col = range.start.character,
-      end_row = range["end"].line + 1,
-      end_col = range["end"].character,
-      text = s.name,
-      kind = symbol_kind(s.kind),
-      detail = s.detail,
-    }
-    if s.children and #s.children > 0 then
-      item.children = symbol_items(s.children, filename, (depth or 0) + 1)
-    end
-    items[#items + 1] = item
-  end
-  return items
-end
-
 local lsp_specs = {
   references = { section = "References", method = "textDocument/references", position = true, locations = true },
   definitions = { section = "Definitions", method = "textDocument/definition", position = true, locations = true },
@@ -388,7 +346,6 @@ local lsp_specs = {
   implementations = { section = "Implementations", method = "textDocument/implementation", position = true, locations = true },
   incoming_calls = { section = "Incoming Calls", method = "callHierarchy/incomingCalls", calls = "from" },
   outgoing_calls = { section = "Outgoing Calls", method = "callHierarchy/outgoingCalls", calls = "to" },
-  document_symbols = { section = "Symbols", method = "textDocument/documentSymbol", symbols = true },
 }
 
 -- Run one LSP spec against the buffer the view was opened from.
@@ -422,14 +379,7 @@ local function run_spec(view, name, cb)
     return p
   end
 
-  if spec.symbols then
-    local params = { textDocument = vim.lsp.util.make_text_document_params(origin.buf) }
-    return vim.lsp.buf_request_all(origin.buf, spec.method, params, function(results)
-      cb(collect(results, function(result)
-        return symbol_items(result, api.nvim_buf_get_name(origin.buf))
-      end))
-    end)
-  elseif spec.calls then
+  if spec.calls then
     return vim.lsp.buf_request_all(origin.buf, "textDocument/prepareCallHierarchy", position_params, function(prepared)
       local roots = {}
       for client_id, res in pairs(prepared or {}) do

@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <actions>
 <action>
-	<icon>utilities-terminal</icon>
-	<name>Alacritty Open</name>
+	<icon>kitty</icon>
+	<name>Kitty Open</name>
 	<submenu></submenu>
 	<unique-id>1761402120701248-1</unique-id>
-	<command>alacritty -e sh -c &quot;cd %f; exec zsh&quot;</command>
+	<command>kitty -e sh -c &quot;cd %f; exec zsh&quot;</command>
 	<description>Open the cwd in alacritty</description>
 	<range>*</range>
 	<patterns>*</patterns>
@@ -16,7 +16,7 @@
 	<name>Neovim Open</name>
 	<submenu></submenu>
 	<unique-id>1774128345347711-1</unique-id>
-	<command>alacritty -e nvim %f</command>
+	<command>kitty -e nvim %f</command>
 	<description>Open files in neovim</description>
 	<range>*</range>
 	<patterns>*</patterns>

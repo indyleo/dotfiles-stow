@@ -58,7 +58,6 @@ vim.pack.add {
 
   -- ── LSP ───────────────────────────────────────────────────────────────
   { src = gh "neovim/nvim-lspconfig", name = "nvim-lspconfig" },
-  { src = gh "antosha417/nvim-lsp-file-operations", name = "nvim-lsp-file-operations" },
   { src = gh "williamboman/mason.nvim", name = "mason.nvim" },
   { src = gh "WhoIsSethDaniel/mason-tool-installer.nvim", name = "mason-tool-installer.nvim" },
 
@@ -82,7 +81,6 @@ vim.pack.add {
   { src = gh "kylechui/nvim-surround", name = "nvim-surround" },
 
   -- ── Dependencies ──────────────────────────────────────────────────────
-  { src = gh "nvim-lua/plenary.nvim", name = "plenary.nvim" },
 
   -- ── Markdown / Docs ───────────────────────────────────────────────────
   { src = gh "MeanderingProgrammer/render-markdown.nvim", name = "render-markdown.nvim" },
@@ -123,7 +121,6 @@ end
 -- ═══════════════════════════════════════════════════════════════════════════
 
 -- ── Foundational (no config) ────────────────────────────────────────────
-load "plenary.nvim"
 load "nvim-web-devicons"
 load "nui.nvim"
 load "friendly-snippets"
@@ -159,8 +156,8 @@ load("noice.nvim", function()
       override = {
         ["vim.lsp.util.convert_input_to_markdown_lines"] = true,
         ["vim.lsp.util.stylize_markdown"] = true,
-        ["cmp.entry.get_documentation"] = true,
       },
+      signature = { enabled = false }, -- blink.cmp handles signature help
     },
     routes = {
       {
@@ -263,13 +260,11 @@ end)
 load("mason-tool-installer.nvim", function()
   require("mason-tool-installer").setup {
     ensure_installed = {
-      "jsonlint",
       "json-lsp",
       "alex",
       "tombi",
       "yamllint",
       "yaml-language-server",
-      "eslint_d",
       "htmlhint",
       "stylelint",
       "css-lsp",
@@ -277,19 +272,17 @@ load("mason-tool-installer.nvim", function()
       "html-lsp",
       "htmx-lsp",
       "bacon",
-      "black",
       "pyright",
+      "ruff",
+      "luacheck",
       "cmakelang",
       "cmakelint",
       "checkmake",
       "cpplint",
       "clang-format",
       "clangd",
-      "isort",
       "prettier",
-      "pylint",
       "rust-analyzer",
-      "selene",
       "stylua",
       "emmylua_ls",
       "luau-lsp",
@@ -310,7 +303,6 @@ load("mason-tool-installer.nvim", function()
 end)
 
 -- ── nvim-lspconfig ──────────────────────────────────────────────────────
-load "nvim-lsp-file-operations"
 load("nvim-lspconfig", function()
   vim.diagnostic.config {
     signs = {
@@ -351,9 +343,7 @@ load("nvim-lspconfig", function()
     "gopls",
     "qmlls",
   }
-  for _, s in ipairs(servers) do
-    vim.lsp.config[s] = { default_config = { capabilities = caps } }
-  end
+  vim.lsp.config("*", { capabilities = caps })
   for _, s in ipairs(servers) do
     vim.lsp.enable(s)
   end
@@ -365,12 +355,12 @@ load("conform.nvim", function()
     formatters_by_ft = {
       json = { "prettier" },
       yaml = { "prettier" },
-      markdown = { "prettier", "alex" },
+      markdown = { "prettier" },
       javascript = { "prettier" },
       css = { "prettier" },
       html = { "prettier" },
       lua = { "stylua" },
-      python = { "isort", "black" },
+      python = { "ruff_organize_imports", "ruff_format" },
       go = { "crlfmt" },
       c = { "clang-format" },
       cpp = { "clang-format" },
@@ -388,13 +378,10 @@ load("nvim-lint", function()
   local lint = require "lint"
   lint.linters_by_ft = {
     markdown = { "alex" },
-    json = { "jsonlint" },
     yaml = { "yamllint" },
-    javascript = { "eslint_d" },
-    typescript = { "eslint_d" },
     html = { "htmlhint" },
     css = { "stylelint" },
-    python = { "pylint" },
+    python = { "ruff" },
     lua = { "luacheck" },
     go = { "staticcheck" },
     cpp = { "cpplint" },
@@ -404,7 +391,6 @@ load("nvim-lint", function()
     bash = { "bash" },
     dash = { "dash" },
     zsh = { "zsh" },
-    ShellCheck = { "shellcheck" },
     ["*"] = { "codespell" },
   }
   -- Debounced linting: BufEnter/BufWritePost run immediately-ish, InsertLeave

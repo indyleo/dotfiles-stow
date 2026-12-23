@@ -89,3 +89,12 @@ vim.api.nvim_create_user_command("TestInfo", function()
   end
   vim.notify(("root: %s\nproject: %s\nfile: %s"):format(d.root, d.project, d.file or "(same as project)"), vim.log.levels.INFO)
 end, { desc = "Show detected test commands" })
+
+vim.api.nvim_create_user_command("Cargo", function(opts)
+  local root = root_with { "Cargo.toml" }
+  if not root then
+    vim.notify("No Cargo.toml found", vim.log.levels.WARN)
+    return
+  end
+  run("cargo " .. opts.args, root)
+end, { nargs = "+", desc = "Run a cargo subcommand in the floating terminal" })

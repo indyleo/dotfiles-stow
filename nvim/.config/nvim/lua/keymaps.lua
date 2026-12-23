@@ -90,12 +90,6 @@ map("n", "[o", function()
   vim.cmd("AerialPrev " .. vim.v.count1)
 end, "Outline: previous symbol")
 
--- Outline: act on the symbol around the cursor in the source window, with or
--- without the outline open (plugin/aerial.lua).
-map("n", "<leader>oc", ":AerialComment<CR>", "Outline: toggle comment on the scope around the cursor")
-map("n", "<leader>oz", ":AerialFold toggle<CR>", "Outline: toggle the fold of the symbol around the cursor")
-map("n", "<leader>ov", ":AerialSelect scope<CR>", "Outline: select the scope around the cursor")
-map("n", "<leader>oy", ":AerialYank scope<CR>", "Outline: yank the scope around the cursor")
 
 -- Inside the outline: act on the symbol under its cursor. Free keys only; the
 -- outline itself (aerial.lua) keeps <CR> <C-v> <C-s> p o l h f r a q ? <Esc> za zo zc zR zM.
@@ -193,12 +187,9 @@ map("v", "<leader>/", ":ToggleCommentVisual<CR>", "Toggle comment (visual)")
 
 -- Folding
 map("n", "<leader>za", ":ToggleAllFolds<CR>", "Toggle all folds")
-map("n", "<leader>zs", ":ToggleFold<CR>", "Toggle fold under cursor")
 map("n", "<leader>zq", ":PeekFold<CR>", "Peek folded lines under cursor")
 map("n", "]z", ":NextFold<CR>", "Go to next fold")
 map("n", "[z", ":PrevFold<CR>", "Goes to previous fold")
-map("n", "<leader>zR", ":FoldsForceRefresh<CR>", "Refresh all folds forcefully")
-map("n", "<leader>zr", ":FoldsRefresh<CR>", "Refresh all folds")
 
 -- Yazi file manager
 map("n", "<leader>ee", ":Yazi<CR>", "Open file manager")
@@ -372,11 +363,7 @@ end, "Autopairs: fast wrap")
 -- Trouble lists (plugin/trouble.lua)
 map("n", "<leader>xx", ":Trouble diagnostics toggle<CR>", "Trouble: workspace diagnostics")
 map("n", "<leader>xX", ":Trouble diagnostics_buffer toggle<CR>", "Trouble: buffer diagnostics")
-map("n", "<leader>xs", ":Trouble lsp_document_symbols toggle<CR>", "Trouble: document symbols")
 map("n", "<leader>xl", ":Trouble lsp toggle<CR>", "Trouble: definitions / references / calls")
-map("n", "<leader>xr", ":Trouble lsp_references toggle<CR>", "Trouble: references")
-map("n", "<leader>xi", ":Trouble lsp_implementations toggle<CR>", "Trouble: implementations")
-map("n", "<leader>xt", ":Trouble lsp_type_definitions toggle<CR>", "Trouble: type definitions")
 map("n", "<leader>xq", ":Trouble qflist toggle<CR>", "Trouble: quickfix list")
 map("n", "<leader>xL", ":Trouble loclist toggle<CR>", "Trouble: location list")
 map("n", "<leader>xf", ":TroubleFocus<CR>", "Trouble: focus the open list")
@@ -517,9 +504,6 @@ map({ "n", "t" }, "<leader>tg", ":ToggleGit<CR>", "Toggle lazygit")
 
 -- Plugin keymaps -------------------------------------------------------------
 
--- Noice
-map("n", "<leader>nh", ":NoiceDismiss<CR>", "Dismiss noice notifications")
-
 -- FzfLua
 local fzf = {
   ff = "files",
@@ -568,7 +552,7 @@ vim.api.nvim_create_autocmd("LspAttach", {
         vim.diagnostic.jump { count = 1 }
       end,
       ["gK"] = vim.lsp.buf.hover,
-      ["<leader>rs"] = ":LspRestart<CR>",
+      ["<leader>rs"] = ":lsp restart<CR>",
       ["<leader>ih"] = function()
         vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled())
       end,
