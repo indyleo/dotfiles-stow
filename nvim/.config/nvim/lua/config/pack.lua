@@ -73,23 +73,16 @@ vim.pack.add {
   { src = gh "ibhagwan/fzf-lua", name = "fzf-lua" },
   { src = gh "nvim-tree/nvim-web-devicons", name = "nvim-web-devicons" },
 
-  -- ── Git ───────────────────────────────────────────────────────────────
-  { src = gh "lewis6991/gitsigns.nvim", name = "gitsigns.nvim" },
-
   -- ── UI & Notifications ────────────────────────────────────────────────
   { src = gh "folke/noice.nvim", name = "noice.nvim" },
   { src = gh "MunifTanjim/nui.nvim", name = "nui.nvim" },
   { src = gh "rcarriga/nvim-notify", name = "nvim-notify" },
 
   -- ── Editing helpers ───────────────────────────────────────────────────
-  { src = gh "windwp/nvim-autopairs", name = "nvim-autopairs" },
   { src = gh "kylechui/nvim-surround", name = "nvim-surround" },
 
   -- ── Dependencies ──────────────────────────────────────────────────────
   { src = gh "nvim-lua/plenary.nvim", name = "plenary.nvim" },
-
-  -- ── Motion ────────────────────────────────────────────────────────────
-  { src = gh "karb94/neoscroll.nvim", name = "neoscroll.nvim" },
 
   -- ── Markdown / Docs ───────────────────────────────────────────────────
   { src = gh "MeanderingProgrammer/render-markdown.nvim", name = "render-markdown.nvim" },
@@ -445,57 +438,9 @@ load("fzf-lua", function()
   }
 end)
 
--- ── gitsigns.nvim ───────────────────────────────────────────────────────
-load("gitsigns.nvim", function()
-  require("gitsigns").setup {
-    on_attach = function(bufnr)
-      local gs = package.loaded.gitsigns
-      local function map(mode, l, r, desc)
-        vim.keymap.set(mode, l, r, { buffer = bufnr, desc = desc })
-      end
-      map("n", "]h", gs.next_hunk, "Next Hunk")
-      map("n", "[h", gs.prev_hunk, "Prev Hunk")
-      map("n", "<leader>hs", gs.stage_hunk, "Stage hunk")
-      map("n", "<leader>hr", gs.reset_hunk, "Reset hunk")
-      map("v", "<leader>hs", function()
-        gs.stage_hunk { vim.fn.line ".", vim.fn.line "v" }
-      end, "Stage hunk")
-      map("v", "<leader>hr", function()
-        gs.reset_hunk { vim.fn.line ".", vim.fn.line "v" }
-      end, "Reset hunk")
-      map("n", "<leader>hS", gs.stage_buffer, "Stage buffer")
-      map("n", "<leader>hR", gs.reset_buffer, "Reset buffer")
-      map("n", "<leader>hu", gs.undo_stage_hunk, "Undo stage hunk")
-      map("n", "<leader>hp", gs.preview_hunk, "Preview hunk")
-      map("n", "<leader>hb", function()
-        gs.blame_line { full = true }
-      end, "Blame line")
-      map("n", "<leader>hB", gs.toggle_current_line_blame, "Toggle line blame")
-      map("n", "<leader>hd", gs.diffthis, "Diff this")
-      map("n", "<leader>hD", function()
-        gs.diffthis "~"
-      end, "Diff this ~")
-      map({ "o", "x" }, "ih", ":<C-U>Gitsigns select_hunk<CR>", "Gitsigns select hunk")
-    end,
-  }
-end)
-
--- ── nvim-autopairs ──────────────────────────────────────────────────────
-load("nvim-autopairs", function()
-  require("nvim-autopairs").setup {
-    check_ts = true,
-    ts_config = { lua = { "string" }, javascript = { "template_string" }, java = false },
-  }
-end)
-
 -- ── nvim-surround ───────────────────────────────────────────────────────
 load("nvim-surround", function()
   require("nvim-surround").setup {}
-end)
-
--- ── neoscroll ────────────────────────────────────────────
-load("neoscroll.nvim", function()
-  require("neoscroll").setup {}
 end)
 
 -- ── render-markdown ─────────────────────────────────────────────────────

@@ -251,6 +251,124 @@ map("n", "<leader>gcab", ":GitConflictChooseBoth!<CR>", "Conflict: keep both in 
 map("n", "<leader>gca0", ":GitConflictChooseNone!<CR>", "Conflict: drop both in the whole buffer")
 map("n", "<leader>gcq", ":GitConflictListQf<CR>", "Conflict: list project conflicts")
 
+-- Git signs, hunks, blame and inline diff (plugin/git-conflict.lua, replaces gitsigns / git-blame / inlinediff)
+map("n", "]h", function()
+  vim.cmd("GitHunkNext " .. vim.v.count1)
+end, "Git: next hunk")
+map("n", "[h", function()
+  vim.cmd("GitHunkPrev " .. vim.v.count1)
+end, "Git: previous hunk")
+map("n", "<leader>hs", ":GitHunkStage<CR>", "Git: stage hunk")
+map("x", "<leader>hs", ":GitHunkStage<CR>", "Git: stage selected lines")
+map("n", "<leader>hr", ":GitHunkReset<CR>", "Git: reset hunk")
+map("x", "<leader>hr", ":GitHunkReset<CR>", "Git: reset selected lines")
+map("n", "<leader>hS", ":GitBufferStage<CR>", "Git: stage buffer")
+map("n", "<leader>hR", ":GitBufferReset<CR>", "Git: reset buffer")
+map("n", "<leader>hU", ":GitBufferUnstage<CR>", "Git: unstage buffer")
+map("n", "<leader>hu", ":GitHunkUndoStage<CR>", "Git: undo stage hunk")
+map("n", "<leader>hp", ":GitHunkPreview<CR>", "Git: preview hunk")
+map("n", "<leader>hP", ":GitHunkPreviewInline<CR>", "Git: preview hunk inline")
+map("n", "<leader>hb", ":GitBlameLine full<CR>", "Git: blame line (popup)")
+map("n", "<leader>hB", ":GitBlameToggle<CR>", "Git: toggle line blame")
+map("n", "<leader>hd", ":GitDiffThis<CR>", "Git: diff this")
+map("n", "<leader>hD", ":GitDiffThis ~<CR>", "Git: diff this ~")
+map({ "o", "x" }, "ih", ":<C-U>GitHunkSelect<CR>", "Git: select hunk")
+map("n", "<leader>gB", ":GitBlame<CR>", "Git: blame column")
+map("n", "<leader>gi", ":InlineDiff toggle<CR>", "Git: toggle inline diff")
+map("n", "<leader>gs", ":GitSignsToggle<CR>", "Git: toggle signs")
+map("n", "<leader>gn", ":GitNumhlToggle<CR>", "Git: toggle number highlight")
+map("n", "<leader>gl", ":GitLinehlToggle<CR>", "Git: toggle line highlight")
+map("n", "<leader>gw", ":GitWordDiffToggle<CR>", "Git: toggle word diff")
+map("n", "<leader>gd", ":GitDeletedToggle<CR>", "Git: toggle deleted lines")
+map("n", "<leader>gq", ":GitHunksQf attached<CR>", "Git: hunks of open buffers to quickfix")
+map("n", "<leader>gQ", ":GitHunksQf all<CR>", "Git: hunks of the whole repo to quickfix")
+map("n", "<leader>gu", ":GitBlameOpenCommitURL<CR>", "Git: open commit URL of this line")
+map("n", "<leader>gy", ":GitBlameCopyCommitURL<CR>", "Git: copy commit URL of this line")
+map("n", "<leader>gY", ":GitBlameCopySHA<CR>", "Git: copy commit SHA of this line")
+map({ "n", "x" }, "<leader>go", ":GitBlameOpenFileURL<CR>", "Git: open file URL (lines)")
+map({ "n", "x" }, "<leader>gO", ":GitBlameCopyFileURL<CR>", "Git: copy file URL (lines)")
+
+-- Inside the git popups and the blame column
+vim.api.nvim_create_autocmd("FileType", {
+  pattern = { "gitpreview", "git", "gitblame" },
+  group = vim.api.nvim_create_augroup("GitPopupKeymaps", { clear = true }),
+  callback = function(ev)
+    local ft = vim.bo[ev.buf].filetype
+    if ft == "gitblame" then
+      map("n", "q", ":GitBlame<CR>", "Git blame: close", { buffer = ev.buf, nowait = true })
+      map("n", "<CR>", ":GitBlameShowCommit<CR>", "Git blame: show commit", { buffer = ev.buf, nowait = true })
+      map("n", "y", function()
+        local sha = (vim.b[ev.buf].git_blame_shas or {})[vim.api.nvim_win_get_cursor(0)[1]]
+        if sha and sha ~= "" then
+          vim.fn.setreg("+", sha)
+          vim.notify("git: copied " .. sha)
+        end
+      end, "Git blame: copy commit SHA", { buffer = ev.buf, nowait = true })
+    elseif vim.b[ev.buf].git_popup then
+      for _, lhs in ipairs { "q", "<Esc>" } do
+        map("n", lhs, ":close<CR>", "Git popup: close", { buffer = ev.buf, nowait = true })
+      end
+    end
+  end,
+})
+
+-- Smooth scrolling (plugin/neoscroll.lua). <C-f> / <C-b> still scroll noice's LSP documentation window first.
+local function neoscroll(action, doc_delta)
+  return function()
+    if doc_delta then
+      local ok, lsp = pcall(require, "noice.lsp")
+      if ok and lsp.scroll(doc_delta) then
+        return
+      end
+    end
+    vim.cmd(("NeoScroll %s %d"):format(action, vim.v.count))
+  end
+end
+
+local function scroll_maps()
+  local specs = {
+    { "<C-d>", "ctrl_d", nil, "Scroll down half a page" },
+    { "<C-u>", "ctrl_u", nil, "Scroll up half a page" },
+    { "<C-f>", "ctrl_f", 4, "Scroll down a page" },
+    { "<C-b>", "ctrl_b", -4, "Scroll up a page" },
+    { "<C-e>", "line_down", nil, "Scroll down a line" },
+    { "<C-y>", "line_up", nil, "Scroll up a line" },
+    { "zt", "zt", nil, "Cursor line to the top" },
+    { "zz", "zz", nil, "Cursor line to the middle" },
+    { "zb", "zb", nil, "Cursor line to the bottom" },
+  }
+  for _, s in ipairs(specs) do
+    map({ "n", "x" }, s[1], neoscroll(s[2], s[3]), "Smooth scroll: " .. s[4]:sub(1, 1):lower() .. s[4]:sub(2))
+  end
+end
+scroll_maps()
+-- config.pack maps noice's <C-f> / <C-b> after this file has run; map ours again once startup is done.
+vim.api.nvim_create_autocmd("VimEnter", {
+  group = vim.api.nvim_create_augroup("NeoScrollKeymaps", { clear = true }),
+  callback = scroll_maps,
+})
+
+-- Autopairs (plugin/autopairs.lua); the expr maps hand the typed key to the plugin and fall back to it
+local function autopairs(method, char)
+  return function()
+    local mod = package.loaded["autopairs"]
+    if not mod then
+      return char or vim.keycode("<" .. method:upper() .. ">")
+    end
+    return mod[method](char)
+  end
+end
+local expr = { expr = true, replace_keycodes = false }
+-- "-" completes "<!--"
+for _, char in ipairs { "(", "[", "{", ")", "]", "}", '"', "'", "`", "-" } do
+  map("i", char, autopairs("key", char), "Autopairs: " .. char, expr)
+end
+map("i", "<CR>", autopairs "cr", "Autopairs: expand pair on enter", expr)
+map("i", "<BS>", autopairs "bs", "Autopairs: delete pair", expr)
+map("i", "<M-e>", function()
+  vim.cmd "AutopairsFastWrap"
+end, "Autopairs: fast wrap")
+
 -- Trouble lists (plugin/trouble.lua)
 map("n", "<leader>xx", ":Trouble diagnostics toggle<CR>", "Trouble: workspace diagnostics")
 map("n", "<leader>xX", ":Trouble diagnostics_buffer toggle<CR>", "Trouble: buffer diagnostics")
