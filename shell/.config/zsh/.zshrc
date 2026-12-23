@@ -177,14 +177,14 @@ set_poshcontext() {
 }
 
 # Bindkeys
-bindkey -s '^x' 'fc\n'
+bindkey -s '^x' 'yc\n'
 bindkey -s '^v' 'chtsh\n'
 if [[ -z "$WEZTERM_PANE" ]]; then
     bindkey -s '^g' 'fzftmux\n'
 fi
 function zvm_after_init() {
-    bindkey -M viins '^o' fp
-    bindkey -M vicmd '^o' fp
+    bindkey -M viins '^o' yp
+    bindkey -M vicmd '^o' yp
     command -v atuin >/dev/null 2>&1 && eval "$(atuin init zsh --disable-up-arrow)"
 }
 

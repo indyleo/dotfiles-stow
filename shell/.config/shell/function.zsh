@@ -264,16 +264,13 @@ function term-opaque() {
     alacritty -o window.opacity=1.0 &>/dev/null &!
 }
 
-# Lf CD
-function lc() {
-    # Create a temporary file to store the last directory
+# Yazi CD
+function yc() {
     local tmp dir
-    tmp="$(mktemp "${TMPDIR:-/tmp}/lc-cwd.XXXXXX")" || return
+    tmp="$(mktemp "${TMPDIR:-/tmp}/yazi-cwd.XXXXXX")" || return
 
-    # Launch lf and store the last directory in tmp
-    command lf -last-dir-path="$tmp" "$@" || return
+    command yazi --cwd-file="$tmp" "$@"
 
-    # Read and validate the result
     if [[ -f $tmp ]]; then
         dir=$(<"$tmp")
         command rm -f -- "$tmp"
@@ -284,54 +281,12 @@ function lc() {
     fi
 }
 
-# Choose TUI file manager via TUIF (yazi|lf), or auto-detect if unset.
-function _tui_fm_pick_bin() {
-    case "${TUIF:-}" in
-        yazi|lf)
-            if (( $+commands[$TUIF] )); then
-                print -r -- "$TUIF"
-                return 0
-            fi
-            ;;
-    esac
+# Yazi Pick
+function yp() {
+    local tmp
+    tmp="$(mktemp "${TMPDIR:-/tmp}/yazi-pick.XXXXXX")" || return
 
-    if (( $+commands[yazi] )); then
-        print -r -- "yazi"
-    elif (( $+commands[lf] )); then
-        print -r -- "lf"
-    else
-        return 1
-    fi
-}
-
-# TUI CD (yazi or lf)
-function fc() {
-    local fm tmp cwd
-    fm="$(_tui_fm_pick_bin)" || { print -u2 "fc: neither yazi nor lf found"; return 1; }
-    tmp="$(mktemp "${TMPDIR:-/tmp}/${fm}-cwd.XXXXXX")" || return
-
-    if [[ "$fm" == "yazi" ]]; then
-        command yazi "$@" --cwd-file="$tmp"
-    else
-        command lf -last-dir-path "$tmp" "$@"
-    fi
-
-    IFS= read -r -d '' cwd < "$tmp" 2>/dev/null || cwd="$(<"$tmp")"
-    [[ -n "$cwd" && "$cwd" != "$PWD" && -d "$cwd" ]] && builtin cd -- "$cwd"
-    command rm -f -- "$tmp"
-}
-
-# TUI Pick (ZLE widget)
-function fp() {
-    local fm tmp
-    fm="$(_tui_fm_pick_bin)" || { zle -M "fp: neither yazi nor lf found"; return 1; }
-    tmp="$(mktemp "${TMPDIR:-/tmp}/${fm}-pick.XXXXXX")" || return
-
-    if [[ "$fm" == "yazi" ]]; then
-        command yazi --chooser-file "$tmp" </dev/tty
-    else
-        command lf -selection-path "$tmp" </dev/tty
-    fi
+    command yazi --chooser-file "$tmp" </dev/tty
 
     local -a picked
     [[ -s $tmp ]] && picked=("${(@f)$(<"$tmp")}")
@@ -340,6 +295,7 @@ function fp() {
     zle reset-prompt
 }
 zle -N fp
+
 
 function edit() {
     local files
