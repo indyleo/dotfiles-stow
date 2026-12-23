@@ -266,7 +266,7 @@ load("mason-tool-installer.nvim", function()
       "jsonlint",
       "json-lsp",
       "alex",
-      "taplo",
+      "tombi",
       "yamllint",
       "yaml-language-server",
       "eslint_d",
@@ -336,7 +336,7 @@ load("nvim-lspconfig", function()
   local servers = {
     "jsonls",
     "ltex",
-    "taplo",
+    "tombi",
     "yamlls",
     "cssls",
     "eslint",
