@@ -1,11 +1,15 @@
--- git-conflict.lua
--- Detect, highlight and resolve git merge conflict markers, in the spirit of
--- akinsho/git-conflict.nvim. Works on the buffer text itself (no git calls
--- except for the project-wide list). Keymaps live in lua/keymaps.lua.
-if vim.g.loaded_git_conflict_plugin then
+-- git-ecosystem.lua
+-- Everything git in one file, with the shared palette and one set of commands:
+--   * merge conflicts: detect, highlight and resolve markers, in the spirit of akinsho/git-conflict.nvim
+--   * signs, hunks, staging, previews, diff views: lewis6991/gitsigns.nvim
+--   * blame virtual text, popups, commit / file URLs: f-person/git-blame.nvim
+--   * inline diff against the index: YouSame2/inlinediff-nvim
+-- The conflict section works on the buffer text itself (no git calls except for the project-wide list); the
+-- sections after it share one attached-buffer model. Keymaps live in lua/keymaps.lua.
+if vim.g.loaded_git_ecosystem_plugin then
   return
 end
-vim.g.loaded_git_conflict_plugin = true
+vim.g.loaded_git_ecosystem_plugin = true
 
 local api, fn, uv = vim.api, vim.fn, vim.uv
 

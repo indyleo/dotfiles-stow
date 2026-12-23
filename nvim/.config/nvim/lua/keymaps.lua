@@ -183,9 +183,9 @@ map("n", "<leader>cT", ":TodoToggle<CR>", "Todo highlight: toggle")
 -- Clear highlights
 map("n", "<leader>hl", ":nohlsearch<CR>", "Clear highlights")
 
--- Increment/Decrement numbers (<C-a> / <C-x> still work; `a` and `q` are the native append / macro keys again)
-map("n", "<M-a>", "<C-a>", "Increment number")
-map("n", "<M-x>", "<C-x>", "Decrement number")
+-- Increment/Decrement numbers
+map("n", "a", "<C-a>", "Increment number")
+map("n", "q", "<C-x>", "Decrement number")
 
 -- Commenting
 map("n", "<leader>/", ":ToggleComment<CR>", "Toggle comment")
@@ -233,7 +233,7 @@ map("n", "<leader>vt", ":MultiCursorToggle<CR>", "Multicursor: toggle cursor her
 map("n", "<leader>vv", ":MultiCursorFollow<CR>", "Multicursor: toggle motion follow")
 map("n", "<leader>vc", ":MultiCursorClear<CR>", "Multicursor: clear")
 
--- Git conflicts (plugin/git-conflict.lua)
+-- Git conflicts (plugin/git-ecosystem.lua)
 map("n", "]x", function()
   vim.cmd("GitConflictNext " .. vim.v.count1)
 end, "Conflict: next")
@@ -251,7 +251,7 @@ map("n", "<leader>gcab", ":GitConflictChooseBoth!<CR>", "Conflict: keep both in 
 map("n", "<leader>gca0", ":GitConflictChooseNone!<CR>", "Conflict: drop both in the whole buffer")
 map("n", "<leader>gcq", ":GitConflictListQf<CR>", "Conflict: list project conflicts")
 
--- Git signs, hunks, blame and inline diff (plugin/git-conflict.lua, replaces gitsigns / git-blame / inlinediff)
+-- Git signs, hunks, blame and inline diff (plugin/git-ecosystem.lua, replaces gitsigns / git-blame / inlinediff)
 map("n", "]h", function()
   vim.cmd("GitHunkNext " .. vim.v.count1)
 end, "Git: next hunk")
