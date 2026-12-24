@@ -15,6 +15,25 @@ require("git"):setup()
 -- keep zoxide's database fresh on every cd (lf's on-cd hook)
 require("zoxide"):setup({ update_db = true })
 
+-- lf's drawbox
+require("full-border"):setup()
+
+-- git branch / dirty / ahead-behind next to the path (lf's ruler)
+require("git-branch"):setup()
+
+-- record trash / paste / rename for `u` (lf's undo log)
+require("undo-log"):setup()
+
+-- modification time in the status bar (lf's eza line)
+Status:children_add(function()
+	local h = cx.active.current.hovered
+	local t = h and h.cha.mtime
+	if type(t) ~= "number" then
+		return ""
+	end
+	return ui.Line({ ui.Span(os.date("%d %b %H:%M", math.floor(t))):fg("#a6aebb"), " " })
+end, 600, Status.RIGHT)
+
 -- owner:group in the status bar (lf's eza ruler)
 Status:children_add(function()
 	local h = cx.active.current.hovered

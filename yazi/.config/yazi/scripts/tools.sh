@@ -6,7 +6,10 @@
 # Yazi's keymap.toml calls it as:   tools.sh <command> %h %s
 # The bodies below are copied from lfrc; a small shim at the top translates the
 # `lf -remote "send ..."` calls into `ya emit ...` (cd / reveal / open) and
-# direct function calls. Undo logging was dropped (Yazi has no undo).
+# direct function calls.
+#
+# Undo: Yazi's own trash / paste / rename are logged by plugins/undo-log.yazi,
+# the commands here log themselves, and `tools.sh undo` reverts the last entry.
 
 IFS=$'\n'                # lf: set ifs "\n"
 set -eu                  # lf: set shellopts '-eu'
@@ -16,9 +19,31 @@ spec=${1:-help}          # "name" or "name:arg1:arg2"  (lf: `map yc yank content
 cmd_name=${spec%%:*}
 cmd_args=""; [ "$spec" = "$cmd_name" ] || cmd_args=${spec#*:}
 f=${2:-}                 # lf's $f  (hovered file)
-shift 2 2>/dev/null || set --
+if [ $# -ge 2 ]; then shift 2; else set --; fi
+nargs=$#                 # how many selected/yanked files were really passed
 fx="$*"                  # lf's $fx (selection, or hovered file when none)
 [ -n "$fx" ] || fx=$f
+self=$(readlink -f -- "${BASH_SOURCE[0]}")
+
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/yazi"
+UNDO_LOG="$STATE_DIR/undo.log"
+SEP=$'\037'
+mkdir -p "$STATE_DIR"
+
+log_undo() { # log_undo <action> <field>...
+  local line=$1 a; shift
+  for a in "$@"; do
+    case $a in *$'\n'*|*"$SEP"*) return 0 ;; esac   # cannot be stored in a line-based log
+    line+="$SEP$a"
+  done
+  printf '%s\n' "$line" >> "$UNDO_LOG"
+}
+
+# Run a long job detached, so Yazi stays usable (lf's `&{{ }}`)
+background() { # background <spec>
+  set -f
+  setsid -f bash "$self" "$1" "$f" $fx >/dev/null 2>&1
+}
 
 _unq() { # unquote what the lf bodies pass to `cd` / `select`
   local s=$1
@@ -41,9 +66,10 @@ lf() {
     select)  ya emit reveal "$(_unq "$rest")" ;;
     open)    ya emit open ;;
     echo)    printf '%s\n' "$rest"; command -v notify-send >/dev/null && notify-send -a yazi "$rest" || true ;;
-    reload|clear|unselect|set|updir) : ;;                 # Yazi refreshes on its own
-    compress_run|video_gif_run|img_run)                   # prompt step -> worker step
-      local fn=${verb//-/_}; local IFS=' '; "$fn" $rest ;;
+    reload) ya emit plugin git-branch 2>/dev/null || true ;;  # files refresh by themselves
+    clear|unselect|set|updir) : ;;
+    compress_run|video_gif_run|img_run)                   # prompt step -> background worker
+      background "$verb:${rest// /:}" ;;
     *) : ;;
   esac
 }
@@ -103,7 +129,9 @@ mkscr() {
         *)              t=-b ;;
     esac
 
+    [ -e "$HOME/Scripts/$name" ] && existed=true || existed=false
     if out=$(mkscript -n -l "$l" "$t" "$name" 2>&1); then
+        $existed || log_undo mkscr "$HOME/Scripts/$name"
         lf -remote "send $id cd '~/Scripts/'"
     else
         printf '%s\n' "$out" | tail -n 1
@@ -154,8 +182,8 @@ chmod() {
   [ -z "$bits" ] && exit
   # Preview the result on a scratch copy of the mode before touching the file
   scratch=$(mktemp)
-  chmod --reference="$f" -- "$scratch"
-  if ! chmod "$bits" -- "$scratch" 2>/dev/null; then
+  command chmod --reference="$f" -- "$scratch"
+  if ! command chmod "$bits" -- "$scratch" 2>/dev/null; then
     rm -f "$scratch"
     echo "Invalid mode: $bits"
     exit 1
@@ -169,19 +197,30 @@ chmod() {
     y|Y|yes) ;;
     *) echo "Cancelled"; exit 0 ;;
   esac
-  chmod "$bits" "$f"
+  oldperms=$(stat -c %a -- "$f")
+  command chmod "$bits" "$f"
+  log_undo chmod "$oldperms" "$f"
   lf -remote 'send reload'
 }
 
 # ── extract ─────────────────────────────────────────────────────
 extract() {
   failed=
+  before=$(mktemp)
+  ls -A > "$before"
   for f in $fx; do
     if ! out=$(archives extract "$f" 2>&1); then
       failed=$(printf '%s\n' "$out" | grep '^Error' | tail -n 1 || true)
       [ -n "$failed" ] || failed="Extract failed: ${f##*/}"
     fi
   done
+  new=$(ls -A | grep -vxFf "$before" || true)
+  rm -f "$before"
+  if [ -n "$new" ]; then
+    set -f; paths=()
+    for n in $new; do paths+=("$PWD/$n"); done
+    log_undo extract "${paths[@]}"
+  fi
   lf -remote 'send reload'
   [ -z "$failed" ] || echo "$failed"
 }
@@ -200,6 +239,8 @@ archive() {
     echo "${err:-Archive failed}"
     exit 1
   fi
+  case "$out" in /*) path=$out ;; *) path="$PWD/$out" ;; esac
+  log_undo archive "$path"
   lf -remote 'send reload'
 }
 
@@ -255,9 +296,10 @@ extract_audio() {
         # Write to .part first so a failed run never leaves a broken mp3 behind
         if ffmpeg -nostdin -loglevel error -i "$src" -vn -map a:0 -c:a libmp3lame -q:a 2 -f mp3 "$out.part"; then
             mv -- "$out.part" "$out"
+            log_undo convert "$out"
             printf '%s\n' "$name" >> "$okf"
             if [ "${1:-}" = delete ]; then
-                trash-put -- "$src" || true
+                if trash-put -- "$src"; then log_undo trash "$src"; fi
             fi
         else
             rm -f -- "$out.part"
@@ -430,6 +472,7 @@ video_gif_run() {
             -vf "fps=$fps,scale=min($w\,iw):-1:flags=lanczos,split[s0][s1];[s0]palettegen=stats_mode=diff[p];[s1][p]paletteuse=dither=bayer:bayer_scale=5" \
             -loop 0 -f gif "$out.part"; then
             mv -- "$out.part" "$out"
+            log_undo convert "$out"
             printf '%s\n' "${out##*/}" >> "$okf"
         else
             rm -f -- "$out.part"
@@ -641,6 +684,7 @@ img_run() {
                 n=$((n + 1))
             done
             mv -- "$tmp" "$out"
+            log_undo convert "$out"
             printf '%s\n' "${out##*/}" >> "$okf"
         else
             rm -f -- "$tmp"
@@ -684,6 +728,7 @@ img_pdf() {
     [ $# -gt 0 ] || { echo "No image selected"; exit 0; }
 
     if err=$(magick "$@" -auto-orient "$name" 2>&1); then
+        log_undo convert "$PWD/$name"
         lf -remote "send $id reload"
         lf -remote "send $id select \"$PWD/$name\""
     else
@@ -719,6 +764,7 @@ pdf_merge() {
     [ $# -ge 2 ] || { echo "Select at least two PDFs"; exit 1; }
 
     if err=$(pdfunite "$@" "$name" 2>&1); then
+        log_undo convert "$PWD/$name"
         lf -remote "send $id reload"
         lf -remote "send $id select \"$PWD/$name\""
     else
@@ -749,7 +795,7 @@ scp() {
   if [ -n "$fx" ]; then
     printf '%s\n' "$fx" | xargs -d '\n' -I{} scp -P "$port" "{}" "$host"
   else
-    scp -P "$port" "$f" "$host"
+    command scp -P "$port" "$f" "$host"
   fi
 }
 
@@ -913,6 +959,7 @@ duplicate() {
             n=$((n + 1))
         done
         cp -r -- "$src" "$target"
+        log_undo duplicate "$target"
     done
     lf -remote "send $id reload"
 }
@@ -1072,8 +1119,8 @@ compare() {
 
 # ── dua ─────────────────────────────────────────────────────────
 dua() {
-    if command -v dua >/dev/null 2>&1; then
-        dua interactive "$PWD"
+    if type -P dua >/dev/null 2>&1; then
+        command dua interactive "$PWD"
     elif command -v dust >/dev/null 2>&1; then
         dust -r "$PWD" | ${PAGER:-less -R}
     else
@@ -1115,7 +1162,7 @@ rsync() {
         set -- "$@" "$src"
     done
 
-    changes=$(rsync --dry-run --itemize-changes "$@" "$dest")
+    changes=$(command rsync --dry-run --itemize-changes "$@" "$dest")
     [ -n "$changes" ] || { echo "Already up to date."; exit 0; }
     printf '%s\n' "$changes" | ${PAGER:-less}
 
@@ -1126,8 +1173,319 @@ rsync() {
         *) echo "Cancelled"; exit 0 ;;
     esac
 
-    rsync --info=progress2 "$@" "$dest"
+    command rsync --info=progress2 "$@" "$dest"
     lf -remote "send $id reload"
+}
+
+# ── mkdir / mkfile (logged for undo) ────────────────────────────
+mkdir_prompt() {
+    printf " Directory name: "
+    read -r name
+    [ -n "$name" ] || exit 0
+    [ -e "$name" ] && existed=true || existed=false
+    mkdir -pv -- "$name"
+    case "$name" in /*) path=$name ;; *) path="$PWD/$name" ;; esac
+    $existed || log_undo mkdir "$path"
+    ya emit reveal "$path"
+}
+
+mkfile_prompt() {
+    printf " File name: "
+    read -r name
+    [ -n "$name" ] || exit 0
+    [ -e "$name" ] && existed=true || existed=false
+    touch -- "$name"
+    case "$name" in /*) path=$name ;; *) path="$PWD/$name" ;; esac
+    $existed || log_undo mkfile "$path"
+    ya emit reveal "$path"
+}
+
+# ── rename (name or s/pattern/replacement/) ─────────────────────
+rename_file() {
+    old="$f"
+    oldname=$(basename -- "$old")
+    dir=$(dirname -- "$old")
+
+    printf " Rename %s\n New name or substitution (s/pattern/replacement/): " "$oldname"
+    IFS= read -r input
+    [ -n "$input" ] || exit 0
+
+    case "$input" in
+        s/*)
+            if ! newname=$(printf '%s\n' "$oldname" | sed -e "$input"); then
+                echo "Invalid substitution."
+                exit 1
+            fi
+            ;;
+        *) newname="$input" ;;
+    esac
+
+    case "$newname" in
+        ""|.|..|*/*) echo "Invalid filename: $newname" >&2; exit 1 ;;
+    esac
+
+    [ "$newname" != "$oldname" ] || exit 0
+    newpath="$dir/$newname"
+
+    if [ -e "$newpath" ] || [ -L "$newpath" ]; then
+        echo "Target exists: $newpath" >&2
+        exit 1
+    fi
+
+    mv -- "$old" "$newpath"
+    log_undo rename "$old" "$newpath"
+    ya emit reveal "$newpath"
+}
+
+# ── bulk_rename (selection, else every non-hidden file) ─────────
+bulk_rename() {
+    olds=$(mktemp)
+    names=$(mktemp)
+    edited=$(mktemp)
+    tg=$(mktemp)
+    chg=$(mktemp)
+    stage=$(mktemp -d "$PWD/.bulk_rename.XXXXXX")
+
+    cleanup() {
+        rm -f "$olds" "$names" "$edited" "$tg" "$chg"
+        rmdir "$stage" 2>/dev/null || true
+    }
+    trap cleanup EXIT
+    trap 'exit 1' HUP INT TERM
+
+    # Full paths of the files to rename
+    if [ "$nargs" -gt 0 ]; then
+        printf '%s\n' "$fx"
+    else
+        find "$PWD" -mindepth 1 -maxdepth 1 ! -name '.*' | sort
+    fi > "$olds"
+
+    [ -s "$olds" ] || { echo "Nothing to rename." >&2; exit 1; }
+
+    # The editor shows basenames only
+    sed 's|.*/||' "$olds" > "$names"
+    cp "$names" "$edited"
+    eval "${EDITOR:-nvim} \"\$edited\""
+
+    # Abort if the number of lines changed
+    [ "$(wc -l < "$names")" -eq "$(wc -l < "$edited")" ] || {
+        echo "Rename aborted: line count changed." >&2
+        exit 1
+    }
+
+    # Validate names and build full target paths
+    while IFS= read -r old <&3 && IFS= read -r new <&4; do
+        case "$new" in
+            ""|.|..|*/*) echo "Invalid filename: $new" >&2; exit 1 ;;
+        esac
+        printf '%s/%s\n' "${old%/*}" "$new"
+    done 3< "$olds" 4< "$edited" > "$tg"
+
+    dup=$(sort "$tg" | uniq -d | head -n 1)
+    [ -z "$dup" ] || { echo "Duplicate target: ${dup##*/}" >&2; exit 1; }
+
+    # Find which files are actually changing
+    while IFS= read -r old <&3 && IFS= read -r new <&4; do
+        [ "${old##*/}" = "$new" ] || printf '%s\n' "$old"
+    done 3< "$olds" 4< "$edited" > "$chg"
+
+    [ -s "$chg" ] || { echo "No changes."; exit 0; }
+
+    # Reject targets that exist and aren't being moved out of the way
+    while IFS= read -r old <&3 && IFS= read -r new <&4; do
+        [ "${old##*/}" = "$new" ] && continue
+        t="${old%/*}/$new"
+        if [ -e "$t" ] || [ -L "$t" ]; then
+            grep -qxF -- "$t" "$chg" || { echo "Target exists: $t" >&2; exit 1; }
+        fi
+    done 3< "$olds" 4< "$edited"
+
+    echo "Rename preview:"
+    while IFS= read -r old <&3 && IFS= read -r new <&4; do
+        [ "${old##*/}" = "$new" ] && continue
+        printf '  %s  ->  %s\n' "${old##*/}" "$new"
+    done 3< "$olds" 4< "$edited"
+    printf 'Apply these renames? [y/N] '
+    read -r ans
+    case "$ans" in
+        y|Y|yes) ;;
+        *) echo "Rename aborted."; exit 0 ;;
+    esac
+
+    # Phase 1: stage changed originals (allows swaps and cycles)
+    i=0
+    while IFS= read -r old <&3 && IFS= read -r new <&4; do
+        i=$((i + 1))
+        [ "${old##*/}" = "$new" ] || mv -- "$old" "$stage/$i"
+    done 3< "$olds" 4< "$edited"
+
+    # Phase 2: move into final names
+    i=0
+    pairs=()
+    while IFS= read -r old <&3 && IFS= read -r new <&4; do
+        i=$((i + 1))
+        [ "${old##*/}" = "$new" ] && continue
+        mv -- "$stage/$i" "${old%/*}/$new" || {
+            echo "Move failed; remaining files are in $stage" >&2
+            exit 1
+        }
+        pairs+=("$old" "${old%/*}/$new")
+    done 3< "$olds" 4< "$edited"
+
+    log_undo bulk_rename "${pairs[@]}"
+    ya emit escape --select
+}
+
+# ── symlink the yanked files here (":symlink rel" = relative) ───
+symlink() {
+    [ "$nargs" -gt 0 ] || { echo "Nothing copied or cut."; exit 1; }
+    flags=-s
+    [ "${1:-}" != rel ] || flags=-sr
+    set -f
+    made=()
+    for src in $fx; do
+        base=$(basename -- "$src")
+        target="$PWD/$base"
+        n=1
+        while [ -e "$target" ] || [ -L "$target" ]; do
+            target="$PWD/${base}_$n"
+            n=$((n + 1))
+        done
+        command ln "$flags" -- "$src" "$target"
+        made+=("$target")
+    done
+    for t in "${made[@]}"; do log_undo link "$t"; done
+}
+
+# ── zoxide query (lf :z) ────────────────────────────────────────
+zq() {
+    printf " z "
+    read -r query
+    [ -n "$query" ] || exit 0
+    IFS=' ' read -r -a words <<< "$query"
+    result=$(zoxide query --exclude "$PWD" -- "${words[@]}")
+    ya emit cd "$result"
+}
+
+# ── fileinfo ────────────────────────────────────────────────────
+fileinfo() {
+    {
+        stat -- "$f"
+        echo
+        file --brief -- "$f"
+        echo
+        if command -v exiftool >/dev/null 2>&1; then
+            exiftool "$f" 2>/dev/null || true
+        elif command -v mediainfo >/dev/null 2>&1; then
+            mediainfo "$f" 2>/dev/null || true
+        fi
+    } | less -R
+}
+
+# ── undo ────────────────────────────────────────────────────────
+pop_log() { sed -i '$d' "$UNDO_LOG"; }
+
+# Undo cannot proceed: say why, and let a stale entry be discarded
+undo_fail() {
+    printf '%s\n' "$1"
+    printf 'Drop this entry from the undo history? [y/N] '
+    read -r ans || ans=
+    case "$ans" in y|Y|yes) pop_log ;; esac
+    exit 0
+}
+
+# Remove something an earlier action created. It goes to the trash, not rm.
+discard() {
+    command -v trash-put >/dev/null 2>&1 || undo_fail "trash-put is needed to undo this (install trash-cli)."
+    for p in "$@"; do
+        if [ -e "$p" ] || [ -L "$p" ]; then trash-put -- "$p"; fi
+    done
+}
+
+# Put the newest trashed copy of $1 back (XDG trash, home or per-mount)
+untrash() {
+    local path=$1 info dir top enc dec date best= bestdate= uid
+    uid=$(id -u)
+    top=$(df --output=target -- "$(dirname -- "$path")" 2>/dev/null | tail -n 1)
+    for dir in "${XDG_DATA_HOME:-$HOME/.local/share}/Trash" "${top%/}/.Trash-$uid" "${top%/}/.Trash/$uid"; do
+        for info in "$dir"/info/*.trashinfo; do
+            [ -f "$info" ] || continue
+            enc=$(sed -n 's/^Path=//p' "$info" | head -n 1)
+            enc=${enc//\\/%5C}
+            printf -v dec '%b' "${enc//%/\\x}"
+            case $dec in /*) ;; *) dec="${top%/}/$dec" ;; esac   # per-mount trash stores relative paths
+            [ "$dec" = "$path" ] || continue
+            date=$(sed -n 's/^DeletionDate=//p' "$info" | head -n 1)
+            if [[ -z $best || $date > $bestdate ]]; then best=$info; bestdate=$date; fi
+        done
+    done
+    [ -n "$best" ] || return 1
+    local name=${best##*/}; name=${name%.trashinfo}
+    mkdir -p -- "$(dirname -- "$path")"
+    mv -n -- "${best%/info/*}/files/$name" "$path"
+    rm -f -- "$best"
+}
+
+# Move pairs back: restore_pairs <old> <new> ...  (all checks before any change)
+restore_pairs() {
+    local -a olds=() news=()
+    while [ $# -ge 2 ]; do olds+=("$1"); news+=("$2"); shift 2; done
+    local i j ok stage
+    for i in "${!news[@]}"; do
+        [ -e "${news[i]}" ] || [ -L "${news[i]}" ] || undo_fail "Cannot undo: missing ${news[i]}"
+        if [ -e "${olds[i]}" ] || [ -L "${olds[i]}" ]; then
+            # occupied is fine only if this same undo moves that file away (swaps)
+            ok=
+            for j in "${!news[@]}"; do [ "${news[j]}" != "${olds[i]}" ] || ok=1; done
+            [ -n "$ok" ] || undo_fail "Cannot undo: target exists: ${olds[i]}"
+        fi
+    done
+    stage=$(mktemp -d "$(dirname -- "${news[0]}")/.yazi_undo.XXXXXX")
+    for i in "${!news[@]}"; do mv -- "${news[i]}" "$stage/$i"; done
+    for i in "${!olds[@]}"; do
+        mv -- "$stage/$i" "${olds[i]}" || { echo "Undo failed; files are in $stage"; exit 1; }
+    done
+    rmdir -- "$stage"
+}
+
+undo() {
+    [ -s "$UNDO_LOG" ] || { echo "Nothing to undo."; sleep 1; return 0; }
+    local last action p
+    local -a fields=()
+    last=$(tail -n 1 "$UNDO_LOG")
+    IFS=$SEP read -r -a fields <<< "$last"
+    action=${fields[0]}
+    set -- "${fields[@]:1}"
+    [ $# -gt 0 ] || undo_fail "Empty undo entry."
+
+    case "$action" in
+        move|rename|bulk_rename) restore_pairs "$@" ;;
+        copy|duplicate|convert|mkscr|extract) discard "$@" ;;
+        link)
+            [ -L "$1" ] || undo_fail "Not removed (no longer a symlink): $1"
+            rm -f -- "$1" ;;
+        archive) discard "$1" ;;
+        chmod) command chmod "$1" -- "$2" || undo_fail "Cannot restore mode of $2" ;;
+        mkdir) rmdir -- "$1" 2>/dev/null || undo_fail "Not removed (missing or not empty): $1" ;;
+        mkfile)
+            [ -f "$1" ] && [ ! -s "$1" ] || undo_fail "Not removed (missing or has content): $1"
+            rm -f -- "$1" ;;
+        trash)
+            local missing=
+            for p in "$@"; do
+                if [ -e "$p" ] || [ -L "$p" ]; then missing+=" [exists: $p]"; continue; fi
+                untrash "$p" || missing+=" [not in trash: $p]"
+            done
+            [ -z "$missing" ] || undo_fail "Could not restore:$missing" ;;
+        *) undo_fail "Unknown undo entry: $action" ;;
+    esac
+    pop_log
+    ya emit plugin git-branch 2>/dev/null || true
+}
+
+undo_history() {
+    [ -s "$UNDO_LOG" ] || { printf "Undo history is empty. Press Enter to continue..."; read -r _; return 0; }
+    tail -n 40 "$UNDO_LOG" | tr '\037' ' ' | cat -n | ${PAGER:-less}
 }
 
 # ── dispatcher ───────────────────────────────────────────────────────────────
@@ -1137,10 +1495,18 @@ case $cmd_name in
 esac
 fn=${cmd_name//-/_}
 case $fn in   # commands whose output would flash past: wait for Enter
-  checksum|du_sort|git_pull|git_push|git_commit|git_stash|git_stash_pop|git_add|git_unstage|git_discard|extract|archive|scp|rsync|trash_empty|trash_restore|find_dupes|compare|mkscr|mkproj|mount_dev|umount_dev) PAUSE=1 ;;
+  checksum|git_pull|git_push|git_commit|git_stash|git_stash_pop|git_add|git_unstage|git_discard|extract|archive|scp|rsync|trash_empty|trash_restore|compare|mkscr|mkproj|mount_dev|umount_dev) PAUSE=1 ;;
 esac
 if ! declare -F "$fn" >/dev/null; then echo "tools.sh: unknown command '$cmd_name'"; sleep 2; exit 1; fi
 IFS=':'; set -- $cmd_args; IFS=$'\n'
-rc=0; ( "$fn" "$@" ) || rc=$?
-if [ "${PAUSE:-0}" = 1 ] || [ $rc -ne 0 ]; then printf '\n[press Enter to return to yazi] '; read -r _ || true; fi
+# Run outside any `||` / `if`, so `set -e` stays active inside the function
+set +e
+( set -e; "$fn" "$@" )
+rc=$?
+set -e
+[ $rc -ne 130 ] || exit 0          # cancelled in fzf or with Ctrl-C
+case $fn in fzf_*) [ $rc -ne 1 ] || exit 0 ;; esac
+if [ "${PAUSE:-0}" = 1 ] || [ $rc -ne 0 ]; then
+  if [ -t 0 ]; then printf '\n[press Enter to return to yazi] '; read -r _ || true; fi
+fi
 exit $rc

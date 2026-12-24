@@ -44,11 +44,11 @@ prepend_keymap = [
 	{ on = [
 		"m",
 		"d",
-	], run = "create --dir", desc = "Make directory" },
+	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh mkdir_prompt %h %s", desc = "Make directory" },
 	{ on = [
 		"m",
 		"f",
-	], run = "create", desc = "Make file" },
+	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh mkfile_prompt %h %s", desc = "Make file" },
 	{ on = [
 		"m",
 		"s",
@@ -194,7 +194,7 @@ prepend_keymap = [
 	{ on = [
 		"g",
 		"z",
-	], run = "plugin zoxide", desc = "zoxide jump" },
+	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh zq %h %s", desc = "zoxide: jump to query" },
 	{ on = [
 		"g",
 		"Z",
@@ -290,15 +290,15 @@ prepend_keymap = [
 	{ on = [
 		"s",
 		"l",
-	], run = "link", desc = "Symlink yanked files (absolute)" },
+	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh symlink %h %y", desc = "Symlink yanked files (absolute)" },
 	{ on = [
 		"s",
 		"L",
-	], run = "link --relative", desc = "Symlink yanked files (relative)" },
+	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh symlink:rel %h %y", desc = "Symlink yanked files (relative)" },
 	{ on = [
 		"s",
 		"f",
-	], run = "spot", desc = "File info" },
+	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh fileinfo %h %s", desc = "File info (stat / file / exiftool)" },
 	{ on = [
 		"s",
 		"h",
@@ -347,4 +347,15 @@ prepend_keymap = [
 		"b",
 		"u",
 	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh umount_dev %h %s", desc = "Unmount device" },
+
+	# ── Ported from lfrc: undo, rename, glob selection, clipboard
+	{ on = [ "u" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh undo %h %s", desc = "Undo last action" },
+	{ on = [ "e", "u" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh undo_history %h %s", desc = "Undo history" },
+	{ on = [ "r" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh rename_file %h %s", desc = "Rename (name or s/a/b/)" },
+	{ on = [ "R" ], run = "plugin lfport bulk-rename", desc = "Bulk rename (selection or all)" },
+	{ on = [ "s", "g" ], run = "plugin lfport select", desc = "Select by glob" },
+	{ on = [ "s", "G" ], run = "plugin lfport unselect", desc = "Unselect by glob" },
+	{ on = [ "s", "x" ], run = "plugin lfport select-ext", desc = "Select same extension" },
+	{ on = [ "y", "c" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh yank:content %h %s", desc = "Copy file contents to clipboard" },
+	{ on = [ "y", "i" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh yank:image %h %s", desc = "Copy image to clipboard" },
 ]

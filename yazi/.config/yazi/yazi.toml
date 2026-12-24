@@ -7,6 +7,7 @@ show_hidden = true     # lf: set hidden true
 sort_sensitive = false # lf: set ignorecase true
 scrolloff = 10         # lf: set scrolloff 10
 show_symlink = true
+sort_by = "natural"    # lf: default sortby natural
 
 [preview]
 tab_size = 4
@@ -78,16 +79,24 @@ prepend_fetchers = [
 # Ports of lf's `preview` script. Images, video, pdf, archives, fonts, code and
 # json are handled by Yazi natively (thumbnails/kitty/sixel included).
 prepend_previewers = [
-	{ url = "*.md", run = 'piper -- CLICOLOR_FORCE=1 glow -s dark -w=$w "$1"' },
-	{ url = "*.{html,htm}", run = 'piper -- w3m -dump "$1"' },
-	{ url = "*.docx", run = 'piper -- docx2txt "$1" -' },
-	{ url = "*.doc", run = 'piper -- catdoc "$1"' },
-	{ url = "*.{odt,ods,odp,sxw}", run = 'piper -- odt2txt "$1"' },
-	{ url = "*.{xls,xlsx}", run = 'piper -- ssconvert --export-type=Gnumeric_stf:stf_csv "$1" fd://1' },
-	{ url = "*.torrent", run = 'piper -- transmission-show "$1"' },
-	{ url = "*.{yaml,yml}", run = 'piper -- yq -C . "$1"' },
-	{ mime = "audio/*", run = 'piper -- exiftool "$1"' },
-	{ url = "*.[1-8]", run = 'piper -- man -l "$1" | col -b' },
+	{ url = "*.md", run = 'piper -- CLICOLOR_FORCE=1 glow -s dark -w=$w "$1" 2>/dev/null || mdcat "$1" 2>/dev/null || bat -p --color=always "$1"' },
+	{ url = "*.{html,htm}", run = 'piper -- w3m -dump "$1" 2>/dev/null || lynx -dump "$1" 2>/dev/null || elinks -dump "$1" 2>/dev/null || bat -p --color=always "$1"' },
+	{ url = "*.docx", run = 'piper -- docx2txt "$1" - 2>/dev/null || unzip -p "$1" word/document.xml | sed "s#</w:p>#\n#g; s/<[^>]*>//g"' },
+	{ url = "*.doc", run = 'piper -- catdoc "$1" 2>/dev/null || exiftool "$1"' },
+	{ url = "*.{odt,ods,odp,sxw}", run = 'piper -- odt2txt "$1" 2>/dev/null || exiftool "$1"' },
+	{ url = "*.{xls,xlsx}", run = 'piper -- ssconvert --export-type=Gnumeric_stf:stf_csv "$1" fd://1 2>/dev/null || exiftool "$1"' },
+	{ url = "*.torrent", run = 'piper -- transmission-show "$1" 2>/dev/null || exiftool "$1"' },
+	{ url = "*.iso", run = 'piper -- iso-info --no-header -l "$1" 2>/dev/null || isoinfo -d -i "$1" 2>/dev/null || exiftool "$1"' },
+	{ url = "*.epub", run = "thumb epub-thumbnailer" },
+	{ url = "*.{cbz,cbr,cbt}", run = "thumb comicthumb" },
+	{ url = "*.{o,obj}", run = 'piper -- nm "$1" 2>/dev/null || xxd -l 65536 "$1"' },
+	{ url = "*.ino", run = 'piper -- bat -p --color=always --language=cpp "$1" 2>/dev/null || batcat -p --color=always --language=cpp "$1" 2>/dev/null || cat "$1"' },
+	{ url = "*.{yaml,yml}", run = 'piper -- yq -C . "$1" 2>/dev/null || bat -p --color=always "$1"' },
+	{ mime = "audio/*", run = 'piper -- exiftool "$1" 2>/dev/null || ffprobe -hide_banner -loglevel error -show_entries format=duration,bit_rate:stream=codec_name -of default=noprint_wrappers=1 "$1"' },
+	{ url = "*.[1-8]", run = 'piper -- man -l "$1" 2>/dev/null | col -b' },
+	# Keep last: git diff for modified tracked text files, else the normal code preview
+	{ mime = "text/*", run = "git-diff" },
+	{ mime = "application/{javascript,mbox,wine-extension-ini}", run = "git-diff" },
 ]
 append_previewers = [
 	# Hex dump fallback for binary/unmatched files (replaces the default file-only fallback;
