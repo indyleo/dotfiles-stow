@@ -406,6 +406,16 @@ local function toggle_comment_range(start_line, end_line, mode)
 
   local line_prefix, line_suffix = get_commentstrings_for_ft(ft)
   local use_block = (block_variant ~= nil) and (#body >= BLOCK_THRESHOLD)
+  if use_block then
+    local commented = line_prefix ~= ""
+    for _, line in ipairs(body) do
+      if not line:match "^%s*$" and not is_line_commented(line, line_prefix, line_suffix) then
+        commented = false
+        break
+      end
+    end
+    use_block = not commented
+  end
 
   if DEV_MODE then
     debug(string.format("ft=%s use_block=%s lines=%d", ft, tostring(use_block), #body))
@@ -601,6 +611,16 @@ M.toggle_range = function(start_line, end_line, bufnr)
   end
 
   return true, api.nvim_buf_get_changedtick(bufnr) ~= tick
+end
+
+-- The comment markers this file uses for `bufnr`, for code that needs to read
+-- comments back (the aerial outline). Returns line_prefix, line_suffix, block.
+M.markers = function(bufnr)
+  return vim.api.nvim_buf_call(bufnr, function()
+    local ft = vim.bo.filetype
+    local prefix, suffix = get_commentstrings_for_ft(ft)
+    return prefix, suffix, block_map[ft]
+  end)
 end
 
 -- Entry points -----------------------------------------------------

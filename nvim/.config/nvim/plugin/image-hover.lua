@@ -578,20 +578,6 @@ function M.setup(opts)
   set_highlights()
   api.nvim_clear_autocmds { group = aug }
 
-  api.nvim_create_autocmd("CursorMoved", { group = aug, callback = on_cursor_moved })
-  api.nvim_create_autocmd({ "InsertEnter", "BufLeave", "WinLeave", "WinScrolled", "VimResized" }, {
-    group = aug,
-    callback = function()
-      M.close()
-    end,
-  })
-  api.nvim_create_autocmd("ModeChanged", {
-    group = aug,
-    pattern = "n:*",
-    callback = function()
-      M.close()
-    end,
-  })
   -- Refresh highlight links after a colorscheme change. Scheduled so
   -- theme.lua's own ColorScheme handler (which republishes
   -- _G.__colorscheme_palette and runs ":hi clear") completes first.
@@ -616,12 +602,6 @@ function M.setup(opts)
     end,
   })
 
-  if cfg.trigger == "mouse" or cfg.trigger == "both" then
-    vim.o.mousemoveevent = true
-    vim.keymap.set("n", "<MouseMove>", on_mouse_moved, { desc = "image-hover: mouse hover", silent = true })
-  else
-    pcall(vim.keymap.del, "n", "<MouseMove>")
-  end
   return M
 end
 
@@ -639,13 +619,17 @@ api.nvim_create_user_command("ImageHoverWipe", function()
   vim.cmd "redraw!"
 end, { desc = "Delete every kitty image still on screen" })
 
-api.nvim_create_user_command("ImageHoverToggle", function()
-  cfg.enabled = not cfg.enabled
-  if not cfg.enabled then
+-- Triggers are wired up by plugin/preview.lua.
+M.hooks = {
+  moved = on_cursor_moved,
+  mouse = on_mouse_moved,
+  close = function()
     M.close()
-  end
-  vim.notify("image-hover " .. (cfg.enabled and "enabled" or "disabled"))
-end, { desc = "Toggle image hover" })
+  end,
+  toggle = function(enabled)
+    cfg.enabled = enabled
+  end,
+}
 
 set_highlights()
 api.nvim_create_autocmd("VimEnter", {

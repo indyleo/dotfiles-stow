@@ -538,9 +538,7 @@ local function stop_hover()
   hover_key = nil
 end
 
-api.nvim_create_autocmd("CursorMoved", {
-  group = group,
-  callback = function()
+local function on_cursor_moved()
     if not config.hover then
       return
     end
@@ -575,17 +573,23 @@ api.nvim_create_autocmd("CursorMoved", {
         end
       end)
     )
-  end,
-})
+end
 
-api.nvim_create_autocmd({ "InsertEnter", "BufLeave", "WinLeave" }, {
-  group = group,
-  callback = function()
+-- Triggers are wired up by plugin/preview.lua.
+M.hooks = {
+  moved = on_cursor_moved,
+  close = function()
     if viewer and viewer.hover then
       stop_hover()
     end
   end,
-})
+  toggle = function(enabled)
+    config.hover = enabled
+    if not enabled then
+      stop_hover()
+    end
+  end,
+}
 
 api.nvim_create_autocmd("WinClosed", {
   group = group,

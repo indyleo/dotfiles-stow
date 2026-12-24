@@ -178,8 +178,6 @@ map("n", "<leader>cT", ":TodoToggle<CR>", "Todo highlight: toggle")
 map("n", "<leader>hl", ":nohlsearch<CR>", "Clear highlights")
 
 -- Increment/Decrement numbers
-map("n", "a", "<C-a>", "Increment number")
-map("n", "q", "<C-x>", "Decrement number")
 
 -- Commenting
 map("n", "<leader>/", ":ToggleComment<CR>", "Toggle comment")
@@ -205,7 +203,7 @@ map("n", "<leader>jj", ":Jump<CR>", "Jump to search mark")
 map("n", "<leader>jw", ":JumpWord<CR>", "Jump to word prefix")
 
 -- Find & Replace
-map("n", "<c-r>", ":FindReplace<CR>", "Find and replace in current file")
+map("n", "<leader>sr", ":FindReplace<CR>", "Find and replace in current file")
 
 -- Test runner (plugin/runner.lua)
 map("n", "<leader>Tt", ":TestRun<CR>", "Test: project")

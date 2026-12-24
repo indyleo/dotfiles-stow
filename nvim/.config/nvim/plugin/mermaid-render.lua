@@ -513,32 +513,6 @@ function M.setup(opts)
   set_highlights()
   api.nvim_clear_autocmds { group = aug }
 
-  api.nvim_create_autocmd("CursorMoved", { group = aug, callback = on_cursor_moved })
-  api.nvim_create_autocmd({ "InsertEnter", "BufLeave", "WinLeave", "WinScrolled", "VimResized", "TextChanged" }, {
-    group = aug,
-    callback = function()
-      M.close()
-    end,
-  })
-  api.nvim_create_autocmd("ModeChanged", {
-    group = aug,
-    callback = function()
-      if not normal_mode() then
-        M.close()
-      end
-    end,
-  })
-  -- Back in normal mode inside a block: show again after the delay.
-  api.nvim_create_autocmd("InsertLeave", {
-    group = aug,
-    callback = function()
-      if cfg.trigger ~= "mouse" then
-        triggers.schedule(function()
-          evaluate(cursor_ctx())
-        end, cfg.delay_ms)
-      end
-    end,
-  })
   api.nvim_create_autocmd("BufUnload", {
     group = aug,
     callback = function(ev)
@@ -569,12 +543,6 @@ function M.setup(opts)
     end,
   })
 
-  if cfg.trigger == "mouse" or cfg.trigger == "both" then
-    vim.o.mousemoveevent = true
-    vim.keymap.set("n", "<MouseMove>", on_mouse_moved, { desc = "mermaid-render: mouse hover", silent = true })
-  else
-    pcall(vim.keymap.del, "n", "<MouseMove>")
-  end
   return M
 end
 
@@ -603,6 +571,26 @@ api.nvim_create_user_command("MermaidOpen", function()
     end
   end)
 end, { desc = "Open the rendered PNG of the block under cursor" })
+
+-- Triggers are wired up by plugin/preview.lua.
+M.hooks = {
+  moved = on_cursor_moved,
+  mouse = on_mouse_moved,
+  close = function()
+    M.close()
+  end,
+  -- back in normal mode inside a block: show it again after the delay
+  insert_leave = function()
+    if cfg.trigger ~= "mouse" then
+      triggers.schedule(function()
+        evaluate(cursor_ctx())
+      end, cfg.delay_ms)
+    end
+  end,
+  toggle = function(enabled)
+    cfg.enabled = enabled
+  end,
+}
 
 set_highlights()
 api.nvim_create_autocmd("VimEnter", {

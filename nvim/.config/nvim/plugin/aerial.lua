@@ -177,6 +177,7 @@ local function apply_highlights()
     AerialRange = { bg = color "bg2" },
     AerialPick = { fg = color "purple", bold = true },
     AerialMore = { fg = color "yellow", bold = true },
+    AerialCommented = { fg = color "fg4", italic = true, strikethrough = true },
   }
   for kind in pairs(kind_icons) do
     groups["AerialIcon" .. kind] = { fg = color(kind_colors[kind] or "fg3") }
@@ -264,8 +265,15 @@ local needs_body = {
 
 local container_kinds = { Class = true, Struct = true, Interface = true }
 
-local function ts_symbols(buf)
-  local ok, parser = pcall(vim.treesitter.get_parser, buf, nil, { error = false })
+-- `source`: parse this string (in the buffer's language) instead of the buffer.
+local function ts_symbols(buf, source)
+  local ok, parser
+  if source then
+    local lang = vim.treesitter.language.get_lang(vim.bo[buf].filetype) or vim.bo[buf].filetype
+    ok, parser = pcall(vim.treesitter.get_string_parser, source, lang)
+  else
+    ok, parser = pcall(vim.treesitter.get_parser, buf, nil, { error = false })
+  end
   if not ok or not parser then
     return nil
   end
@@ -276,7 +284,7 @@ local function ts_symbols(buf)
   end
 
   local function text(node)
-    return vim.treesitter.get_node_text(node, buf)
+    return vim.treesitter.get_node_text(node, source or buf)
   end
 
   local function field(node, name)
@@ -382,6 +390,7 @@ local function ts_symbols(buf)
       end
       local row, col = name_node:range()
       item = new_item(name, kind, parent, start_row, end_row, row, col)
+      item.broken = node:has_error()
       table.insert(parent and parent.children or out, item)
     end
     for child in node:iter_children() do
@@ -456,6 +465,132 @@ local function lsp_clients(buf)
   return vim.lsp.get_clients { bufnr = buf, method = "textDocument/documentSymbol" }
 end
 
+-- ---- commented-out symbols ----
+-- Commented code is read back by stripping the comment markers and parsing what
+-- is left, so it shows up however it was commented and survives reopening.
+local MAX_COMMENT_LINES = 500
+
+-- Contiguous runs of commented text: { row = first content row, lines = {...} }
+local function comment_runs(buf)
+  local comment = package.loaded["comment"]
+  if not (comment and comment.markers) then
+    return {}
+  end
+  local prefix, suffix, block = comment.markers(buf)
+  local lines = api.nvim_buf_get_lines(buf, 0, -1, false)
+  local runs, current = {}, nil
+  local i = 1
+  while i <= #lines do
+    local indent, rest = lines[i]:match "^(%s*)(.*)$"
+    local closing
+    if block and vim.trim(rest) == block.prefix then
+      for j = i + 1, math.min(#lines, i + MAX_COMMENT_LINES) do
+        if vim.trim(lines[j]) == block.suffix then
+          closing = j
+          break
+        end
+      end
+    end
+    if closing then
+      runs[#runs + 1] = { row = i, lines = vim.list_slice(lines, i + 1, closing - 1) }
+      current, i = nil, closing
+    elseif prefix ~= "" and suffix == "" and vim.startswith(rest, prefix) then
+      if not current or #current.lines >= MAX_COMMENT_LINES then
+        current = { row = i - 1, lines = {} }
+        runs[#runs + 1] = current
+      end
+      current.lines[#current.lines + 1] = indent .. rest:sub(#prefix + 1):gsub("^ ", "")
+    else
+      current = nil
+    end
+    i = i + 1
+  end
+  return runs
+end
+
+local function mark_commented(item, offset, parent)
+  item.commented, item.parent = true, parent
+  item.lnum, item.end_lnum, item.row = item.lnum + offset, item.end_lnum + offset, item.row + offset
+  item.key = (parent and parent.key .. "/" or "") .. item.kind .. ":" .. item.name
+  for _, child in ipairs(item.children) do
+    mark_commented(child, offset, item)
+  end
+end
+
+local function commented_symbols(buf)
+  local found = {}
+  local js = vim.bo[buf].filetype:match "^javascript" or vim.bo[buf].filetype:match "^typescript"
+  for _, run in ipairs(comment_runs(buf)) do
+    local covered = 0
+    for i, first in ipairs(run.lines) do
+      if i > covered and first:match "[%w_#]" then
+        -- dedent so an indented (e.g. python method) definition parses alone
+        local indent = #first:match "^%s*"
+        local chunk = {}
+        for j = i, #run.lines do
+          local line = run.lines[j]
+          if line:match "%S" and #line:match "^%s*" < indent then
+            break
+          end
+          chunk[#chunk + 1] = line:sub(indent + 1)
+        end
+        local source = table.concat(chunk, "\n")
+        local item, skip = (ts_symbols(buf, source) or {})[1], 0
+        if js and not (item and item.lnum == 0 and not item.broken) then
+          -- class methods only parse inside a class
+          local class = (ts_symbols(buf, "class _ {\n" .. source .. "\n}") or {})[1]
+          item, skip = class and class.children[1], 1
+        end
+        if item and item.lnum == skip and not item.broken then
+          mark_commented(item, run.row + i - 1 - skip)
+          item.col = item.col + indent
+          found[#found + 1] = item
+          covered = item.end_lnum - run.row + 1
+        end
+      end
+    end
+  end
+  return found
+end
+
+local function drop_commented(items)
+  for i = #items, 1, -1 do
+    if items[i].commented then
+      table.remove(items, i)
+    else
+      drop_commented(items[i].children)
+    end
+  end
+end
+
+-- Slot each commented symbol under the live symbol that contains it.
+local function add_commented(buf, symbols)
+  drop_commented(symbols)
+  for _, item in ipairs(commented_symbols(buf)) do
+    local list, parent = symbols, nil
+    local i = 1
+    while i <= #list do
+      local other = list[i]
+      if not other.commented and other.lnum < item.lnum and item.end_lnum <= other.end_lnum then
+        list, parent, i = other.children, other, 1
+      else
+        i = i + 1
+      end
+    end
+    item.parent = parent
+    item.key = (parent and parent.key .. "/" or "") .. item.kind .. ":" .. item.name
+    local at = #list + 1
+    for n, other in ipairs(list) do
+      if other.lnum > item.lnum then
+        at = n
+        break
+      end
+    end
+    table.insert(list, at, item)
+  end
+  return symbols
+end
+
 -- ---- cache ----
 local function supported(buf)
   return api.nvim_buf_is_valid(buf)
@@ -482,6 +617,9 @@ local function refresh(buf)
     cache.backend = "treesitter"
   end
 
+  add_commented(buf, cache.symbols) -- LSP results may predate this edit
+  cache.tick = api.nvim_buf_get_changedtick(buf)
+
   if has_lsp then
     cache.req = cache.req + 1
     local id = cache.req
@@ -492,11 +630,15 @@ local function refresh(buf)
       for _, response in pairs(results) do
         local symbols = response.result and #response.result > 0 and lsp_symbols(response.result, buf)
         if symbols and #symbols > 0 then
-          cache.symbols = symbols
+          cache.symbols = add_commented(buf, symbols)
           cache.backend = "lsp"
-          break
+          render_buffer(buf)
+          return
         end
       end
+      -- nothing live left (all commented out): don't keep the old entries
+      cache.symbols = add_commented(buf, ts_symbols(buf) or {})
+      cache.backend = "treesitter"
       render_buffer(buf)
     end)
   end
@@ -672,7 +814,7 @@ local function render(st)
 
   local lines = {}
   for i, r in ipairs(rows) do
-    lines[i] = " " .. r.guide .. r.arrow .. r.icon .. " " .. r.item.name
+    lines[i] = " " .. r.guide .. r.arrow .. r.icon .. " " .. r.item.name .. (r.item.commented and "  (commented)" or "")
   end
   if #lines == 0 then
     lines = { " No symbols" }
@@ -695,7 +837,11 @@ local function render(st)
     end
     mark(1, guide_end, "AerialGuide")
     mark(guide_end, arrow_end, "AerialArrow")
-    mark(arrow_end, icon_end, "AerialIcon" .. r.item.kind)
+    if r.item.commented then
+      mark(arrow_end, #lines[i], "AerialCommented")
+    else
+      mark(arrow_end, icon_end, "AerialIcon" .. r.item.kind)
+    end
   end
 
   vim.wo[st.win].winbar = winbar(st, cache)
@@ -964,7 +1110,9 @@ local function step(direction, count)
     return
   end
   local row = api.nvim_win_get_cursor(0)[1] - 1
-  local items = symbols_flat(buf)
+  local items = vim.tbl_filter(function(item)
+    return not item.commented
+  end, symbols_flat(buf))
   table.sort(items, function(a, b)
     return a.row < b.row
   end)
@@ -1273,7 +1421,9 @@ function _G.aerial_statusline()
 
   local path = {}
   for _, item in ipairs(path_at(cache.symbols or {}, row, {})) do
-    path[#path + 1] = { name = item.name, kind = item.kind, icon = kind_icons[item.kind] }
+    if not item.commented then
+      path[#path + 1] = { name = item.name, kind = item.kind, icon = kind_icons[item.kind] }
+    end
   end
   path_memo[buf] = { symbols = cache.symbols, row = row, all = show_all, path = path }
   return path
@@ -1321,6 +1471,9 @@ local function resolve_target()
   end
 
   local cache = get_cache(buf)
+  if cache and cache.tick ~= api.nvim_buf_get_changedtick(buf) then
+    refresh(buf)
+  end
   local row = api.nvim_win_get_cursor(win)[1] - 1
   local chain = path_at(cache and cache.symbols or {}, row, {})
   return { src_win = win, src_buf = buf, win = st and st.win }, chain[#chain]
@@ -1456,8 +1609,6 @@ local function fold_symbol(ctx, action)
 end
 
 -- ---- comments ----
-local commented = {} -- [buf] = { first, last, tick }: the last scope we commented out
-
 -- comment.lua owns the commenting rules; this only hands it a range.
 local function toggle_range(buf, first, last)
   local comment = package.loaded["comment"]
@@ -1472,57 +1623,38 @@ local function toggle_range(buf, first, last)
   return comment.toggle_range(first, last, buf)
 end
 
-local function comment_scope(ctx)
-  local before = api.nvim_buf_line_count(ctx.buf)
-  local ok, changed = toggle_range(ctx.buf, ctx.first, ctx.last)
-  if not (ok and changed) then
-    return
-  end
-
-  -- A commented-out symbol is no longer an outline entry, so remember where the
-  -- scope ended up and let the same command turn it back.
-  local after = api.nvim_buf_line_count(ctx.buf)
-  local memo = { first = ctx.first, last = ctx.last + (after - before), tick = api.nvim_buf_get_changedtick(ctx.buf) }
-  memo.span_first, memo.span_last = memo.first, memo.last
-
-  if after ~= before then
-    -- comment.lua wrapped it in a block comment (extra lines). To undo that, hand
-    -- it a line *inside* the block so its own enclosing-block unwrap runs, which
-    -- also removes the padding it added.
-    for row = memo.first + 1, memo.last - 1 do
-      if not (api.nvim_buf_get_lines(ctx.buf, row, row + 1, false)[1] or ""):match "^%s*$" then
-        memo.first, memo.last = row, row
-        break
+-- Uncomment a symbol read back from a comment. Line comments are stripped from
+-- exactly its lines; a block comment is unwrapped whole by comment.lua.
+local function uncomment(ctx)
+  local prefix = package.loaded["comment"].markers(ctx.buf)
+  local lines = api.nvim_buf_get_lines(ctx.buf, ctx.first, ctx.last + 1, false)
+  local line_commented = prefix ~= "" and vim.startswith(vim.trim(lines[1]), prefix)
+  if not line_commented then
+    toggle_range(ctx.buf, ctx.first, ctx.first)
+  elseif vim.bo[ctx.buf].modifiable then
+    for i, line in ipairs(lines) do
+      local indent, rest = line:match "^(%s*)(.*)$"
+      if vim.startswith(rest, prefix) then
+        lines[i] = indent .. rest:sub(#prefix + 1):gsub("^ ", "")
       end
     end
+    api.nvim_buf_set_lines(ctx.buf, ctx.first, ctx.last + 1, false, lines)
+  else
+    say("buffer is not modifiable", vim.log.levels.WARN)
   end
-
-  commented[ctx.buf] = memo
   refresh_soon(ctx.buf)
 end
 
 local function comment_command()
-  local st, item = resolve_target()
-  local in_outline = st and st.win == api.nvim_get_current_win()
-
-  -- From the source, with the cursor inside the scope we just commented out:
-  -- turn that back, even if a bigger symbol still encloses it.
-  if st and not in_outline and st.src_buf and valid_win(st.src_win) then
-    local memo = commented[st.src_buf]
-    local row = api.nvim_win_get_cursor(st.src_win)[1] - 1
-    if memo and memo.tick == api.nvim_buf_get_changedtick(st.src_buf) and row >= memo.span_first and row <= memo.span_last then
-      commented[st.src_buf] = nil
-      if toggle_range(st.src_buf, memo.first, memo.last) then
-        refresh_soon(st.src_buf)
-      end
-      return
+  with_source_item(function(ctx)
+    if ctx.item.commented then
+      return uncomment(ctx)
     end
-  end
-
-  if not item then
-    return say "no symbol here"
-  end
-  with_source_item(comment_scope)
+    local ok, changed = toggle_range(ctx.buf, ctx.first, ctx.last)
+    if ok and changed then
+      refresh_soon(ctx.buf)
+    end
+  end)
 end
 
 -- ---- selecting, yanking, deleting, renaming ----
@@ -1578,12 +1710,14 @@ local function delete_scope(ctx)
   fn.setreg('"', lines, "V")
   api.nvim_buf_set_lines(ctx.buf, ctx.first, ctx.last + 1, false, {})
 
-  commented[ctx.buf] = nil
   refresh_soon(ctx.buf)
   say(("deleted %d line(s) of '%s' (u in the source undoes it)"):format(#lines, ctx.item.name))
 end
 
 local function rename_symbol(ctx)
+  if ctx.item.commented then
+    return say "uncomment it before renaming"
+  end
   if #vim.lsp.get_clients { bufnr = ctx.buf, method = "textDocument/rename" } == 0 then
     return say("no language server here supports rename", vim.log.levels.WARN)
   end
@@ -1827,12 +1961,12 @@ api.nvim_create_autocmd("WinLeave", {
 })
 
 -- Re-read symbols shortly after edits settle.
-local debounce = 0
+local debounce = {} -- [buf]: one buffer's events must not cancel another's
 local function debounced_refresh(buf, delay)
-  debounce = debounce + 1
-  local id = debounce
+  local id = (debounce[buf] or 0) + 1
+  debounce[buf] = id
   vim.defer_fn(function()
-    if id == debounce and api.nvim_buf_is_valid(buf) then
+    if id == debounce[buf] and api.nvim_buf_is_valid(buf) then
       refresh(buf)
     end
   end, delay or config.debounce_ms)
@@ -1865,7 +1999,7 @@ api.nvim_create_autocmd("LspAttach", {
 api.nvim_create_autocmd("BufDelete", {
   group = group,
   callback = function(ev)
-    caches[ev.buf], path_memo[ev.buf], commented[ev.buf] = nil, nil, nil
+    caches[ev.buf], path_memo[ev.buf] = nil, nil
   end,
 })
 
