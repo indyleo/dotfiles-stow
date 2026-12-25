@@ -5,22 +5,15 @@
 [mgr]
 prepend_keymap = [
 
-	# ── Free up keys that lf uses as chord prefixes (a bound key can't also be a prefix)
-	{ on = "d", run = "noop", desc = "Unbound: used as a chord prefix (see below)" },
-	{ on = "D", run = "noop", desc = "Unbound: used as a chord prefix (see below)" },
+	# ── Keep only custom chord prefixes that do not replace core Yazi file actions
 	{ on = "f", run = "noop", desc = "Unbound: used as a chord prefix (see below)" },
 	{ on = "s", run = "noop", desc = "Unbound: used as a chord prefix (see below)" },
-	{ on = "y", run = "noop", desc = "Unbound: used as a chord prefix (see below)" },
 
 	# ── lf core bindings
 	{ on = "H", run = "arrow top", desc = "Top of list (lf: top)" },
 	{ on = "L", run = "arrow bot", desc = "Bottom of list (lf: bottom)" },
 	{ on = "<A-h>", run = "back", desc = "Back to previous directory (moved from H)" },
 	{ on = "<A-l>", run = "forward", desc = "Forward to next directory (moved from L)" },
-	{ on = [
-		"y",
-		"y",
-	], run = "yank", desc = "Yank selected files (moved from y)" },
 	{ on = "C", run = "unyank", desc = "Clear copy/cut buffer (lf: clear)" },
 	{ on = "U", run = "escape --select", desc = "Unselect everything (lf: unselect)" },
 	{ on = "F", run = "filter --smart", desc = "Filter files (moved from f)" },
@@ -40,15 +33,8 @@ prepend_keymap = [
 		"P",
 	], run = "linemode permissions", desc = "Linemode: permissions (moved from mp)" },
 
-	# ── Files: create / delete / duplicate / run
-	{ on = [
-		"m",
-		"d",
-	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh mkdir_prompt %h %s", desc = "Make directory" },
-	{ on = [
-		"m",
-		"f",
-	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh mkfile_prompt %h %s", desc = "Make file" },
+	# ── Files: Yazi defaults handle create (a), trash (d), permanent delete (D), rename (r), yank (y), cut (x), and paste (p).
+	# Custom extras remain on m-chords.
 	{ on = [
 		"m",
 		"s",
@@ -62,19 +48,11 @@ prepend_keymap = [
 		"i",
 	], run = "shell --block -- repomix %s; printf '\\n[press Enter] '; read _", desc = "Repomix selection" },
 	{ on = [
-		"d",
-		"d",
-	], run = "remove", desc = "Trash" },
-	{ on = [
-		"D",
-		"D",
-	], run = "remove --permanently", desc = "Delete permanently" },
-	{ on = [
-		"d",
+		"m",
 		"c",
 	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh duplicate %h %s", desc = "Duplicate" },
 	{ on = [
-		"d",
+		"m",
 		"r",
 	], run = "shell --orphan -- dragon-drop -a -x -T %s", desc = "Drag and drop (dragon)" },
 	{ on = [
@@ -312,15 +290,15 @@ prepend_keymap = [
 		"I",
 	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh dua %h %s", desc = "dua interactive" },
 	{ on = [
-		"y",
+		"c",
 		"p",
 	], run = "copy path", desc = "Copy file path(s)" },
 	{ on = [
-		"y",
+		"c",
 		"n",
 	], run = "copy filename", desc = "Copy file name(s)" },
 	{ on = [
-		"y",
+		"c",
 		"d",
 	], run = "copy dirpath", desc = "Copy parent directory path" },
 	{ on = [
@@ -348,14 +326,11 @@ prepend_keymap = [
 		"u",
 	], run = "shell --block -- ~/.config/yazi/scripts/tools.sh umount_dev %h %s", desc = "Unmount device" },
 
-	# ── Ported from lfrc: undo, rename, glob selection, clipboard
+	# ── Ported from lfrc: undo, bulk rename, glob selection, clipboard helpers
 	{ on = [ "u" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh undo %h %s", desc = "Undo last action" },
 	{ on = [ "e", "u" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh undo_history %h %s", desc = "Undo history" },
-	{ on = [ "r" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh rename_file %h %s", desc = "Rename (name or s/a/b/)" },
 	{ on = [ "R" ], run = "plugin lfport bulk-rename", desc = "Bulk rename (selection or all)" },
 	{ on = [ "s", "g" ], run = "plugin lfport select", desc = "Select by glob" },
 	{ on = [ "s", "G" ], run = "plugin lfport unselect", desc = "Unselect by glob" },
 	{ on = [ "s", "x" ], run = "plugin lfport select-ext", desc = "Select same extension" },
-	{ on = [ "y", "c" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh yank:content %h %s", desc = "Copy file contents to clipboard" },
-	{ on = [ "y", "i" ], run = "shell --block -- ~/.config/yazi/scripts/tools.sh yank:image %h %s", desc = "Copy image to clipboard" },
 ]
