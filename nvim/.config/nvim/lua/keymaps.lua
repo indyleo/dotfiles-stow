@@ -90,7 +90,6 @@ map("n", "[o", function()
   vim.cmd("AerialPrev " .. vim.v.count1)
 end, "Outline: previous symbol")
 
-
 -- Inside the outline: act on the symbol under its cursor. Free keys only; the
 -- outline itself (aerial.lua) keeps <CR> <C-v> <C-s> p o l h f r a q ? <Esc> za zo zc zR zM.
 vim.api.nvim_create_autocmd("FileType", {
@@ -176,8 +175,6 @@ map("n", "<leader>cT", ":TodoToggle<CR>", "Todo highlight: toggle")
 
 -- Clear highlights
 map("n", "<leader>hl", ":nohlsearch<CR>", "Clear highlights")
-
--- Increment/Decrement numbers
 
 -- Commenting
 map("n", "<leader>/", ":ToggleComment<CR>", "Toggle comment")
