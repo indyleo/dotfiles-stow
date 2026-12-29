@@ -55,7 +55,7 @@ show_unsupported_screen_size = true
 only_get_live_followed_channels = true
 
 [keybinds]
-toggle_debug_focus = ["F12", "Ctrl+Shift+d"]
+toggle_debug_focus = ["<F12>", "Ctrl+Shift+d"]
 
 [keybinds.dashboard]
 join = ["Enter"]
