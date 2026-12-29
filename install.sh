@@ -7,7 +7,7 @@ REPO_ROOT="$(cd -- "$(dirname -- "$(readlink -f -- "$0")")" && pwd)"
 PACKAGES=(
     figletfonts shell xdg git yazi tmux nvim neovide ohmyposh alacritty
     wezterm fastfetch espanso xorg picom dunst qutebrowser discordo Thunar
-    lf pipewire gurk twt lazygit rofi quickshell hypr mako startpage foot
+    lf pipewire gurk lazygit rofi quickshell hypr mako startpage foot
     tridactyl systemd life-wallpaper btop companion_term clangd feishin
     cava vesktop gtk qt openvr openxr kitty ghostty
 )
