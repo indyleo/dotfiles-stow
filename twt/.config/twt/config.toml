@@ -1,8 +1,8 @@
 [twitch]
-username = ""
-channel = ""
+username = "TWT_USER"
+channel = "TWT_USER"
 server = "wss://eventsub.wss.twitch.tv/ws"
-token = ""
+token = "TWT_TOKEN"
 keepalive_timeout_seconds = 30
 bypass_invalid_websocket_server = false
 
@@ -55,7 +55,7 @@ show_unsupported_screen_size = true
 only_get_live_followed_channels = true
 
 [keybinds]
-toggle_debug_focus = ["Ctrl+Shift+d"]
+toggle_debug_focus = ["Ctrl+d"]
 
 [keybinds.dashboard]
 join = ["Enter"]
