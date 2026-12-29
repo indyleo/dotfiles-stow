@@ -428,9 +428,8 @@ vim.api.nvim_create_autocmd("FileType", {
 -- Paste images (plugin/img-clip.lua)
 map({ "n", "x" }, "<leader>pi", ":PasteImage<CR>", "Paste image from the clipboard (selection becomes the alt text)")
 
--- Math rendering (plugin/math-render.lua)
+-- -- Math popup (plugin/image-hover.lua)
 map("n", "<leader>cm", ":MathToggle<CR>", "Math rendering: toggle")
-map("n", "<leader>cM", ":MathConceal<CR>", "Math rendering: toggle hiding display-equation source")
 map("n", "]e", function()
   vim.cmd("MathNext " .. vim.v.count1)
 end, "Math: next equation")
@@ -438,7 +437,7 @@ map("n", "[e", function()
   vim.cmd("MathPrev " .. vim.v.count1)
 end, "Math: previous equation")
 
--- PDF preview (plugin/pdf-preview.lua)
+-- PDF preview (plugin/image-hover.lua)
 map("n", "<leader>pv", ":PdfPreview<CR>", "PDF: preview the path under the cursor / this buffer")
 
 -- Inside the PDF page viewer popup.
