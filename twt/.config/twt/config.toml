@@ -1,0 +1,118 @@
+[twitch]
+username = ""
+channel = ""
+server = "wss://eventsub.wss.twitch.tv/ws"
+token = ""
+keepalive_timeout_seconds = 30
+bypass_invalid_websocket_server = false
+
+[terminal]
+delay = 30
+maximum_messages = 1000
+log_level = "info"
+first_state = "Dashboard"
+
+[storage]
+channels = false
+mentions = false
+chatters = false
+
+[filters.message]
+enabled = false
+reversed = false
+
+[filters.username]
+enabled = false
+reversed = false
+
+[frontend]
+view_command = []
+autostart_view_command = false
+show_datetimes = true
+datetime_format = "%H:%M"
+username_shown = true
+palette = "pastel"
+title_shown = true
+margin = 0
+badges = false
+theme = "dark"
+username_highlight = true
+state_tabs = false
+cursor_shape = "user"
+blinking_cursor = true
+inverted_scrolling = false
+show_scroll_offset = false
+twitch_emotes = true
+betterttv_emotes = true
+seventv_emotes = true
+frankerfacez_emotes = true
+favorite_channels = []
+recent_channel_count = 5
+border_type = "plain"
+hide_chat_border = false
+right_align_usernames = false
+show_unsupported_screen_size = true
+only_get_live_followed_channels = true
+
+[keybinds]
+toggle_debug_focus = ["F12", "Ctrl+Shift+d"]
+
+[keybinds.dashboard]
+join = ["Enter"]
+recent_channels_search = ["s"]
+followed_channels_search = ["f"]
+help = ["?", "h"]
+quit = ["q"]
+
+[keybinds.normal]
+enter_insert = ["i", "c"]
+enter_insert_with_mention = ["@"]
+enter_insert_with_command = ["/"]
+enter_dashboard = ["S"]
+search_messages = ["Ctrl+f"]
+toggle_filters = ["Ctrl+t"]
+reverse_filters = ["Ctrl+r"]
+back_to_previous_window = ["Esc"]
+scroll_down = ["ScrollDown", "Down", "j"]
+scroll_up = ["ScrollUp", "Up", "k"]
+scroll_to_end = ["G"]
+scroll_to_start = ["g"]
+half_page_down = ["Ctrl+d"]
+half_page_up = ["Ctrl+u"]
+open_in_player = ["o"]
+recent_channels_search = ["s"]
+followed_channels_search = ["f"]
+help = ["?", "h"]
+quit = ["q"]
+
+[keybinds.insert]
+fill_suggestion = ["Tab"]
+next_suggestion = ["Ctrl+n"]
+prev_suggestion = ["Ctrl+p"]
+confirm_text_input = ["Enter"]
+back_to_previous_window = ["Esc", "Ctrl+[", "Ctrl+c"]
+move_cursor_right = ["Right", "Ctrl+f"]
+move_cursor_left = ["Left", "Ctrl+b"]
+move_cursor_start = ["Home", "Ctrl+a"]
+move_cursor_end = ["End", "Ctrl+e"]
+swap_previous_item_with_current = ["Ctrl+t"]
+remove_after_cursor = ["Ctrl+k"]
+remove_before_cursor = ["Ctrl+u"]
+remove_previous_word = ["Ctrl+w"]
+remove_previous_character = ["Backspace", "Ctrl+h"]
+remove_item_to_right = ["Delete", "Ctrl+d"]
+toggle_filters = ["Ctrl+t"]
+reverse_filters = ["Ctrl+r"]
+end_of_next_word = ["Alt+f"]
+start_of_previous_word = ["Alt+b"]
+swap_previous_word_with_current = ["Alt+t"]
+toggle_emote_picker = ["Alt+e"]
+quit = ["Ctrl+q"]
+
+[keybinds.selection]
+next_item = ["ScrollDown", "Down", "j"]
+prev_item = ["ScrollUp", "Up", "k"]
+delete_item = ["Ctrl+d", "x", "Delete"]
+select = ["Enter"]
+back_to_previous_window = ["Esc"]
+quit = ["q"]
