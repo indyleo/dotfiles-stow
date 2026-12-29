@@ -1,0 +1,22 @@
+background = "background.png"
+stick_mode = "stick_on_top"
+
+[player1]
+buttons.a     = {image = "a.png", pos = {x = 1026, y = 254}}
+buttons.b     = {image = "b.png", pos = {x = 935, y = 335}}
+buttons.x     = {image = "x.png", pos = {x = 935, y = 165}}
+buttons.y     = {image = "y.png", pos = {x = 840, y = 254}}
+buttons.plus  = {image = "plus.png", pos = {x = 775, y = 187}}
+buttons.minus = {image = "minus.png", pos = {x = 458, y = 187}}
+buttons.zl    = {image = "zl.png", pos = {x = 155, y = 67}}
+buttons.zr    = {image = "zr.png", pos = {x = 1042, y = 67}}
+buttons.l     = {image = "l.png", pos = {x = 142, y = 56}}
+buttons.r     = {image = "r.png", pos = {x = 850, y = 56}}
+buttons.up    = {image = "dpad.png", pos = {x = 429, y = 400}}
+buttons.down  = {image = "dpad.png", pos = {x = 429, y = 523}}
+buttons.left  = {image = "dpad.png", pos = {x = 365, y = 462}}
+buttons.right = {image = "dpad.png", pos = {x = 492, y = 462}}
+buttons.ls    = {image = "lsrs.png", pos = {x = 201, y = 217}}
+buttons.rs    = {image = "lsrs.png", pos = {x = 717, y = 392}}
+ls = {image = "stick.png", pos = {x = 219, y = 235}, range = 36}
+rs = {image = "stick.png", pos = {x = 735, y = 410}, range = 36}

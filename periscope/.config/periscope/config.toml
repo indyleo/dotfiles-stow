@@ -1,0 +1,6 @@
+switch_addr = "192.168.40.203"
+skin = "switch-pro-classic"
+viewer_only = false
+
+[output]
+file_path = "/dev/null"
