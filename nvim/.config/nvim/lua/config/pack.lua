@@ -64,6 +64,9 @@ vim.pack.add {
   -- ── Treesitter ────────────────────────────────────────────────────────
   { src = gh "nvim-treesitter/nvim-treesitter", name = "nvim-treesitter" },
 
+  -- Mdx File
+  { src = gh "davidmh/mdx.nvim", name = "mdx.nvim" },
+
   -- ── Formatting & Linting ──────────────────────────────────────────────
   { src = gh "stevearc/conform.nvim", name = "conform.nvim" },
   { src = gh "mfussenegger/nvim-lint", name = "nvim-lint" },
@@ -211,6 +214,8 @@ load("nvim-treesitter", function()
   local install_dir = vim.fn.stdpath "data" .. "/site"
   require("nvim-treesitter").setup { install_dir = install_dir }
   require("nvim-treesitter").install {
+    "latex",
+    "mdx",
     "json",
     "yaml",
     "toml",
@@ -260,6 +265,8 @@ end)
 load("mason-tool-installer.nvim", function()
   require("mason-tool-installer").setup {
     ensure_installed = {
+      "ltex-ls-plus",
+      "mdx-analyzer",
       "json-lsp",
       "alex",
       "tombi",
@@ -327,7 +334,8 @@ load("nvim-lspconfig", function()
 
   local servers = {
     "jsonls",
-    "ltex",
+    "mdx_analyzer",
+    "ltex_plus",
     "tombi",
     "yamlls",
     "cssls",
@@ -364,7 +372,7 @@ load("conform.nvim", function()
       go = { "crlfmt" },
       c = { "clang-format" },
       cpp = { "clang-format" },
-      cmake = { "cmakelang" },
+      cmake = { "cmake_format" },
       zsh = { "beautysh" },
       bash = { "shellharden", "beautysh" },
       sh = { "beautysh" },
@@ -431,7 +439,7 @@ end)
 
 -- ── render-markdown ─────────────────────────────────────────────────────
 load("render-markdown.nvim", function()
-  require("render-markdown").setup {}
+  require("render-markdown").setup { latex = { enabled = false } }
 end)
 
 -- ── which-key ───────────────────────────────────────────────────────────

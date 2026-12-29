@@ -97,3 +97,45 @@ opt.whichwrap:append "<,>,[,],h,l"
 opt.iskeyword:append "-"
 opt.formatoptions:remove { "c", "r", "o" }
 opt.fillchars = { eob = " ", foldopen = "▾", foldclose = "▸" }
+
+-- ==========
+-- Filetypes
+-- ==========
+-- Register filetype names that LSP configs list but Neovim doesn't know,
+-- so `:checkhealth vim.lsp` stops warning about them. The dummy "_ft_"
+-- extensions match no real files, so existing detection isn't overridden
+-- (e.g. .erb stays eruby and .hbs stays handlebars).
+local lsp_only_filetypes = {
+  -- clangd
+  "c.doxygen",
+  "cpp.doxygen",
+  -- htmx
+  "aspnetcorerazor",
+  "astro-markdown",
+  "django-html",
+  "edge",
+  "ejs",
+  "erb",
+  "gohtml",
+  "gohtmltmpl",
+  "hbs",
+  "html-eex",
+  "jade",
+  "leaf",
+  "njk",
+  "nunjucks",
+  "slim",
+  "reason",
+  -- qmlls
+  "qmljs",
+}
+
+local dummy_extensions = {}
+for _, ft in ipairs(lsp_only_filetypes) do
+  dummy_extensions["_ft_" .. ft] = ft
+end
+vim.filetype.add { extension = dummy_extensions }
+
+-- No official MDX Treesitter parser: use the markdown parser,
+-- with davidmh/mdx.nvim supplying the extra MDX queries.
+vim.treesitter.language.register("markdown", "mdx")
