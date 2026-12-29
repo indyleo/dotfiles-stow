@@ -215,7 +215,6 @@ load("nvim-treesitter", function()
   require("nvim-treesitter").setup { install_dir = install_dir }
   require("nvim-treesitter").install {
     "latex",
-    "mdx",
     "json",
     "yaml",
     "toml",
