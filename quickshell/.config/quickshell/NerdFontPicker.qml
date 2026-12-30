@@ -153,6 +153,7 @@ PanelWindow {
     }
 
     Rectangle {
+        Keys.onEscapePressed: root.active = false
         width: 480
         height: 600
         anchors.centerIn: parent
@@ -215,6 +216,9 @@ PanelWindow {
                         }
                         onClicked: root.updateIconData()
                     }
+                    FocusRing {
+                        onActivated: root.updateIconData()
+                    }
                 }
             }
 
@@ -228,6 +232,10 @@ PanelWindow {
 
                 TextInput {
                     id: searchInput
+                    activeFocusOnTab: true
+                    Keys.onDownPressed: iconList.move(1)
+                    Keys.onUpPressed: iconList.move(-1)
+                    Keys.onReturnPressed: iconList.activated(iconList.currentIndex)
                     anchors.fill: parent
                     anchors.margins: 10
                     color: cal6
@@ -240,7 +248,9 @@ PanelWindow {
                 }
             }
 
-            ListView {
+            NavList {
+                id: iconList
+                onActivated: i => root.copyIcon(root.filteredIcons[i].glyph)
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 clip: true
@@ -264,7 +274,7 @@ PanelWindow {
                     radius: 10
                     color: cal2
                     border.width: 1
-                    border.color: cal3
+                    border.color: ListView.isCurrentItem ? cal14 : cal3
 
                     RowLayout {
                         anchors.fill: parent
@@ -330,6 +340,9 @@ PanelWindow {
                         closeBtn.border.color = cal3;
                     }
                     onClicked: root.active = false
+                }
+                FocusRing {
+                    onActivated: root.active = false
                 }
             }
         }

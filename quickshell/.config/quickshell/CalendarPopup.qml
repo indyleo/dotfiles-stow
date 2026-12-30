@@ -438,6 +438,7 @@ os.unlink(path)
 
         TextInput {
             id: fieldInput
+            activeFocusOnTab: true
             anchors.fill: parent
             horizontalAlignment: TextInput.AlignHCenter
             verticalAlignment: TextInput.AlignVCenter
@@ -484,6 +485,9 @@ os.unlink(path)
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: btnRoot.clicked()
+        }
+        FocusRing {
+            onActivated: btnRoot.clicked()
         }
     }
 
@@ -545,10 +549,10 @@ os.unlink(path)
             Keys.onPressed: event => {
                 if (event.modifiers !== Qt.NoModifier)
                     return;
-                if (event.key === Qt.Key_Left) {
+                if (event.key === Qt.Key_Left || event.key === Qt.Key_H) {
                     root.stepTab(-1);
                     event.accepted = true;
-                } else if (event.key === Qt.Key_Right) {
+                } else if (event.key === Qt.Key_Right || event.key === Qt.Key_L) {
                     root.stepTab(1);
                     event.accepted = true;
                 } else if (event.key === Qt.Key_P) {
@@ -609,6 +613,9 @@ os.unlink(path)
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: root.tab = modelData.k
                                 }
+                                FocusRing {
+                                    onActivated: root.tab = modelData.k
+                                }
                             }
                         }
                     }
@@ -646,6 +653,9 @@ os.unlink(path)
                                 onExited: hovered = false
                                 onClicked: root.goPrevMonth()
                             }
+                            FocusRing {
+                                onActivated: root.goPrevMonth()
+                            }
                         }
 
                         Text {
@@ -679,6 +689,9 @@ os.unlink(path)
                                 onEntered: hovered = true
                                 onExited: hovered = false
                                 onClicked: root.goNextMonth()
+                            }
+                            FocusRing {
+                                onActivated: root.goNextMonth()
                             }
                         }
                     }
@@ -752,6 +765,9 @@ os.unlink(path)
                             onExited: hovered = false
                             onClicked: root.goToday()
                         }
+                        FocusRing {
+                            onActivated: root.goToday()
+                        }
                     }
                 }
 
@@ -814,6 +830,12 @@ os.unlink(path)
                                             root.syncFields();
                                         }
                                     }
+                                    FocusRing {
+                                        onActivated: {
+                                            root.alarmMode = "at";
+                                            root.syncFields();
+                                        }
+                                    }
                                 }
                                 Text {
                                     Layout.fillWidth: true
@@ -828,6 +850,12 @@ os.unlink(path)
                                         anchors.fill: parent
                                         cursorShape: Qt.PointingHandCursor
                                         onClicked: {
+                                            root.alarmMode = "in";
+                                            root.syncFields();
+                                        }
+                                    }
+                                    FocusRing {
+                                        onActivated: {
                                             root.alarmMode = "in";
                                             root.syncFields();
                                         }
@@ -873,6 +901,9 @@ os.unlink(path)
                                         cursorShape: Qt.PointingHandCursor
                                         onClicked: root.alarmRepeat = false
                                     }
+                                    FocusRing {
+                                        onActivated: root.alarmRepeat = false
+                                    }
                                 }
                                 Text {
                                     Layout.fillWidth: true
@@ -887,6 +918,9 @@ os.unlink(path)
                                         anchors.fill: parent
                                         cursorShape: Qt.PointingHandCursor
                                         onClicked: root.alarmRepeat = true
+                                    }
+                                    FocusRing {
+                                        onActivated: root.alarmRepeat = true
                                     }
                                 }
                             }
@@ -979,6 +1013,9 @@ os.unlink(path)
                                         cursorShape: Qt.PointingHandCursor
                                         onClicked: root.atPeriod = "AM"
                                     }
+                                    FocusRing {
+                                        onActivated: root.atPeriod = "AM"
+                                    }
                                 }
                                 Text {
                                     Layout.fillWidth: true
@@ -993,6 +1030,9 @@ os.unlink(path)
                                         anchors.fill: parent
                                         cursorShape: Qt.PointingHandCursor
                                         onClicked: root.atPeriod = "PM"
+                                    }
+                                    FocusRing {
+                                        onActivated: root.atPeriod = "PM"
                                     }
                                 }
                             }
@@ -1024,6 +1064,9 @@ os.unlink(path)
                                 onEntered: hovered = true
                                 onExited: hovered = false
                                 onClicked: root.alarmSet ? root.cancelAlarm() : root.setAlarm()
+                            }
+                            FocusRing {
+                                onActivated: root.alarmSet ? root.cancelAlarm() : root.setAlarm()
                             }
                         }
                     }

@@ -49,232 +49,73 @@ PanelWindow {
     // Escape was silently swallowed and only the mouse click / background
     // click could close it.
     onVisibleChanged: if (visible)
-        root.forceActiveFocus()
-    Keys.onEscapePressed: root.active = false
+        backdrop.forceActiveFocus()
 
     property string bgUrl: ""
     property var screenshotProvider: null
     property var screenRecorder: null
 
+    signal launch(string what)   // "wifi" | "recorder" | "weather" | "btop"
+
+    // Own temp file, so deleting it can't break the power menu's cached one.
+    readonly property string bgFile: "/tmp/qs-sysmon-bg.png"
+
     onActiveChanged: {
-        if (root.active && root.screenshotProvider) {
-            root.screenshotProvider.backgroundCaptured.connect(root.onBackgroundCaptured);
-            root.screenshotProvider.captureFullForBackground();
+        SysStats.detailed = active;
+        if (active) {
+            if (!PrivacyMode.active && screenshotProvider)
+                screenshotProvider.captureFullForBackground(bgFile);
         } else {
-            if (root.screenshotProvider) {
-                root.screenshotProvider.backgroundCaptured.disconnect(root.onBackgroundCaptured);
-            }
+            bgUrl = "";
+            rmBg.running = false;
+            rmBg.running = true;
+        }
+    }
+    Process {
+        id: rmBg
+        command: ["rm", "-f", root.bgFile]
+    }
+    Connections {
+        target: root.screenshotProvider
+        function onBackgroundCaptured(filePath) {
+            if (filePath === root.bgFile && root.active)
+                root.bgUrl = "file://" + filePath;
         }
     }
 
-    function onBackgroundCaptured(filePath) {
-        root.bgUrl = "file://" + filePath;
-    }
-
-    // --- System stats properties ---
-    property string cpuIcon: ""
-    property string cpuText: "0%"
-    property string gpuIcon: "󰢮"
-    property string gpuText: "0%"
-    property string memIcon: ""
-    property string memText: "0%"
-    property string diskIcon: "󰋊"
-    property string diskText: "0%"
-    property string batIcon: "󰢜"
-    property string batText: "100%"
-    property bool batVisible: false
-    property string ethIcon: "󰲜"
-    property string ethText: "Disconnected"
-    property bool ethVisible: false
-    property string wifiIcon: "󰤮"
-    property string wifiText: "Offline"
-    property bool wifiVisible: true
-    property string tailIcon: "󰈂"
-    property string tailText: "Not connected"
-    property bool tailVisible: false
-    property string uptimeIcon: "󱎫"
-    property string uptimeText: ""
-    property string kernelIcon: ""
-    property string kernelText: "..."
-    property string mediaIcon: ""
-    property string mediaText: "Idle"
-    property string weatherIcon: "󰖐"
-    property string weatherText: ""
-
-    function parseSysstats(data, iconProp, textProp) {
-        if (!data)
-            return;
-        let parts = data.trim().split(/\s+/);
-        if (parts.length >= 1)
-            root[iconProp] = parts[0];
-        if (parts.length >= 2)
-            root[textProp] = parts.slice(1).join(" ");
-    }
-
-    Process {
-        id: cpuProc
-        command: ["sysstats", "cpu"]
-        stdout: SplitParser {
-            onRead: data => root.parseSysstats(data, "cpuIcon", "cpuText")
-        }
-    }
-    Process {
-        id: gpuProc
-        command: ["sysstats", "gpu"]
-        stdout: SplitParser {
-            onRead: data => root.parseSysstats(data, "gpuIcon", "gpuText")
-        }
-    }
-    Process {
-        id: memProc
-        command: ["sysstats", "mem"]
-        stdout: SplitParser {
-            onRead: data => root.parseSysstats(data, "memIcon", "memText")
-        }
-    }
-    Process {
-        id: diskProc
-        command: ["sysstats", "disk"]
-        stdout: SplitParser {
-            onRead: data => root.parseSysstats(data, "diskIcon", "diskText")
-        }
-    }
-
-    // Updated battery process – hides when percentage is 0 or unparseable
-    Process {
-        id: batProc
-        command: ["sysstats", "battery"]
-        stdout: SplitParser {
-            onRead: data => {
-                if (!data || data.trim() === "" || data.includes("N/A") || data.startsWith("No")) {
-                    root.batVisible = false;
-                    return;
-                }
-                root.parseSysstats(data, "batIcon", "batText");
-                // Extract numeric percentage from batText
-                var match = root.batText.match(/(\d+(?:\.\d+)?)%/);
-                if (match && match[1]) {
-                    var pct = parseFloat(match[1]);
-                    if (isFinite(pct) && pct > 0) {
-                        root.batVisible = true;
-                        return;
-                    }
-                }
-                root.batVisible = false;
-            }
-        }
-    }
-
-    Process {
-        id: ethProc
-        command: ["sysstats", "ethernet"]
-        stdout: SplitParser {
-            onRead: data => {
-                if (!data)
-                    return;
-                root.parseSysstats(data, "ethIcon", "ethText");
-                root.ethVisible = data.includes("Connected") && !data.includes("Disconnected");
-            }
-        }
-    }
-    Process {
-        id: wifiProc
-        command: ["sysstats", "wifi"]
-        stdout: SplitParser {
-            onRead: data => {
-                if (!data)
-                    return;
-                root.parseSysstats(data, "wifiIcon", "wifiText");
-                let isWifiConnected = !data.includes("Offline") && !data.includes("No tool") && !data.includes("Disconnected");
-                root.wifiVisible = isWifiConnected || !root.ethVisible;
-            }
-        }
-    }
-    Process {
-        id: tailProc
-        command: ["sysstats", "tail"]
-        stdout: SplitParser {
-            onRead: data => {
-                if (!data)
-                    return;
-                root.parseSysstats(data, "tailIcon", "tailText");
-                root.tailVisible = data.includes("Connected") && !data.includes("Not connected");
-            }
-        }
-    }
-    Process {
-        id: uptimeProc
-        command: ["sysstats", "uptime"]
-        stdout: SplitParser {
-            onRead: data => root.parseSysstats(data, "uptimeIcon", "uptimeText")
-        }
-    }
-    Process {
-        id: kernelProc
-        command: ["sysstats", "kernel"]
-        stdout: SplitParser {
-            onRead: data => root.parseSysstats(data, "kernelIcon", "kernelText")
-        }
-    }
-    Process {
-        id: weatherProc
-        command: ["sysstats", "weather"]
-        stdout: SplitParser {
-            onRead: data => {
-                if (!data || data.trim() === "") {
-                    root.weatherIcon = "󰖐";
-                    root.weatherText = "";
-                    return;
-                }
-                root.parseSysstats(data, "weatherIcon", "weatherText");
-            }
-        }
-    }
-
-    // Refresh dynamic stats every 2 seconds
-    Timer {
-        interval: 2000
-        running: root.active
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: {
-            cpuProc.running = false;
-            cpuProc.running = true;
-            memProc.running = false;
-            memProc.running = true;
-            diskProc.running = false;
-            diskProc.running = true;
-            wifiProc.running = false;
-            wifiProc.running = true;
-            ethProc.running = false;
-            ethProc.running = true;
-            tailProc.running = false;
-            tailProc.running = true;
-            batProc.running = false;
-            batProc.running = true;
-            uptimeProc.running = false;
-            uptimeProc.running = true;
-        }
-    }
-
-    // Refresh static stats every 60 seconds
-    Timer {
-        interval: 60000
-        running: root.active
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: {
-            kernelProc.running = false;
-            kernelProc.running = true;
-            gpuProc.running = false;
-            gpuProc.running = true;
-            weatherProc.running = false;
-            weatherProc.running = true;
-        }
-    }
+    // All polling lives in SysStats.qml (shared with the bar).
+    readonly property string cpuIcon: SysStats.cpuIcon
+    readonly property string cpuText: SysStats.cpuText
+    readonly property string gpuIcon: SysStats.gpuIcon
+    readonly property string gpuText: SysStats.gpuText
+    readonly property string memIcon: SysStats.memIcon
+    readonly property string memText: SysStats.memText
+    readonly property string diskIcon: SysStats.diskIcon
+    readonly property string diskText: SysStats.diskText
+    readonly property string batIcon: SysStats.batIcon
+    readonly property string batText: SysStats.batText
+    readonly property bool batVisible: SysStats.batVisible
+    readonly property string ethIcon: SysStats.ethIcon
+    readonly property string ethText: PrivacyMode.active ? "Hidden" : SysStats.ethText
+    readonly property bool ethVisible: SysStats.ethVisible
+    readonly property string wifiIcon: SysStats.wifiIcon
+    readonly property string wifiText: PrivacyMode.active ? "Hidden" : SysStats.wifiText
+    readonly property bool wifiVisible: SysStats.wifiVisible
+    readonly property string tailIcon: SysStats.tailIcon
+    readonly property string tailText: PrivacyMode.active ? "Hidden" : SysStats.tailText
+    readonly property bool tailVisible: SysStats.tailVisible
+    readonly property string uptimeIcon: SysStats.uptimeIcon
+    readonly property string uptimeText: SysStats.uptimeText
+    readonly property string kernelIcon: SysStats.kernelIcon
+    readonly property string kernelText: SysStats.kernelText
+    readonly property string weatherIcon: SysStats.weatherIcon
+    readonly property string weatherText: PrivacyMode.active ? "Hidden" : SysStats.weatherText
 
     // --- UI ---
     Rectangle {
+        id: backdrop
+        activeFocusOnTab: true
+        Keys.onEscapePressed: root.active = false
         anchors.fill: parent
         color: Theme.background
 
@@ -283,7 +124,8 @@ PanelWindow {
             anchors.fill: parent
             source: root.bgUrl
             fillMode: Image.PreserveAspectCrop
-            visible: root.bgUrl !== ""
+            visible: root.bgUrl !== "" && !PrivacyMode.active
+            cache: false
             asynchronous: true
         }
 
@@ -327,6 +169,7 @@ PanelWindow {
             Layout.fillWidth: true
             spacing: 16
             StatCard {
+                action: "btop"
                 icon: root.cpuIcon
                 text: root.cpuText
                 accent: Theme.magenta
@@ -342,6 +185,7 @@ PanelWindow {
             Layout.fillWidth: true
             spacing: 16
             StatCard {
+                action: "btop"
                 icon: root.memIcon
                 text: root.memText
                 accent: Theme.info
@@ -380,6 +224,7 @@ PanelWindow {
             }
             StatCard {
                 visible: root.wifiVisible
+                action: "wifi"
                 icon: root.wifiIcon
                 text: root.wifiText
                 accent: Theme.success
@@ -396,13 +241,17 @@ PanelWindow {
             Layout.fillWidth: true
             spacing: 16
             StatCard {
-                icon: root.screenRecorder ? (root.screenRecorder.recording ? "󰑊" : (root.screenRecorder.streaming ? "󰐊" : "")) : "󰝚"
-                text: root.screenRecorder ? (root.screenRecorder.recording ? "REC" : (root.screenRecorder.streaming ? "LIVE" : "Idle")) : "Idle"
-                accent: root.screenRecorder && (root.screenRecorder.recording || root.screenRecorder.streaming) ? root.cal10 : root.cal10
+                readonly property var r: root.screenRecorder
+                readonly property bool busy: !!r && (r.recording || r.streaming || r.recordingGif)
+                icon: !r ? "󰝚" : r.recording || r.recordingGif ? "󰑊" : r.streaming ? "󰐊" : ""
+                text: !r ? "Idle" : r.recording ? "REC" : r.recordingGif ? "GIF" : r.streaming ? "LIVE" : "Idle"
+                accent: busy ? Theme.danger : Theme.warning
+                action: "recorder"
             }
 
             StatCard {
                 visible: root.weatherText !== ""
+                action: "weather"
                 icon: root.weatherIcon
                 text: root.weatherText
                 accent: Theme.info
@@ -452,11 +301,31 @@ PanelWindow {
                 }
                 onClicked: root.active = false
             }
+            FocusRing {
+                onActivated: root.active = false
+            }
         }
     }
 
     // StatCard component
     component StatCard: Rectangle {
+        id: card
+        property string action: ""
+        function run() {
+            if (card.action !== "")
+                root.launch(card.action);
+        }
+        // Sits under the labels and stops clicks falling through to the
+        // close-on-click backdrop, even on non-clickable cards.
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: card.action !== "" ? Qt.PointingHandCursor : Qt.ArrowCursor
+            onClicked: card.run()
+        }
+        FocusRing {
+            onActivated: card.run()
+        }
+
         property string icon: ""
         property string text: ""
         property color accent: Theme.text

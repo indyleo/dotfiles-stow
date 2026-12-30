@@ -42,3 +42,12 @@ hl.monitor({
 	scale = 1,
 	transform = 0,
 })
+
+-- --- Virtual Monitor (Overlay Stream) ---
+hl.monitor({
+	output = "OVERLAY",
+	mode = "2560x1080@60",
+	position = "-10000x0",
+	scale = 1,
+	transform = 0,
+})

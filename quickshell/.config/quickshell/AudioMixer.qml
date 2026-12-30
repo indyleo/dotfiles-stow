@@ -23,6 +23,7 @@ PanelWindow {
     color: "transparent"
     exclusionMode: ExclusionMode.Normal
     WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
     anchors {
         top: true
         bottom: true
@@ -110,6 +111,16 @@ PanelWindow {
     }
 
     Rectangle {
+
+        Keys.onEscapePressed: root.active = false
+
+        activeFocusOnTab: true
+
+        Component.onCompleted: forceActiveFocus()
+
+        onVisibleChanged: if (visible)
+
+            Qt.callLater(forceActiveFocus)
         width: 640
         height: 560
         anchors.centerIn: parent
@@ -168,6 +179,12 @@ PanelWindow {
                             root.requestSwitcher();
                         }
                     }
+                    FocusRing {
+                        onActivated: {
+                            root.active = false;
+                            root.requestSwitcher();
+                        }
+                    }
                 }
             }
 
@@ -186,7 +203,23 @@ PanelWindow {
                         font.family: root.fontFamily
                         font.pixelSize: root.fontSize + 2
                     }
-                    ListView {
+                    NavList {
+                        adjustable: true
+                        // j/k pick · h/l volume · m mute · Return: move-to-device menu
+                        onActivated: i => {
+                            if (currentItem)
+                                currentItem.toggleDevices();
+                        }
+                        onToggled: i => {
+                            const a = root.playbackStreams[i].audio;
+                            if (a)
+                                a.muted = !a.muted;
+                        }
+                        onAdjust: (i, d) => {
+                            const a = root.playbackStreams[i].audio;
+                            if (a)
+                                a.volume = Math.max(0, Math.min(1.5, a.volume + d * 0.05));
+                        }
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         clip: true
@@ -216,7 +249,23 @@ PanelWindow {
                         font.family: root.fontFamily
                         font.pixelSize: root.fontSize + 2
                     }
-                    ListView {
+                    NavList {
+                        adjustable: true
+                        // j/k pick · h/l volume · m mute · Return: move-to-device menu
+                        onActivated: i => {
+                            if (currentItem)
+                                currentItem.toggleDevices();
+                        }
+                        onToggled: i => {
+                            const a = root.recordingStreams[i].audio;
+                            if (a)
+                                a.muted = !a.muted;
+                        }
+                        onAdjust: (i, d) => {
+                            const a = root.recordingStreams[i].audio;
+                            if (a)
+                                a.volume = Math.max(0, Math.min(1.5, a.volume + d * 0.05));
+                        }
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         clip: true
@@ -267,6 +316,9 @@ PanelWindow {
                     }
                     onClicked: root.active = false
                 }
+                FocusRing {
+                    onActivated: root.active = false
+                }
             }
         }
     }
@@ -281,6 +333,11 @@ PanelWindow {
             // shared Component doesn't otherwise know which ListView it's in.
             readonly property string kind: ListView.view.kind
             property bool deviceMenuOpen: false
+            function toggleDevices() {
+                deviceMenuOpen = !deviceMenuOpen;
+                if (deviceMenuOpen)
+                    Qt.callLater(deviceList.forceActiveFocus);
+            }
             readonly property bool hasAudioData: modelData.audio != null && isFinite(modelData.audio.volume)
             readonly property real safeVolume: hasAudioData ? modelData.audio.volume : 0
             readonly property bool safeMuted: modelData.audio != null ? !!modelData.audio.muted : false
@@ -290,7 +347,7 @@ PanelWindow {
             radius: 10
             color: cal2
             border.width: 1
-            border.color: cal3
+            border.color: ListView.isCurrentItem && ListView.view.activeFocus ? Theme.text : cal3
             clip: true
 
             Behavior on height {
@@ -350,6 +407,11 @@ PanelWindow {
                         Layout.fillWidth: true
                         value: streamRow.safeVolume
                         muted: streamRow.safeMuted
+                        maxValue: 1.5
+                        onMuteRequested: {
+                            if (streamRow.modelData.audio != null)
+                                streamRow.modelData.audio.muted = !streamRow.modelData.audio.muted;
+                        }
                         onMoved: v => {
                             if (streamRow.modelData.audio != null)
                                 streamRow.modelData.audio.volume = v;
@@ -364,7 +426,14 @@ PanelWindow {
                     }
                 }
 
-                ListView {
+                NavList {
+                    id: deviceList
+                    adjustable: true
+                    onAdjust: (i, d) => move(d)
+                    onActivated: i => {
+                        root.moveStream(streamRow.modelData, model[i], streamRow.kind);
+                        streamRow.deviceMenuOpen = false;
+                    }
                     visible: streamRow.deviceMenuOpen
                     Layout.fillWidth: true
                     Layout.preferredHeight: 52
@@ -381,7 +450,7 @@ PanelWindow {
                         radius: 8
                         color: cal0
                         border.width: 1
-                        border.color: cal3
+                        border.color: ListView.isCurrentItem && ListView.view.activeFocus ? cal14 : cal3
                         Text {
                             anchors.fill: parent
                             anchors.margins: 6

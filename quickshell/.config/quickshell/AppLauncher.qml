@@ -269,6 +269,7 @@ PanelWindow {
     // ------------------------------------------------------------
 
     Rectangle {
+        Keys.onEscapePressed: root.active = false
         width: 480
         height: 560
         anchors.centerIn: parent
@@ -318,6 +319,7 @@ PanelWindow {
                     font.pixelSize: root.fontSize
                     verticalAlignment: TextInput.AlignVCenter
                     focus: true
+                    activeFocusOnTab: true
                     onTextChanged: {
                         root.searchText = text;
                         root.selectedIndex = 0;
@@ -339,7 +341,16 @@ PanelWindow {
                 }
             }
 
-            ListView {
+            NavList {
+                Connections {
+                    target: root
+                    function onSelectedIndexChanged() {
+                        appList.currentIndex = root.selectedIndex;
+                    }
+                }
+                onCurrentIndexChanged: if (activeFocus) root.selectedIndex = currentIndex
+                onActiveFocusChanged: if (activeFocus) currentIndex = root.selectedIndex
+                onActivated: i => root.launchApp(root.filteredApps[i])
                 id: appList
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -429,6 +440,9 @@ PanelWindow {
                         closeBtn.border.color = cal3;
                     }
                     onClicked: root.active = false
+                }
+                FocusRing {
+                    onActivated: root.active = false
                 }
             }
         }

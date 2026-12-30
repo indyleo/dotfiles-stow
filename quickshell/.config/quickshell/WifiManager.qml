@@ -19,6 +19,16 @@ Item {
     property bool active: false
     property var networks: []
     property bool wifiEnabled: true
+    property bool airplane: false
+    property var savedNetworks: []
+    property string tab: "nearby"      // "nearby" | "saved"
+
+    signal connectionChanged(bool connected, string ssid)
+    signal airplaneToggled(bool on)
+
+    function shown(ssid) {
+        return PrivacyMode.active ? "Hidden Network" : ssid;
+    }
     property string connectedSsid: ""
     property string wifiDevice: ""
     property bool hasScanned: false
@@ -48,6 +58,7 @@ Item {
     onActiveChanged: {
         if (active) {
             root.hasScanned = false;
+            panelFocus.restart();
             scanNetworks();
         } else {
             root.cancelDialog();
@@ -70,7 +81,8 @@ Item {
         property int lastCode: 0
         readonly property bool busy: proc.running || settle.running
 
-        function run(args) {
+        function run(args, env) {
+            proc.environment = env || ({});
             proc.command = args;
             proc.running = false;
             proc.running = true;
@@ -136,6 +148,12 @@ Item {
     }
 
     Timer {
+        id: panelFocus
+        interval: 50
+        onTriggered: panel.forceActiveFocus()
+    }
+
+    Timer {
         id: focusTimer
         interval: 50
         onTriggered: root.focusDialog()
@@ -146,7 +164,7 @@ Item {
     // (radio state, wifi device, saved profiles, scan list).
     // ------------------------------------------------------------
 
-    readonly property string scanScript: "echo @@radio; nmcli radio wifi;" + "echo @@dev; nmcli -t -f DEVICE,TYPE device;" + "echo @@saved; nmcli -t -f NAME,TYPE connection show;" + "echo @@scan; nmcli -t -f IN-USE,SSID,SECURITY,SIGNAL device wifi list 2>/dev/null"
+    readonly property string scanScript: "echo @@radio; nmcli radio wifi;" + "echo @@dev; nmcli -t -f DEVICE,TYPE device;" + "echo @@saved; nmcli -t -f NAME,TYPE connection show;" + "echo @@rfkill; rfkill -n -o SOFT 2>/dev/null; echo @@scan; nmcli -t -f IN-USE,SSID,SECURITY,SIGNAL device wifi list 2>/dev/null"
 
     function scanNetworks() {
         if (root.connecting || scanCmd.busy)
@@ -167,6 +185,7 @@ Item {
         var dev = "";
         var saved = {};
         var byName = {};
+        var rf = [];
         var connected = "";
         var f;
         var lines = text.split("\n");
@@ -189,6 +208,8 @@ Item {
                 f = splitNmcliFields(line);
                 if (f.length >= 2 && f[1] === "802-11-wireless")
                     saved["s:" + f[0]] = true;
+            } else if (section === "rfkill") {
+                rf.push(line.trim());
             } else if (section === "scan") {
                 // IN-USE:SSID:SECURITY:SIGNAL. Don't trim the line: IN-USE is
                 // a blank for networks we're not on.
@@ -240,6 +261,10 @@ Item {
         });
 
         root.wifiEnabled = radio !== "disabled";
+        root.airplane = rf.length > 0 && rf.every(x => x === "blocked");
+        const savedNames = Object.keys(saved).map(k => k.substring(2)).sort();
+        if (JSON.stringify(savedNames) !== JSON.stringify(root.savedNetworks))
+            root.savedNetworks = savedNames;
         root.wifiDevice = dev;
         root.connectedSsid = root.wifiEnabled ? connected : "";
         if (!root.wifiEnabled)
@@ -313,6 +338,25 @@ Item {
         actionCmd.run(["nmcli", "radio", "wifi", turningOn ? "on" : "off"]);
     }
 
+    function toggleAirplane() {
+        if (root.connecting)
+            return;
+        const on = !root.airplane;
+        root.connecting = true;
+        actionCmd.callback = function (code, out, err) {
+            root.connecting = false;
+            if (code === 0) {
+                root.airplane = on;
+                root.airplaneToggled(on);
+                showStatus("Airplane mode " + (on ? "on" : "off"));
+            } else {
+                showStatus("Airplane mode failed (rfkill permission?)");
+            }
+            scanNetworks();
+        };
+        actionCmd.run(["sh", "-c", on ? "rfkill block all" : "rfkill unblock all && nmcli radio wifi on"]);
+    }
+
     // Entry point used by the network list, same decision tree as the script.
     function activate(net) {
         if (root.connecting)
@@ -331,7 +375,8 @@ Item {
     function finishConnect(ssid, ok, failMessage) {
         root.connecting = false;
         if (ok) {
-            showStatus("Connected to " + ssid);
+            root.connectionChanged(true, ssid);
+            showStatus("Connected to " + root.shown(ssid));
             root.connectedSsid = ssid;
         } else {
             showStatus(failMessage);
@@ -342,12 +387,12 @@ Item {
     // Saved profile: connect immediately, no password prompt.
     function connectSaved(ssid) {
         root.connecting = true;
-        showStatus("Connecting to " + ssid + "\u2026", false);
+        showStatus("Connecting to " + root.shown(ssid) + "\u2026", false);
 
         var up = ["nmcli", "connection", "up", "id", ssid];
         if (root.wifiDevice !== "")
             up = up.concat(["ifname", root.wifiDevice]);
-        var failMessage = "Failed to connect to " + ssid;
+        var failMessage = "Failed to connect to " + root.shown(ssid);
 
         actionCmd.callback = function (code, out, err) {
             var msg = (out + err).toLowerCase();
@@ -372,19 +417,24 @@ Item {
     // it nmcli only looks in the scan list and gives up.
     function connectNew(ssid, password, hidden) {
         root.connecting = true;
-        showStatus("Connecting to " + ssid + "\u2026", false);
+        showStatus("Connecting to " + root.shown(ssid) + "\u2026", false);
 
-        var args = ["nmcli", "device", "wifi", "connect", ssid];
+        var args = ["nmcli"];
         if (password)
-            args = args.concat(["password", password]);
+            args.push("--ask");
+        args = args.concat(["device", "wifi", "connect", ssid]);
         if (hidden)
             args = args.concat(["hidden", "yes"]);
-
         actionCmd.callback = function (code, out, err) {
             // Most common cause is a wrong password; keep the message simple.
-            root.finishConnect(ssid, code === 0, "Couldn't connect to " + ssid + " (check password?)");
+            root.finishConnect(ssid, code === 0, "Couldn't connect to " + root.shown(ssid) + " (check password?)");
         };
-        actionCmd.run(args);
+        if (password)
+            // printf is a shell builtin, so the secret never appears in any
+            // process's argument list; nmcli --ask reads it from the pipe.
+            actionCmd.run(["sh", "-c", 'printf "%s\\n" "$WIFI_PSK" | "$0" "$@"'].concat(args), { "WIFI_PSK": password });
+        else
+            actionCmd.run(args);
     }
 
     function disconnectCurrent() {
@@ -401,7 +451,8 @@ Item {
         actionCmd.callback = function (code, out, err) {
             root.connecting = false;
             if (code === 0) {
-                showStatus(ssid === "" ? "Disconnected" : "Disconnected from " + ssid);
+                root.connectionChanged(false, ssid);
+                showStatus("Disconnected from " + root.shown(ssid));
                 root.connectedSsid = "";
             } else {
                 showStatus("Failed to disconnect");
@@ -426,15 +477,15 @@ Item {
 
     function doForget(ssid) {
         root.connecting = true;
-        showStatus("Forgetting " + ssid + "\u2026", false);
+        showStatus("Forgetting " + root.shown(ssid) + "\u2026", false);
         actionCmd.callback = function (code, out, err) {
             root.connecting = false;
             if (code === 0) {
-                showStatus("Forgot " + ssid);
+                showStatus("Forgot " + root.shown(ssid));
                 if (root.connectedSsid === ssid)
                     root.connectedSsid = "";
             } else {
-                showStatus("Failed to forget " + ssid);
+                showStatus("Failed to forget " + root.shown(ssid));
             }
             scanNetworks();
         };
@@ -524,6 +575,10 @@ Item {
             onClicked: if (!btn.dimmed)
                 btn.clicked()
         }
+        FocusRing {
+            enabled: !btn.dimmed
+            onActivated: btn.clicked()
+        }
     }
 
     component Field: Rectangle {
@@ -531,6 +586,8 @@ Item {
         property alias input: textInput
         property string placeholder: ""
         property bool secret: false
+        property bool reveal: false
+        onVisibleChanged: reveal = false
         signal accepted
         signal tabbed
         signal escaped
@@ -546,20 +603,43 @@ Item {
             id: textInput
             anchors.fill: parent
             anchors.leftMargin: 8
-            anchors.rightMargin: 8
+            anchors.rightMargin: field.secret ? 34 : 8
             verticalAlignment: TextInput.AlignVCenter
             color: Theme.text
             font.family: Theme.fontFamily
             font.pixelSize: Theme.fontSize
-            echoMode: field.secret ? TextInput.Password : TextInput.Normal
+            echoMode: field.secret && !field.reveal ? TextInput.Password : TextInput.Normal
+            activeFocusOnTab: true
             selectByMouse: true
             clip: true
             Keys.onReturnPressed: field.accepted()
             Keys.onEnterPressed: field.accepted()
-            Keys.onTabPressed: field.tabbed()
-            Keys.onEscapePressed: field.escaped()
+                        Keys.onEscapePressed: field.escaped()
         }
 
+        Rectangle {
+            visible: field.secret
+            width: 26
+            height: 26
+            radius: 6
+            anchors.right: parent.right
+            anchors.rightMargin: 4
+            anchors.verticalCenter: parent.verticalCenter
+            color: "transparent"
+            Text {
+                anchors.centerIn: parent
+                text: field.reveal ? "\uf070" : "\uf06e"
+                color: Theme.textSubtle
+                font.family: Theme.fontFamily
+            }
+            MouseArea {
+                anchors.fill: parent
+                onClicked: field.reveal = !field.reveal
+            }
+            FocusRing {
+                onActivated: field.reveal = !field.reveal
+            }
+        }
         Text {
             anchors.fill: textInput
             verticalAlignment: Text.AlignVCenter
@@ -590,8 +670,16 @@ Item {
         }
 
         Rectangle {
-            width: 400
-            height: 480
+            id: panel
+            activeFocusOnTab: true
+            Keys.onEscapePressed: {
+                if (root.dialogMode !== "")
+                    root.cancelDialog();
+                else
+                    root.active = false;
+            }
+            width: 460
+            height: 540
             anchors.centerIn: parent
             radius: 16
             color: Theme.background
@@ -599,6 +687,7 @@ Item {
             border.color: Theme.border
 
             ColumnLayout {
+                enabled: root.dialogMode === ""
                 anchors.fill: parent
                 anchors.margins: 16
                 spacing: 12
@@ -640,14 +729,90 @@ Item {
                             onExited: wifiToggle.border.color = Theme.border
                             onClicked: root.toggleWifi()
                         }
+                        FocusRing {
+                            onActivated: root.toggleWifi()
+                        }
                     }
                 }
 
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+                    PillButton {
+                        Layout.fillWidth: true
+                        label: "Nearby"
+                        fill: root.tab === "nearby" ? Theme.border : Theme.buttonBg
+                        onClicked: root.tab = "nearby"
+                    }
+                    PillButton {
+                        Layout.fillWidth: true
+                        label: "Saved Networks"
+                        fill: root.tab === "saved" ? Theme.border : Theme.buttonBg
+                        onClicked: root.tab = "saved"
+                    }
+                    PillButton {
+                        Layout.fillWidth: true
+                        label: root.airplane ? "\uf072 Airplane: On" : "\uf072 Airplane: Off"
+                        fill: root.airplane ? Theme.warning : Theme.buttonBg
+                        textColor: root.airplane ? Theme.background : Theme.text
+                        onClicked: root.toggleAirplane()
+                    }
+                }
+                NavList {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    visible: root.tab === "saved"
+                    clip: true
+                    spacing: 6
+                    model: root.savedNetworks
+                    onActivated: i => root.requestForget(root.savedNetworks[i])
+                    onSecondary: i => root.requestForget(root.savedNetworks[i])
+                    delegate: Rectangle {
+                        id: savedRow
+                        required property string modelData
+                        required property int index
+                        width: ListView.view.width
+                        height: 38
+                        radius: 8
+                        color: Theme.surfaceAlt
+                        border.width: 1
+                        border.color: ListView.isCurrentItem && ListView.view.activeFocus ? Theme.hoverBorder : Theme.surfaceAlt
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.margins: 8
+                            Text {
+                                Layout.fillWidth: true
+                                text: root.shown(savedRow.modelData)
+                                color: Theme.text
+                                elide: Text.ElideRight
+                                font.family: root.fontFamily
+                                font.pixelSize: root.fontSize
+                            }
+                            Text {
+                                text: root.pendingForgetSsid === savedRow.modelData ? "Sure?" : "\uf1f8 Forget"
+                                color: root.pendingForgetSsid === savedRow.modelData ? Theme.danger : Theme.textMuted
+                                font.family: root.fontFamily
+                                font.pixelSize: root.fontSize - 1
+                            }
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.requestForget(savedRow.modelData)
+                        }
+                    }
+                }
                 Item {
+                    visible: root.tab === "nearby"
                     Layout.fillWidth: true
                     Layout.fillHeight: true
 
-                    ListView {
+                    NavList {
+                        onActivated: i => root.activate(root.networks[i])
+                        onSecondary: i => {
+                            if (root.networks[i].saved && !root.networks[i].inUse)
+                                root.requestForget(root.networks[i].ssid);
+                        }
                         anchors.fill: parent
                         clip: true
                         visible: root.wifiEnabled
@@ -663,7 +828,7 @@ Item {
                             radius: 8
                             color: modelData.inUse ? Theme.surface : Theme.surfaceAlt
                             border.width: 1
-                            border.color: rowMouse.containsMouse ? Theme.hoverBorder : (modelData.inUse ? Theme.border : Theme.surfaceAlt)
+                            border.color: rowMouse.containsMouse || (ListView.isCurrentItem && ListView.view.activeFocus) ? Theme.hoverBorder : (modelData.inUse ? Theme.border : Theme.surfaceAlt)
 
                             MouseArea {
                                 id: rowMouse
@@ -688,7 +853,7 @@ Item {
                                     font.pixelSize: root.fontSize - 2
                                 }
                                 Text {
-                                    text: row.modelData.ssid
+                                    text: root.shown(row.modelData.ssid)
                                     color: Theme.text
                                     font.family: root.fontFamily
                                     font.pixelSize: root.fontSize
@@ -809,7 +974,7 @@ Item {
                     spacing: 10
 
                     Text {
-                        text: root.dialogMode === "manual" ? "Manual / Hidden SSID" : "Password for \"" + root.pendingSsid + "\""
+                        text: root.dialogMode === "manual" ? "Manual / Hidden SSID" : "Password for \"" + root.shown(root.pendingSsid) + "\""
                         color: Theme.text
                         font.family: root.fontFamily
                         font.pixelSize: root.fontSize

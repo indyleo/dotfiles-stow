@@ -22,6 +22,10 @@ PanelWindow {
     property string searchText: ""
     property int selectedIndex: 0
 
+    // ":name" entries open shell overlays instead of running a command.
+    signal builtin(string name)
+    readonly property var builtins: [":face", ":emoticonPicker", ":emoji", ":icon", ":wallpaper", ":notes", ":clipboard", ":wifi", ":weather", ":closeall"]
+
     // Colors/font sourced from the central Theme singleton (Theme.qml)
     property string fontFamily: Theme.fontFamily
     property int fontSize: Theme.fontSize
@@ -177,6 +181,11 @@ PanelWindow {
         var trimmed = cmd.trim();
         if (trimmed === "")
             return;
+        if (root.builtins.indexOf(trimmed) !== -1) {
+            root.active = false;
+            root.builtin(trimmed.substring(1));
+            return;
+        }
         Quickshell.execDetached({
             command: ["sh", "-c", trimmed]
         });
@@ -201,7 +210,10 @@ PanelWindow {
     }
 
     function runSelected() {
-        root.runCommand(searchInput.text);
+        // A ":" prefix runs the highlighted built-in.
+        const t = searchInput.text.trim();
+        const hit = t.startsWith(":") ? root.filteredItems[root.selectedIndex] : null;
+        root.runCommand(hit ? hit.text : searchInput.text);
     }
 
     // Tab fills the input from the highlighted suggestion without running
@@ -224,6 +236,11 @@ PanelWindow {
         var q = searchText.trim().toLowerCase();
         var seen = {};
         var results = [];
+        if (q.startsWith(":"))
+            return root.builtins.filter(b => b.toLowerCase().startsWith(q)).map(b => ({
+                        text: b,
+                        isHistory: false
+                    }));
 
         for (var i = 0; i < history.length; i++) {
             var h = history[i];
@@ -279,6 +296,7 @@ PanelWindow {
             selectedIndex = 0;
             refreshExecutables();
             loadState();
+            gate.reset();
             focusTimer.start();
         } else {
             searchText = "";
@@ -298,7 +316,17 @@ PanelWindow {
     // UI
     // ------------------------------------------------------------
 
+    PrivacyGate {
+        id: gate
+        anchors.centerIn: parent
+        what: "command history"
+        onCancelled: root.active = false
+        onConfirmed: searchInput.forceActiveFocus()
+    }
+
     Rectangle {
+        visible: !gate.blocking
+        Keys.onEscapePressed: root.active = false
         width: 480
         height: 560
         anchors.centerIn: parent
@@ -348,6 +376,7 @@ PanelWindow {
                     font.pixelSize: root.fontSize
                     verticalAlignment: TextInput.AlignVCenter
                     focus: true
+                    activeFocusOnTab: true
                     onTextChanged: {
                         root.searchText = text;
                         root.selectedIndex = 0;
@@ -370,7 +399,16 @@ PanelWindow {
                 }
             }
 
-            ListView {
+            NavList {
+                Connections {
+                    target: root
+                    function onSelectedIndexChanged() {
+                        itemList.currentIndex = root.selectedIndex;
+                    }
+                }
+                onCurrentIndexChanged: if (activeFocus) root.selectedIndex = currentIndex
+                onActiveFocusChanged: if (activeFocus) currentIndex = root.selectedIndex
+                onActivated: i => root.runCommand(root.filteredItems[i].text)
                 id: itemList
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -463,6 +501,9 @@ PanelWindow {
                         closeBtn.border.color = cal3;
                     }
                     onClicked: root.active = false
+                }
+                FocusRing {
+                    onActivated: root.active = false
                 }
             }
         }

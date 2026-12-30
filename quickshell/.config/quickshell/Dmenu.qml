@@ -183,6 +183,7 @@ PanelWindow {
     // ------------------------------------------------------------
 
     Rectangle {
+        Keys.onEscapePressed: root.cancel()
         width: 480
         height: 480
         anchors.centerIn: parent
@@ -235,6 +236,7 @@ PanelWindow {
                     verticalAlignment: TextInput.AlignVCenter
                     echoMode: root.masked ? TextInput.Password : TextInput.Normal
                     focus: true
+                    activeFocusOnTab: true
                     onTextChanged: {
                         root.searchText = text;
                         root.selectedIndex = 0;
@@ -256,7 +258,20 @@ PanelWindow {
                 }
             }
 
-            ListView {
+            NavList {
+                Connections {
+                    target: root
+                    function onSelectedIndexChanged() {
+                        itemList.currentIndex = root.selectedIndex;
+                    }
+                }
+                onCurrentIndexChanged: if (activeFocus) root.selectedIndex = currentIndex
+                onActiveFocusChanged: if (activeFocus) currentIndex = root.selectedIndex
+                onActivated: i => {
+                        root.selectedIndex = i;
+                        root.confirm();
+                    }
+                onToggled: i => root.toggleSelect(root.filteredItems[i])
                 id: itemList
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -349,6 +364,9 @@ PanelWindow {
                         closeBtn.border.color = cal3;
                     }
                     onClicked: root.cancel()
+                }
+                FocusRing {
+                    onActivated: root.cancel()
                 }
             }
         }

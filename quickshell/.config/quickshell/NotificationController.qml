@@ -37,6 +37,20 @@ Item {
     }
 
     property bool dndEnabled: false
+    property bool _dndBefore: false
+
+    Connections {
+        target: PrivacyMode
+        function onActiveChanged() {
+            if (PrivacyMode.active) {
+                root._dndBefore = root.dndEnabled;
+                root.dndEnabled = true;
+                root.dismissAll();
+            } else {
+                root.dndEnabled = root._dndBefore;
+            }
+        }
+    }
 
     NotificationServer {
         id: server

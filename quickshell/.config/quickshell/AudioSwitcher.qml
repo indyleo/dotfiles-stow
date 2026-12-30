@@ -22,6 +22,7 @@ PanelWindow {
     color: "transparent"
     exclusionMode: ExclusionMode.Normal
     WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
     anchors {
         top: true
         bottom: true
@@ -73,6 +74,16 @@ PanelWindow {
     }
 
     Rectangle {
+
+        Keys.onEscapePressed: root.active = false
+
+        activeFocusOnTab: true
+
+        Component.onCompleted: forceActiveFocus()
+
+        onVisibleChanged: if (visible)
+
+            Qt.callLater(forceActiveFocus)
         width: 700
         height: 560
         anchors.centerIn: parent
@@ -131,6 +142,12 @@ PanelWindow {
                             root.requestMixer();
                         }
                     }
+                    FocusRing {
+                        onActivated: {
+                            root.active = false;
+                            root.requestMixer();
+                        }
+                    }
                 }
             }
 
@@ -148,7 +165,20 @@ PanelWindow {
                         font.family: root.fontFamily
                         font.pixelSize: root.fontSize + 2
                     }
-                    ListView {
+                    NavList {
+                        adjustable: true
+                        // j/k pick · Return default · h/l volume · m mute
+                        onActivated: i => root.setDefault(root.sinks[i], "sink")
+                        onToggled: i => {
+                            const a = root.sinks[i].audio;
+                            if (a)
+                                a.muted = !a.muted;
+                        }
+                        onAdjust: (i, d) => {
+                            const a = root.sinks[i].audio;
+                            if (a)
+                                a.volume = Math.max(0, Math.min(1.5, a.volume + d * 0.05));
+                        }
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         clip: true
@@ -173,8 +203,8 @@ PanelWindow {
                             height: 64
                             radius: 10
                             color: cal2
-                            border.width: isDefault ? 2 : 1
-                            border.color: isDefault ? cal14 : cal3
+                            border.width: isDefault || (ListView.isCurrentItem && ListView.view.activeFocus) ? 2 : 1
+                            border.color: ListView.isCurrentItem && ListView.view.activeFocus ? Theme.text : isDefault ? cal14 : cal3
 
                             MouseArea {
                                 anchors.fill: parent
@@ -235,9 +265,14 @@ PanelWindow {
                                         }
                                     }
                                     VolumeSlider {
+                                        maxValue: 1.5
                                         Layout.fillWidth: true
                                         value: sinkDelegate.safeVolume
                                         muted: sinkDelegate.safeMuted
+                                        onMuteRequested: {
+                                            if (sinkDelegate.modelData.audio != null)
+                                                sinkDelegate.modelData.audio.muted = !sinkDelegate.modelData.audio.muted;
+                                        }
                                         onMoved: v => {
                                             if (sinkDelegate.modelData.audio != null)
                                                 sinkDelegate.modelData.audio.volume = v;
@@ -265,7 +300,20 @@ PanelWindow {
                         font.family: root.fontFamily
                         font.pixelSize: root.fontSize + 2
                     }
-                    ListView {
+                    NavList {
+                        adjustable: true
+                        // j/k pick · Return default · h/l volume · m mute
+                        onActivated: i => root.setDefault(root.sources[i], "source")
+                        onToggled: i => {
+                            const a = root.sources[i].audio;
+                            if (a)
+                                a.muted = !a.muted;
+                        }
+                        onAdjust: (i, d) => {
+                            const a = root.sources[i].audio;
+                            if (a)
+                                a.volume = Math.max(0, Math.min(1.5, a.volume + d * 0.05));
+                        }
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         clip: true
@@ -282,8 +330,8 @@ PanelWindow {
                             height: 64
                             radius: 10
                             color: cal2
-                            border.width: isDefault ? 2 : 1
-                            border.color: isDefault ? cal14 : cal3
+                            border.width: isDefault || (ListView.isCurrentItem && ListView.view.activeFocus) ? 2 : 1
+                            border.color: ListView.isCurrentItem && ListView.view.activeFocus ? Theme.text : isDefault ? cal14 : cal3
 
                             MouseArea {
                                 anchors.fill: parent
@@ -344,9 +392,14 @@ PanelWindow {
                                         }
                                     }
                                     VolumeSlider {
+                                        maxValue: 1.5
                                         Layout.fillWidth: true
                                         value: sourceDelegate.safeVolume
                                         muted: sourceDelegate.safeMuted
+                                        onMuteRequested: {
+                                            if (sourceDelegate.modelData.audio != null)
+                                                sourceDelegate.modelData.audio.muted = !sourceDelegate.modelData.audio.muted;
+                                        }
                                         onMoved: v => {
                                             if (sourceDelegate.modelData.audio != null)
                                                 sourceDelegate.modelData.audio.volume = v;
@@ -395,6 +448,9 @@ PanelWindow {
                         closeBtn.border.color = cal3;
                     }
                     onClicked: root.active = false
+                }
+                FocusRing {
+                    onActivated: root.active = false
                 }
             }
         }

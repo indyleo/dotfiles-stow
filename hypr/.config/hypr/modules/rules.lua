@@ -51,6 +51,22 @@ hl.window_rule({
 	no_focus = true,
 })
 
+-- Overlay For Controller
+hl.window_rule({
+	name = "periscope-overlay",
+	match = { class = "(?i).*periscope.*" },
+	monitor = "OVERLAY silent",
+	float = true,
+	size = { 640, 360 },
+	move = { 24, 24 },
+	no_initial_focus = true,
+	border_size = 0,
+	rounding = 0,
+	no_shadow = true,
+	no_blur = true,
+	no_anim = true,
+})
+
 -- ========================= PICTURE IN PICTURE ====================== --
 
 -- Floating, pinned PiP window in the top-left corner
@@ -151,6 +167,12 @@ place("heroic", "^heroic$", 11, MON_MAIN)
 place("librewolf-workspace", "^librewolf$", 7, MON_MAIN)
 
 -- ========================= LAYER RULES ============================== --
+
+-- Qs Stream
+hl.layer_rule({
+	match = { namespace = "qs-stream" },
+	no_anim = true,
+})
 
 -- Rofi: blur the background
 hl.layer_rule({

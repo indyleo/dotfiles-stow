@@ -52,8 +52,98 @@ Item {
     // delegates to restart their processes on demand.
     property int lifeTick: 0
 
-    // Use Quickshell's actual screens as the source of truth.
-    readonly property var screens: Quickshell.screens
+    // Every real screen. The OVERLAY headless output must stay pure chroma key.
+    readonly property var screens: Quickshell.screens.filter(s => s.name !== "OVERLAY")
+
+    // ---- picker state ----
+    property bool paused: false
+    property var candidates: []      // files / workshop ids in the current folder
+    property var subDirs: []
+    property var blacklist: []
+    property var historyStack: []    // previous wallpaper maps, newest last
+
+    signal wallpaperChanged(string name)
+
+    readonly property string stateDir: Quickshell.env("HOME") + "/.cache/quickshell-wallpaper"
+    Process {
+        running: true
+        command: ["mkdir", "-p", root.stateDir]
+    }
+    FileView {
+        id: blacklistFile
+        path: root.stateDir + "/blacklist.json"
+        blockLoading: true
+        printErrors: false
+        onLoaded: {
+            try {
+                root.blacklist = JSON.parse(text());
+            } catch (e) {
+                root.blacklist = [];
+            }
+        }
+    }
+
+    // Maps hold file:// URIs (pictures/videos) or workshop ids (engine).
+    function _current() {
+        return root.wallpaperMode === "wallpaper-engine" ? root.wallpaperEngineIds : root.wallpaperPaths;
+    }
+    function _applyMap(map) {
+        if (root.wallpaperMode === "wallpaper-engine")
+            root.wallpaperEngineIds = map;
+        else
+            root.wallpaperPaths = map;
+        const primary = PrimaryScreen.screen ? PrimaryScreen.screen.name : "";
+        const first = map[primary] || Object.values(map)[0] || "";
+        if (first !== "")
+            root.wallpaperChanged(String(first).split("/").pop());
+    }
+    function _remember() {
+        const cur = root._current();
+        if (Object.keys(cur).length === 0)
+            return;
+        root.historyStack = root.historyStack.concat([{ mode: root.wallpaperMode, map: cur }]).slice(-30);
+    }
+    function prev() {
+        const h = root.historyStack.slice();
+        while (h.length) {
+            const e = h.pop();
+            if (e.mode !== root.wallpaperMode)
+                continue;
+            root.historyStack = h;
+            root._applyMap(e.map);
+            return;
+        }
+        root.historyStack = h;
+    }
+    function choose(item) {
+        root._remember();
+        const map = {};
+        for (const sc of root.screens)
+            map[sc.name] = root.wallpaperMode === "wallpaper-engine" ? item : "file://" + item;
+        root._applyMap(map);
+        if (cycleTimer.running)
+            cycleTimer.restart();
+    }
+    function toggleBlacklist(item) {
+        root.blacklist = root.blacklist.indexOf(item) === -1 ? root.blacklist.concat([item]) : root.blacklist.filter(x => x !== item);
+        blacklistFile.setText(JSON.stringify(root.blacklist));
+    }
+    function refreshDirs() {
+        dirProc.running = false;
+        dirProc.running = true;
+    }
+    Process {
+        id: dirProc
+        command: ["sh", "-c", "cd \"$1\" 2>/dev/null && find . -mindepth 1 -maxdepth 2 -type d ! -path '*/.*' -printf '%P\\n' | sort", "dirs", root._expandHome(root.baseDir)]
+        stdout: StdioCollector {
+            onStreamFinished: root.subDirs = [""].concat(this.text.split("\n").filter(x => x !== ""))
+        }
+    }
+    onSubDirChanged: {
+        root.candidates = [];
+        root.historyStack = [];
+        root.random();
+    }
 
     readonly property string pictureFindExpr: 'find "$DIR" -type f \\( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.webp" -o -iname "*.gif" \\)'
 
@@ -168,6 +258,12 @@ Item {
 
                 const files = text.split("\n").map(x => x.trim()).filter(x => x.length > 0);
 
+                root.candidates = files.slice().sort();
+                const usable = files.filter(f => root.blacklist.indexOf(f) === -1);
+                if (usable.length === 0) {
+                    root.log("WARN", "Every file in this folder is blacklisted");
+                    return;
+                }
                 const screens = root.screens;
                 let newPaths = {};
 
@@ -175,14 +271,15 @@ Item {
                 // are more monitors than files, files get reused.
                 for (let i = 0; i < screens.length; ++i) {
                     const screen = screens[i];
-                    const file = files[i % files.length];
+                    const file = usable[i % usable.length];
 
                     newPaths[screen.name] = "file://" + file;
 
                     root.log("INFO", `[${screen.name}] -> ${file}`);
                 }
 
-                root.wallpaperPaths = newPaths;
+                root._remember();
+                root._applyMap(newPaths);
             }
         }
     }
@@ -217,19 +314,24 @@ Item {
 
                 const ids = text.split("\n").map(x => x.trim()).filter(x => x.length > 0);
 
+                root.candidates = ids.slice().sort();
+                const usable = ids.filter(f => root.blacklist.indexOf(f) === -1);
+                if (usable.length === 0)
+                    return;
                 const screens = root.screens;
                 let newIds = {};
 
                 for (let i = 0; i < screens.length; ++i) {
                     const screen = screens[i];
-                    const id = ids[i % ids.length];
+                    const id = usable[i % usable.length];
 
                     newIds[screen.name] = id;
 
                     root.log("INFO", `[${screen.name}] -> workshop id ${id}`);
                 }
 
-                root.wallpaperEngineIds = newIds;
+                root._remember();
+                root._applyMap(newIds);
             }
         }
     }
@@ -297,7 +399,7 @@ Item {
         id: cycleTimer
         interval: root.intervalSeconds * 1000
         repeat: true
-        running: root.wallpaperMode !== "life-wallpaper"
+        running: !root.paused && root.wallpaperMode !== "life-wallpaper"
         onTriggered: root.random()
     }
 
@@ -518,7 +620,7 @@ Item {
             Image {
                 id: imgA
                 anchors.fill: parent
-                fillMode: Image.Stretch
+                fillMode: Image.PreserveAspectCrop
                 asynchronous: true
                 cache: true
                 opacity: picRoot.activeIsA ? 1 : 0
@@ -539,7 +641,7 @@ Item {
             Image {
                 id: imgB
                 anchors.fill: parent
-                fillMode: Image.Stretch
+                fillMode: Image.PreserveAspectCrop
                 asynchronous: true
                 cache: true
                 opacity: picRoot.activeIsA ? 0 : 1

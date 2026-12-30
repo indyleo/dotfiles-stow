@@ -13,6 +13,7 @@ PanelWindow {
             searchInput.text = "";
 
             root.newNoteName = "";
+            gate.reset();
             newNoteInput.text = "";
         }
     }
@@ -224,7 +225,17 @@ PanelWindow {
         });
     }
 
+    PrivacyGate {
+        id: gate
+        anchors.centerIn: parent
+        what: "your notes"
+        onCancelled: root.active = false
+        onConfirmed: searchInput.forceActiveFocus()
+    }
+
     Rectangle {
+        visible: !gate.blocking
+        Keys.onEscapePressed: root.active = false
         width: 500
         height: 600
         anchors.centerIn: parent
@@ -268,6 +279,10 @@ PanelWindow {
 
                 TextInput {
                     id: searchInput
+                    activeFocusOnTab: true
+                    Keys.onDownPressed: noteList.move(1)
+                    Keys.onUpPressed: noteList.move(-1)
+                    Keys.onReturnPressed: noteList.activated(noteList.currentIndex)
                     anchors.fill: parent
                     anchors.margins: 10
                     color: cal6
@@ -305,6 +320,7 @@ PanelWindow {
 
                     TextInput {
                         id: newNoteInput
+                    activeFocusOnTab: true
                         anchors.fill: parent
                         anchors.margins: 10
                         color: cal6
@@ -346,11 +362,19 @@ PanelWindow {
                         }
                         onClicked: root.createNewNote(root.newNoteName)
                     }
+                    FocusRing {
+                        onActivated: root.createNewNote(root.newNoteName)
+                    }
                 }
             }
 
             // Notes list
-            ListView {
+            NavList {
+                id: noteList
+                function pathAt(i) { return root.notesDir + "/" + root.filteredNotes[i].replace(/^\.\//, "") }
+                // Return opens · m toggles favourite
+                onActivated: i => root.openNote(pathAt(i))
+                onToggled: i => root.toggleFavorite(root.filteredNotes[i])
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 clip: true
@@ -366,7 +390,7 @@ PanelWindow {
                     radius: 10
                     color: cal2
                     border.width: 1
-                    border.color: cal3
+                    border.color: ListView.isCurrentItem && ListView.view.activeFocus ? cal14 : cal3
 
                     MouseArea {
                         anchors.fill: parent
@@ -439,6 +463,9 @@ PanelWindow {
                         closeBtn.border.color = cal3;
                     }
                     onClicked: root.active = false
+                }
+                FocusRing {
+                    onActivated: root.active = false
                 }
             }
         }

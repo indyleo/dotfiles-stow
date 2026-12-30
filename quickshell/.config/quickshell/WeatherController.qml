@@ -8,80 +8,92 @@ Item {
     id: root
 
     property bool active: false
-
-    // New expanded properties
-    property string weatherIcon: "󰖐"
-    property string temperature: "--"
-    property string condition: "--"
-    property string feelsLike: "--"
-    property string humidity: "--"
-    property string wind: "--"
-
-    // Optional custom location (e.g. "Paris" or "New York"). Empty means
-    // wttr.in's default IP-based auto-detection, which is the only option
-    // the previous version supported.
-    property string location: ""
-
-    // Surfaced in the UI instead of leaving stale "--" placeholders forever
-    // with no indication that the fetch or parse actually failed.
+    property string location: ""          // empty = wttr.in IP auto-detect
+    property bool fahrenheit: false
+    property var report: null
     property bool hasError: false
     property string errorMessage: ""
+    readonly property bool loading: weatherProc.running
 
-    // Font sourced from the central Theme singleton (Theme.qml)
-    property string fontFamily: Theme.fontFamily
-    property int fontSize: Theme.fontSize
+    readonly property var current: report ? report.current_condition[0] : null
+    readonly property string condition: current ? current.weatherDesc[0].value : "--"
+    readonly property string weatherIcon: iconFor(condition)
+    readonly property var hours: {
+        if (!report)
+            return [];
+        const now = new Date().getHours() * 100;
+        const all = [];
+        report.weather.slice(0, 2).forEach((day, d) => day.hourly.forEach(h => {
+                if (d > 0 || Number(h.time) + 300 > now)
+                    all.push(h);
+            }));
+        return all.slice(0, 8);
+    }
+
+    function temp(obj, prefix) {
+        if (!obj)
+            return "--";
+        return fahrenheit ? obj[prefix + "F"] + "°F" : obj[prefix + "C"] + "°C";
+    }
+    function iconFor(desc) {
+        const c = desc.toLowerCase();
+        if (c.includes("thunder") || c.includes("storm"))
+            return "󰖓";
+        if (c.includes("snow"))
+            return "󰖘";
+        if (c.includes("rain") || c.includes("drizzle"))
+            return "󰖗";
+        if (c.includes("sun") || c.includes("clear"))
+            return "󰖙";
+        return "󰖐";
+    }
+    function refresh() {
+        weatherProc.running = false;
+        weatherProc.running = true;
+    }
+    function savePrefs() {
+        prefs.setText(JSON.stringify({
+            location: location,
+            fahrenheit: fahrenheit
+        }));
+    }
+
+    FileView {
+        id: prefs
+        path: Quickshell.env("HOME") + "/.cache/quickshell-weather.json"
+        blockLoading: true
+        printErrors: false
+    }
+    Component.onCompleted: {
+        try {
+            const p = JSON.parse(prefs.text());
+            location = p.location || "";
+            fahrenheit = !!p.fahrenheit;
+        } catch (e) {}
+        refresh();
+    }
 
     Process {
         id: weatherProc
-        // Replaced sysstats with curl fetching JSON.
-        // --max-time avoids hanging forever if the network is down; -f
-        // makes curl itself report failure on HTTP error responses instead
-        // of happily returning an error page that JSON.parse would then
-        // choke on with a confusing error.
-        command: ["curl", "-s", "-f", "--max-time", "10", "wttr.in/" + encodeURIComponent(root.location) + "?format=j1"]
-        stderr: StdioCollector {}
+        command: ["curl", "-s", "-f", "--max-time", "10", "https://wttr.in/" + encodeURIComponent(root.location) + "?format=j1"]
         stdout: StdioCollector {
             onStreamFinished: {
                 if (text.trim() === "")
-                    // handled in onExited via exit code
                     return;
                 try {
-                    var data = JSON.parse(text.trim());
-                    var current = data.current_condition[0];
-
-                    root.temperature = current.temp_C + "°C";
-                    root.feelsLike = "Feels like " + current.FeelsLikeC + "°C";
-                    root.condition = current.weatherDesc[0].value;
-                    root.humidity = "Humidity: " + current.humidity + "%";
-                    root.wind = "Wind: " + current.windspeedKmph + " km/h";
-
-                    // Simple matching to map conditions to icons
-                    var condLow = root.condition.toLowerCase();
-                    if (condLow.includes("sun") || condLow.includes("clear"))
-                        root.weatherIcon = "󰖙";
-                    else if (condLow.includes("rain") || condLow.includes("drizzle"))
-                        root.weatherIcon = "󰖗";
-                    else if (condLow.includes("cloud") || condLow.includes("overcast"))
-                        root.weatherIcon = "󰖐";
-                    else if (condLow.includes("snow"))
-                        root.weatherIcon = "󰖘";
-                    else if (condLow.includes("thunder") || condLow.includes("storm"))
-                        root.weatherIcon = "󰖓";
-                    else
-                        root.weatherIcon = "󰖐";
-
+                    const d = JSON.parse(text);
+                    if (!d.current_condition)
+                        throw new Error("no current_condition");
+                    root.report = d;
                     root.hasError = false;
-                    root.errorMessage = "";
                 } catch (e) {
-                    console.log("Weather parse error: " + e);
                     root.hasError = true;
                     root.errorMessage = "Couldn't read weather data";
                 }
             }
         }
-        onExited: (code, status) => {
+        onExited: code => {
             if (code !== 0) {
-                console.warn("[WeatherController] curl failed with exit code", code, weatherProc.stderr.text);
                 root.hasError = true;
                 root.errorMessage = code === 28 ? "Weather request timed out" : "Couldn't reach weather service";
             }
@@ -89,14 +101,10 @@ Item {
     }
 
     Timer {
-        interval: 600000 // Updates every 10 minutes
-        running: root.active
+        interval: 600000
+        running: true
         repeat: true
-        triggeredOnStart: true
-        onTriggered: {
-            weatherProc.running = false;
-            weatherProc.running = true;
-        }
+        onTriggered: root.refresh()
     }
 
     PanelWindow {
@@ -106,126 +114,164 @@ Item {
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
         anchors {
             top: true
             bottom: true
             left: true
             right: true
         }
+        onVisibleChanged: if (visible)
+            focusTimer.restart()
+        Timer {
+            id: focusTimer
+            interval: 50
+            onTriggered: refreshBtn.children[2].forceActiveFocus()
+        }
 
-        // Increased height to accommodate the new layout
+        MouseArea {
+            anchors.fill: parent
+            onClicked: root.active = false
+        }
+
         Rectangle {
-            width: 300
-            height: 360
+            width: 520
+            height: column.implicitHeight + 32
             anchors.centerIn: parent
             radius: 16
             color: Theme.background
             border.width: 2
             border.color: Theme.info
+            Keys.onEscapePressed: root.active = false
+
+            MouseArea {
+                anchors.fill: parent
+            }
 
             ColumnLayout {
-                anchors.centerIn: parent
-                spacing: 12
-
-                Text {
-                    text: root.weatherIcon
-                    color: Theme.info
-                    font.family: root.fontFamily
-                    font.pixelSize: 64
-                    Layout.alignment: Qt.AlignHCenter
+                id: column
+                anchors {
+                    left: parent.left
+                    right: parent.right
+                    top: parent.top
+                    margins: 16
                 }
+                spacing: 10
 
                 Text {
-                    text: root.temperature
+                    text: root.weatherIcon + "  " + root.temp(root.current, "temp_")
                     color: Theme.text
-                    font.family: root.fontFamily
-                    font.pixelSize: root.fontSize + 12
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSize + 18
                     font.bold: true
                     Layout.alignment: Qt.AlignHCenter
                 }
-
                 Text {
-                    text: root.condition
+                    text: PrivacyMode.active ? "Weather hidden" : root.condition
                     color: Theme.accent
-                    font.family: root.fontFamily
-                    font.pixelSize: root.fontSize
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSize + 2
                     Layout.alignment: Qt.AlignHCenter
                 }
-
+                Text {
+                    visible: !!root.current
+                    text: root.current ? "Feels " + root.temp(root.current, "FeelsLike") + " · Humidity " + root.current.humidity + "% · Wind " + (root.fahrenheit ? root.current.windspeedMiles + " mph" : root.current.windspeedKmph + " km/h") : ""
+                    color: Theme.textMuted
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSize - 1
+                    Layout.alignment: Qt.AlignHCenter
+                }
                 Text {
                     visible: root.hasError
                     text: root.errorMessage
                     color: Theme.danger
-                    font.family: root.fontFamily
-                    font.pixelSize: root.fontSize - 1
+                    font.family: Theme.fontFamily
                     Layout.alignment: Qt.AlignHCenter
-                    wrapMode: Text.WordWrap
-                    Layout.maximumWidth: 240
-                    horizontalAlignment: Text.AlignHCenter
                 }
-
-                // Grid layout for secondary details
-                GridLayout {
-                    columns: 1
-                    rowSpacing: 6
+                RowLayout {
                     Layout.alignment: Qt.AlignHCenter
-                    Layout.topMargin: 12
-                    Layout.bottomMargin: 12
-
-                    Text {
-                        text: root.feelsLike
-                        color: Theme.textMuted
-                        font.family: root.fontFamily
-                        font.pixelSize: root.fontSize - 1
-                        Layout.alignment: Qt.AlignHCenter
-                    }
-                    Text {
-                        text: root.humidity
-                        color: Theme.textMuted
-                        font.family: root.fontFamily
-                        font.pixelSize: root.fontSize - 1
-                        Layout.alignment: Qt.AlignHCenter
-                    }
-                    Text {
-                        text: root.wind
-                        color: Theme.textMuted
-                        font.family: root.fontFamily
-                        font.pixelSize: root.fontSize - 1
-                        Layout.alignment: Qt.AlignHCenter
+                    spacing: 14
+                    Repeater {
+                        model: root.hours
+                        Column {
+                            required property var modelData
+                            spacing: 4
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: (Number(modelData.time) / 100) + ":00"
+                                color: Theme.textMuted
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.fontSize - 2
+                            }
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: root.iconFor(modelData.weatherDesc[0].value)
+                                color: Theme.info
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.fontSize + 6
+                            }
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: root.temp(modelData, "temp")
+                                color: Theme.text
+                                font.family: Theme.fontFamily
+                                font.pixelSize: Theme.fontSize - 1
+                            }
+                        }
                     }
                 }
-
                 Rectangle {
-                    id: weatherCloseBtn
-                    width: 100
-                    height: 30
-                    radius: 15
-                    color: Theme.surfaceAlt
-                    border.width: 2
-                    border.color: Theme.border
-                    Layout.alignment: Qt.AlignHCenter
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: "Close"
-                        color: Theme.text
-                        font.family: root.fontFamily
-                        font.pixelSize: root.fontSize
-                    }
-
-                    MouseArea {
+                    // Never show the saved location while privacy is on.
+                    visible: !PrivacyMode.active
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 32
+                    radius: 8
+                    color: Theme.surface
+                    border.width: 1
+                    border.color: locationInput.activeFocus ? Theme.focusBorder : Theme.border
+                    TextInput {
+                        id: locationInput
                         anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        hoverEnabled: true
-                        onEntered: {
-                            weatherCloseBtn.color = Theme.buttonHoverBg;
-                            weatherCloseBtn.border.color = Theme.hoverBorder;
+                        anchors.margins: 8
+                        activeFocusOnTab: true
+                        clip: true
+                        text: root.location
+                        color: Theme.text
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSize
+                        onAccepted: {
+                            root.location = text.trim();
+                            root.savePrefs();
+                            root.refresh();
                         }
-                        onExited: {
-                            weatherCloseBtn.color = Theme.buttonBg;
-                            weatherCloseBtn.border.color = Theme.border;
+                    }
+                    Text {
+                        anchors.fill: locationInput
+                        visible: locationInput.text === ""
+                        text: "Location (blank = auto), Enter to apply"
+                        color: Theme.textMuted
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSize
+                    }
+                }
+                RowLayout {
+                    Layout.alignment: Qt.AlignHCenter
+                    spacing: 10
+                    Btn {
+                        id: refreshBtn
+                        label: root.loading ? "Refreshing…" : "Refresh"
+                        onTriggered: root.refresh()
+                    }
+                    Btn {
+                        label: root.fahrenheit ? "°F → °C" : "°C → °F"
+                        onTriggered: {
+                            root.fahrenheit = !root.fahrenheit;
+                            root.savePrefs();
                         }
-                        onClicked: root.active = false
+                    }
+                    Btn {
+                        label: "Close"
+                        onTriggered: root.active = false
                     }
                 }
             }

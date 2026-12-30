@@ -109,4 +109,18 @@ Item {
         applyBrightness(target);
         return target;
     }
+
+    // Dim to 5% and back. (shell.qml's briToggle IPC called this, but it didn't exist.)
+    property int _restorePct: 100
+    function toggle(): int {
+        if (!available)
+            return -1;
+        let target = _restorePct;
+        if (pct > 5) {
+            _restorePct = pct;
+            target = 5;
+        }
+        applyBrightness(target);
+        return target;
+    }
 }

@@ -6,3 +6,6 @@ hl.permission({ binary = "/usr/(lib|libexec|lib64)/xdg-desktop-portal-hyprland",
 
 -- Wayvr Capture
 hl.permission({ binary = "/usr/(bin|local/bin)/wayvr", type = "screencopy", mode = "allow" })
+
+-- wf-recorder Capture
+hl.permission({ binary = "/usr/(bin|local/bin)/wf-recorder", type = "screencopy", mode = "allow" })

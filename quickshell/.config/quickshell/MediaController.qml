@@ -50,8 +50,8 @@ Item {
     readonly property bool isPlaying: activePlayer ? activePlayer.isPlaying : false
     readonly property string icon: isPlaying ? "\uf04c" : "\uf04b"
 
-    readonly property string title: activePlayer ? (activePlayer.trackTitle || "Unknown Title") : ""
-    readonly property string artist: activePlayer ? (activePlayer.trackArtist || "") : ""
+    readonly property string title: !activePlayer ? "" : PrivacyMode.active ? "Media Playing" : (activePlayer.trackTitle || "Unknown Title")
+    readonly property string artist: activePlayer && !PrivacyMode.active ? (activePlayer.trackArtist || "") : ""
 
     function looksLikeArtPath(val) {
         if (!val)
@@ -62,7 +62,7 @@ Item {
     readonly property string rawAlbum: activePlayer ? (activePlayer.trackAlbum || "") : ""
 
     readonly property string album: {
-        if (looksLikeArtPath(rawAlbum))
+        if (PrivacyMode.active || looksLikeArtPath(rawAlbum))
             return "";
         const a = rawAlbum.trim();
         if (a === "" || a.toLowerCase().includes("unknown album"))
@@ -80,7 +80,7 @@ Item {
     readonly property string artUrl: rawArtUrl === "" ? "" : (rawArtUrl.includes("://") ? rawArtUrl : "file://" + rawArtUrl)
 
     property string stableArtUrl: ""
-    readonly property string displayArtUrl: artUrl.startsWith("file://") ? stableArtUrl : artUrl
+    readonly property string displayArtUrl: PrivacyMode.active ? "" : artUrl.startsWith("file://") ? stableArtUrl : artUrl
 
     property var tempArtFiles: []
     property int _artRequestId: 0

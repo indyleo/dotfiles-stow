@@ -49,4 +49,7 @@ Rectangle {
         onExited: btnRoot.color = btnRoot.bgColor
         onClicked: btnRoot.clicked()
     }
+    FocusRing {
+        onActivated: btnRoot.clicked()
+    }
 }

@@ -205,6 +205,7 @@ PanelWindow {
     }
 
     Rectangle {
+        Keys.onEscapePressed: root.active = false
         width: 480
         height: 600
         anchors.centerIn: parent
@@ -267,6 +268,9 @@ PanelWindow {
                         }
                         onClicked: root.updateEmojiData()
                     }
+                    FocusRing {
+                        onActivated: root.updateEmojiData()
+                    }
                 }
             }
 
@@ -280,6 +284,10 @@ PanelWindow {
 
                 TextInput {
                     id: searchInput
+                    activeFocusOnTab: true
+                    Keys.onDownPressed: emojiList.move(1)
+                    Keys.onUpPressed: emojiList.move(-1)
+                    Keys.onReturnPressed: emojiList.activated(emojiList.currentIndex)
                     anchors.fill: parent
                     anchors.margins: 10
                     color: cal6
@@ -292,7 +300,10 @@ PanelWindow {
                 }
             }
 
-            ListView {
+            NavList {
+                id: emojiList
+                onActivated: i => root.copyEmoji(root.filteredEmojis[i].emoji)
+                onToggled: i => { if (currentItem && currentItem.hasTones) currentItem.toneMenuOpen = !currentItem.toneMenuOpen }
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 clip: true
@@ -320,7 +331,7 @@ PanelWindow {
                     radius: 10
                     color: cal2
                     border.width: 1
-                    border.color: cal3
+                    border.color: ListView.isCurrentItem ? cal14 : cal3
                     clip: true
 
                     Behavior on height {
@@ -410,6 +421,9 @@ PanelWindow {
                                         onExited: parent.border.color = cal3
                                         onClicked: root.copyEmoji(emojiDelegate.variants[modelData])
                                     }
+                                    FocusRing {
+                                        onActivated: root.copyEmoji(emojiDelegate.variants[modelData])
+                                    }
                                 }
                             }
                         }
@@ -448,6 +462,9 @@ PanelWindow {
                         closeBtn.border.color = cal3;
                     }
                     onClicked: root.active = false
+                }
+                FocusRing {
+                    onActivated: root.active = false
                 }
             }
         }

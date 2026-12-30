@@ -9,6 +9,10 @@
 
 local mainMod = "SUPER"
 
+-- General Shell / Bar Stuff
+hl.bind(mainMod .. " + Escape", hl.dsp.exec_cmd("qs ipc call shell closeAll"))
+hl.bind(mainMod .. " + SHIFT + B", hl.dsp.exec_cmd("qs ipc call bar focus"))
+
 -- --- Applications ---
 hl.bind(mainMod .. " + Return", hl.dsp.exec_cmd(terminal))
 hl.bind(mainMod .. " + F", hl.dsp.exec_cmd(fileManager))
@@ -25,6 +29,7 @@ hl.bind(mainMod .. " + R", hl.dsp.exec_cmd(command))
 hl.bind(mainMod .. " + N", hl.dsp.exec_cmd("qs ipc call pick notes"))
 hl.bind(mainMod .. " + SHIFT + C", hl.dsp.exec_cmd("qs ipc call clipboard toggle"))
 hl.bind(mainMod .. " + SHIFT + E", hl.dsp.exec_cmd("qs ipc call pick emoji"))
+hl.bind(mainMod .. " + CTRL + E", hl.dsp.exec_cmd("qs ipc call pick emoticonPicker"))
 hl.bind(mainMod .. " + ALT + E", hl.dsp.exec_cmd("qs ipc call pick icon"))
 hl.bind(mainMod .. " + SHIFT + P", hl.dsp.exec_cmd("qs ipc call powermenu toggle"))
 
@@ -114,6 +119,16 @@ hl.bind(mainMod .. " + SHIFT + Print", hl.dsp.exec_cmd("qs ipc call screenshot f
 hl.bind(mainMod .. " + CTRL + Print", hl.dsp.exec_cmd("qs ipc call screenshot window"))
 hl.bind(mainMod .. " + ALT + R", hl.dsp.exec_cmd("qs ipc call recorder actionPicker"))
 
+-- Periscope needs clicks to enter the Switch's IP: pull it over, press again to send it back.
+hl.bind(mainMod .. " + CTRL + P", function()
+	local w = hl.get_window(PERISCOPE)
+	if not w then
+		return
+	end
+	local target = (w.monitor and w.monitor.name == "OVERLAY") and "DP-1" or "OVERLAY"
+	hl.dispatch(hl.dsp.window.move({ monitor = target, window = PERISCOPE }))
+end)
+
 -- --- Info / Scanning ---
 hl.bind(mainMod .. " + ALT + C", hl.dsp.exec_cmd("qs ipc call screenshot color"))
 hl.bind(mainMod .. " + CTRL + Q", hl.dsp.exec_cmd("qs ipc call screenshot qr"))
@@ -121,6 +136,10 @@ hl.bind(mainMod .. " + ALT + O", hl.dsp.exec_cmd("qs ipc call screenshot ocr"))
 
 -- --- Wallpapers ---
 hl.bind(mainMod .. " + SHIFT + W", hl.dsp.exec_cmd("qs ipc call wallpaper random"))
+hl.bind(mainMod .. " + ALT + W", hl.dsp.exec_cmd("qs ipc call wallpaper picker"))
+
+-- Privacy
+hl.bind(mainMod .. " + SHIFT + X", hl.dsp.exec_cmd("qs ipc call privacy toggle"))
 
 -- --- Workspaces (hyprsplit) ---
 for i = 1, 6 do

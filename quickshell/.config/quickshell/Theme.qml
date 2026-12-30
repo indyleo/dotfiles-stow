@@ -41,12 +41,13 @@ QtObject {
     readonly property color textMuted: cal4
     readonly property color textSubtle: cal5
     readonly property color text: cal6
-    readonly property color info: cal7
-    readonly property color danger: cal8
+    readonly property color info: "#4deeea"
+    readonly property color danger: "#ff5d73"
     readonly property color magenta: cal9
-    readonly property color warning: cal10
+    readonly property color warning: "#ff9f1c"
     readonly property color dangerAlt: cal11
-    readonly property color blue: cal12
+    readonly property color blue: "#5aa9ff"
+    readonly property color amber: "#f5bc69"
     readonly property color success: cal13
     readonly property color accent: cal14
     readonly property color textAlt: cal15
@@ -54,11 +55,11 @@ QtObject {
     // ---- Status section colors ----------------------------------------
     // Each logical section of the stats pill gets one color; all pills in
     // a section share it so related readings read as a group at a glance.
-    readonly property color statusCompute: "#d94f90"   // Kernel, CPU, GPU          (Celeste Pink)
-    readonly property color statusStorage: "#4deeea"   // Memory, Disk               (Icy Cyan)
-    readonly property color statusNetwork: "#52eb9e"   // Ethernet, WiFi, Tailscale  (Aurora Green)
-    readonly property color statusHardware: "#ff9f1c"  // Brightness, Keyboard, Battery (Campfire Orange)
-    readonly property color statusAudio: "#f5bc69"     // Mic, Volume                (Amber)
+    readonly property color statusCompute: magenta   // Kernel, CPU, GPU          (Celeste Pink)
+    readonly property color statusStorage: info   // Memory, Disk               (Icy Cyan)
+    readonly property color statusNetwork: success   // Ethernet, WiFi, Tailscale  (Aurora Green)
+    readonly property color statusHardware: warning  // Brightness, Keyboard, Battery (Campfire Orange)
+    readonly property color statusAudio: amber     // Mic, Volume                (Amber)
 
     // Common derived/composite colors used by multiple components
     readonly property color osdBgColor: Qt.rgba(surface.r, surface.g, surface.b, 0.85)

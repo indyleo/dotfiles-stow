@@ -71,8 +71,28 @@ Item {
     }
 
     signal changed
+
+    // Low-battery OSD: once per threshold per session.
+    property var _warned: ({})
+    function checkLow() {
+        if (!available || status !== "Discharging" || capacity <= 0)
+            return;
+        for (const t of [5, 10, 15]) {
+            if (capacity > t || _warned[t])
+                continue;
+            for (const u of [t, 10, 15])
+                if (u >= t)
+                    _warned[u] = true;
+            Osd.toggle("BATT", t === 5 ? "LOW" : t + "%", true, t === 5 ? Theme.danger : Theme.warning, 4000);
+            return;
+        }
+    }
+    onCapacityChanged: checkLow()
     onPercentageChanged: changed()
-    onStatusChanged: changed()
+    onStatusChanged: {
+        changed();
+        checkLow();
+    }
     onAvailableChanged: changed()
 
     // Discover the first battery in /sys/class/power_supply/

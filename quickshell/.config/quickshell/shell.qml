@@ -47,39 +47,31 @@ ShellRoot {
         return "TILED";
     }
 
-    property string kernelIcon: ""
-    property string kernelVersion: "..."
-    property string cpuIcon: ""
-    property string cpuText: "0%"
-    property string gpuIcon: "󰢮"
-    property string gpuText: "0%"
-    property string memIcon: ""
-    property string memText: "0%"
-    property string diskIcon: "󰋊"
-    property string diskText: "0%"
-    property string ethIcon: "󰲜"
-    property string ethText: "Disconnected"
-    property bool showEth: false
-    property string wifiIcon: "󰤮"
-    property string wifiText: "Offline"
-    property bool showWifi: true
-    property string tailIcon: "󰈂"
-    property string tailText: "Not connected"
-    property bool showTail: false
-    property string weatherIcon: "󰖐"
-    property string weatherText: "--"
-    property string kbdIcon: "󰌌"
-    property string kbdText: "N/A"
-    property bool showKbd: false
-
-    // All the stat pills above depend on an external "sysstats" script.
-    // Previously, if it wasn't installed, every pill just kept showing its
-    // initial placeholder ("0%", "Disconnected", etc.) forever with no
-    // indication those were placeholders and not real readings - "0%" in
-    // particular looks exactly like a genuine zero reading. This flag lets
-    // the pills distinguish "not checked yet" from "confirmed missing".
-    property bool sysstatsAvailable: true
-
+    // Stat values come from SysStats.qml; Privacy Mode redacts here.
+    readonly property string kernelIcon: SysStats.kernelIcon
+    readonly property string kernelVersion: SysStats.kernelText
+    readonly property string cpuIcon: SysStats.cpuIcon
+    readonly property string cpuText: SysStats.cpuText
+    readonly property string gpuIcon: SysStats.gpuIcon
+    readonly property string gpuText: SysStats.gpuText
+    readonly property string memIcon: SysStats.memIcon
+    readonly property string memText: SysStats.memText
+    readonly property string diskIcon: SysStats.diskIcon
+    readonly property string diskText: SysStats.diskText
+    readonly property string ethIcon: SysStats.ethIcon
+    readonly property string ethText: PrivacyMode.active ? "Hidden" : SysStats.ethText
+    readonly property bool showEth: SysStats.ethVisible
+    readonly property string wifiIcon: SysStats.wifiIcon
+    readonly property string wifiText: PrivacyMode.active ? "Hidden" : SysStats.wifiText
+    readonly property bool showWifi: SysStats.wifiVisible
+    readonly property string tailIcon: SysStats.tailIcon
+    readonly property string tailText: PrivacyMode.active ? "Hidden" : SysStats.tailText
+    readonly property bool showTail: SysStats.tailVisible
+    readonly property string weatherIcon: SysStats.weatherIcon
+    readonly property string weatherText: PrivacyMode.active ? "Hidden" : SysStats.weatherText
+    readonly property string kbdIcon: SysStats.kbdIcon
+    readonly property string kbdText: SysStats.kbdText
+    readonly property bool showKbd: SysStats.kbdVisible
     property string sysMediaText: ""
 
     property bool notifCenterVisible: false
@@ -136,6 +128,7 @@ ShellRoot {
     }
     ScreenRecorder {
         id: screenRecorder
+        audio: audio
     }
     EmojiPicker {
         id: emojiPicker
@@ -164,6 +157,191 @@ ShellRoot {
     }
     CalendarPopup {
         id: calendarPopup
+    }
+    EmoticonPicker {
+        id: emoticonPicker
+    }
+    WallPaperPicker {
+        id: wallpaperPicker
+        wall: wallPaper
+    }
+    // Solid key colour behind everything on the headless output. Bottom layer:
+    // above any wallpaper, below Periscope and the overlay panels.
+    Variants {
+        model: Quickshell.screens.filter(s => s.name === "OVERLAY")
+        PanelWindow {
+            required property var modelData
+            screen: modelData
+            color: "#00ff00"
+            exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.layer: WlrLayer.Bottom
+            WlrLayershell.namespace: "qs-stream"
+            anchors {
+                top: true
+                bottom: true
+                left: true
+                right: true
+            }
+        }
+    }
+    StreamChatOverlay {
+        active: screenRecorder.streaming && screenRecorder.overlayChat
+        channel: Quickshell.env("TWITCH_CHANNEL") || ""   // or hardcode your channel
+    }
+    PngTuberOverlay {
+        active: screenRecorder.streaming && screenRecorder.overlayAvatar
+        micMuted: audio.micMuted
+    }
+
+    // ---- OSD sources ----
+    Connections {
+        target: Osd
+        function onToggleRequested(label, state, active, accent, timeout) {
+            root.osdShowToggle(label, state, active, accent, timeout);
+        }
+    }
+    Connections {
+        target: PrivacyMode
+        function onActiveChanged() {
+            const on = PrivacyMode.active;
+            root.osdShowToggle("PRIVACY", on ? "ON" : "OFF", on, on ? Theme.danger : Theme.info);
+        }
+    }
+    Connections {
+        target: CapsLockController
+        function onToggled(on) {
+            root.osdShowToggle("CAPS", on ? "ON" : "OFF", on, on ? Theme.danger : Theme.textSubtle);
+        }
+        function onNumToggled(on) {
+            root.osdShowToggle("NUM", on ? "ON" : "OFF", on, on ? Theme.danger : Theme.textSubtle);
+        }
+        function onScrollToggled(on) {
+            root.osdShowToggle("SCRL", on ? "ON" : "OFF", on, on ? Theme.danger : Theme.textSubtle);
+        }
+    }
+    Connections {
+        target: audio
+        function onMicMutedChanged() {
+            const m = audio.micMuted;
+            root.osdShowToggle("MIC", m ? "MUTED" : "LIVE", !m, m ? Theme.danger : Theme.info);
+        }
+    }
+    Connections {
+        target: Hyprland
+        function onFocusedWorkspaceChanged() {
+            const ws = Hyprland.focusedWorkspace;
+            if (ws)
+                root.osdShowToggle("WS", PrivacyMode.active ? "ACTIVE" : ws.name, true, root.cal14, 900);
+        }
+    }
+    property string _lastMediaType: ""
+    Connections {
+        target: media
+        function onActiveTypeChanged() {
+            const t = media.activeType;
+            if (t === "none")
+                return;
+            if (root._lastMediaType !== "" && root._lastMediaType !== t)
+                root.osdShowToggle("MEDIA", t === "browser" ? "Browser" : "Player", true, root.cal14);
+            root._lastMediaType = t;
+        }
+    }
+    Connections {
+        target: wallPaper
+        function onWallpaperChanged(name) {
+            root.osdShowToggle("WALL", PrivacyMode.active ? "CHANGED" : name, true, root.cal14);
+        }
+    }
+    Connections {
+        target: wifiManager
+        function onConnectionChanged(connected, ssid) {
+            const state = connected ? "CONNECTED" : "OFFLINE";
+            const text = PrivacyMode.active || ssid === "" ? state : ssid + " · " + state;
+            root.osdShowToggle("WIFI", text, connected, connected ? Theme.info : Theme.warning);
+        }
+        function onAirplaneToggled(on) {
+            root.osdShowToggle("AIRPLANE", on ? "ON" : "OFF", on, on ? Theme.warning : Theme.info);
+        }
+    }
+
+    // ---- overlay helpers ----
+    Connections {
+        target: sysMon
+        function onLaunch(what) {
+            root.sysMonVisible = false;
+            if (what === "wifi")
+                wifiManager.active = true;
+            else if (what === "recorder")
+                screenRecorder.showActionPicker();
+            else if (what === "weather")
+                weather.active = true;
+            else if (what === "btop")
+                // Own class so your "btop -> workspace 1" rule doesn't grab it.
+                Quickshell.execDetached(["kitty", "--class", "qs-btop", "-e", "btop"]);
+        }
+    }
+    Connections {
+        target: commandLauncher
+        function onBuiltin(name) {
+            if (name === "face" || name === "emoticonPicker")
+                emoticonPicker.active = true;
+            else if (name === "emoji")
+                emojiPicker.active = true;
+            else if (name === "icon")
+                nerdFontPicker.active = true;
+            else if (name === "wallpaper")
+                wallpaperPicker.active = true;
+            else if (name === "notes")
+                notesPicker.active = true;
+            else if (name === "clipboard")
+                clipboard.active = true;
+            else if (name === "wifi")
+                wifiManager.active = true;
+            else if (name === "weather")
+                weather.active = true;
+            else if (name === "closeall")
+                root.closeAll();
+        }
+    }
+
+    function closeAll() {
+        for (const o of [appLauncher, commandLauncher, emojiPicker, nerdFontPicker, emoticonPicker, notesPicker, audioSwitcher, audioMixer, calendarPopup, clipboard, wifiManager, weather, wallpaperPicker])
+            o.active = false;
+        if (dmenu.active)
+            dmenu.cancel();
+        clipboard.previewImagePath = "";
+        clipboard.previewHtmlContent = "";
+        screenshot.unfreezeAndHide();
+        screenRecorder.closeOverlays();
+        root.sysMonVisible = false;
+        root.notifCenterVisible = false;
+        root.powerMenuVisible = false;
+        root.barFocus = false;
+    }
+    IpcHandler {
+        target: "shell"
+        function closeAll(): void {
+            root.closeAll();
+        }
+    }
+    IpcHandler {
+        target: "privacy"
+        function toggle(): void {
+            PrivacyMode.toggle();
+        }
+        function on(): void {
+            PrivacyMode.set(true);
+        }
+        function off(): void {
+            PrivacyMode.set(false);
+        }
+    }
+    property bool barFocus: false
+    IpcHandler {
+        target: "bar"
+        function focus(): void {
+            root.barFocus = !root.barFocus;
+        }
     }
     Connections {
         target: audioSwitcher
@@ -203,172 +381,6 @@ ShellRoot {
         id: shellCmd
     }
 
-    Process {
-        id: detectSysstatsProc
-        running: true
-        command: ["sh", "-c", "command -v sysstats >/dev/null 2>&1 && echo yes || echo no"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                root.sysstatsAvailable = text.trim() === "yes";
-                if (!root.sysstatsAvailable) {
-                    console.warn("[shell] 'sysstats' not found on PATH - stat pills (CPU, GPU, memory, disk, network) will show N/A");
-                    root.cpuText = "N/A";
-                    root.gpuText = "N/A";
-                    root.memText = "N/A";
-                    root.diskText = "N/A";
-                    root.ethText = "N/A";
-                    root.wifiText = "N/A";
-                    root.tailText = "N/A";
-                    root.weatherText = "N/A";
-                    root.kernelVersion = "N/A";
-                    root.kbdText = "N/A";
-                    root.showKbd = false;
-                }
-            }
-        }
-    }
-
-    function parseSysstats(data, iconProp, textProp) {
-        if (!data)
-            return;
-        let parts = data.trim().split(/\s+/);
-        if (parts.length >= 1)
-            root[iconProp] = parts[0];
-        if (parts.length >= 2)
-            root[textProp] = parts.slice(1).join(" ");
-    }
-
-    Process {
-        id: kernelProc
-        command: ["sysstats", "kernel"]
-        stdout: SplitParser {
-            onRead: data => root.parseSysstats(data, "kernelIcon", "kernelVersion")
-        }
-    }
-    Process {
-        id: cpuProc
-        command: ["sysstats", "cpu"]
-        stdout: SplitParser {
-            onRead: data => root.parseSysstats(data, "cpuIcon", "cpuText")
-        }
-    }
-    Process {
-        id: gpuProc
-        command: ["sysstats", "gpu"]
-        stdout: SplitParser {
-            onRead: data => root.parseSysstats(data, "gpuIcon", "gpuText")
-        }
-    }
-    Process {
-        id: memProc
-        command: ["sysstats", "mem"]
-        stdout: SplitParser {
-            onRead: data => root.parseSysstats(data, "memIcon", "memText")
-        }
-    }
-    Process {
-        id: diskProc
-        command: ["sysstats", "disk"]
-        stdout: SplitParser {
-            onRead: data => root.parseSysstats(data, "diskIcon", "diskText")
-        }
-    }
-    Process {
-        id: weatherStatProc
-        command: ["sysstats", "weather"]
-        stdout: SplitParser {
-            onRead: data => root.parseSysstats(data, "weatherIcon", "weatherText")
-        }
-    }
-    Process {
-        id: ethProc
-        command: ["sysstats", "ethernet"]
-        stdout: SplitParser {
-            onRead: data => {
-                if (!data)
-                    return;
-                root.parseSysstats(data, "ethIcon", "ethText");
-                root.showEth = data.includes("Connected") && !data.includes("Disconnected");
-            }
-        }
-    }
-    Process {
-        id: wifiProc
-        command: ["sysstats", "wifi"]
-        stdout: SplitParser {
-            onRead: data => {
-                if (!data)
-                    return;
-                root.parseSysstats(data, "wifiIcon", "wifiText");
-                let isWifiConnected = !data.includes("Offline") && !data.includes("No tool") && !data.includes("Disconnected");
-                root.showWifi = isWifiConnected || !root.showEth;
-            }
-        }
-    }
-    Process {
-        id: tailProc
-        command: ["sysstats", "tail"]
-        stdout: SplitParser {
-            onRead: data => {
-                if (!data)
-                    return;
-                root.parseSysstats(data, "tailIcon", "tailText");
-                root.showTail = data.includes("Connected") && !data.includes("Not connected");
-            }
-        }
-    }
-
-    Process {
-        id: kbdProc
-        command: ["sysstats", "kbd"]
-        stdout: SplitParser {
-            onRead: data => {
-                if (!data)
-                    return;
-                root.parseSysstats(data, "kbdIcon", "kbdText");
-                // Hide if output says "N/A"
-                root.showKbd = !data.includes("N/A");
-            }
-        }
-    }
-
-    Timer {
-        interval: 2000
-        running: root.sysstatsAvailable
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: {
-            cpuProc.running = false;
-            cpuProc.running = true;
-            memProc.running = false;
-            memProc.running = true;
-            diskProc.running = false;
-            diskProc.running = true;
-            wifiProc.running = false;
-            wifiProc.running = true;
-            ethProc.running = false;
-            ethProc.running = true;
-            tailProc.running = false;
-            tailProc.running = true;
-            kbdProc.running = false;
-            kbdProc.running = true;
-        }
-    }
-    Timer {
-        interval: 60000
-        running: root.sysstatsAvailable
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: {
-            kernelProc.running = false;
-            kernelProc.running = true;
-            gpuProc.running = false;
-            gpuProc.running = true;
-            weatherStatProc.running = false;
-            weatherStatProc.running = true;
-        }
-    }
-
     // OSD
     property bool osdVisible: false
     property string osdLabel: ""
@@ -376,7 +388,34 @@ ShellRoot {
     property color osdAccent: cal14
     readonly property int osdTimeoutMs: 1200
 
+    property string osdStateText: ""
+    property bool osdStateActive: false
+    property bool osdArmed: false      // no OSD storm while everything initialises
+    Timer {
+        interval: 3000
+        running: true
+        onTriggered: root.osdArmed = true
+    }
+    // Starting a capture flips privacy and REC/LIVE in the same instant. Let the
+    // PRIVACY pill have its turn, then show the other one.
+    property var _osdQueued: null
+    function osdShowToggle(label, stateText, active, accent, timeout) {
+        if (!root.osdArmed)
+            return;
+        if (root.osdVisible && root.osdLevel < 0 && root.osdLabel === "PRIVACY" && label !== "PRIVACY") {
+            root._osdQueued = [label, stateText, active, accent, timeout];
+            return;
+        }
+        root.osdStateText = stateText;
+        root.osdStateActive = active;
+        root.osdShow(label, -1, accent);
+        if (timeout > 0) {
+            osdHideTimer.interval = timeout;
+            osdHideTimer.restart();
+        }
+    }
     function osdShow(label, level, accent) {
+        osdHideTimer.interval = root.osdTimeoutMs;
         root.osdLabel = label;
         root.osdLevel = level;
         root.osdAccent = accent;
@@ -387,12 +426,22 @@ ShellRoot {
     Timer {
         id: osdHideTimer
         interval: root.osdTimeoutMs
-        onTriggered: root.osdVisible = false
+        onTriggered: {
+            root.osdVisible = false;
+            const q = root._osdQueued;
+            root._osdQueued = null;
+            if (q)
+                root.osdShowToggle(q[0], q[1], q[2], q[3], q[4]);
+        }
     }
 
     // Osd's IPC
     IpcHandler {
         target: "osd"
+        function capsLockShow(): void {
+            const on = CapsLockController.capsLockOn;
+            root.osdShowToggle("CAPS", on ? "ON" : "OFF", on, on ? Theme.danger : Theme.textSubtle);
+        }
         function volUp(): void {
             const l = audio.volUp();
             if (l >= 0)
@@ -419,9 +468,7 @@ ShellRoot {
                 root.osdShow("MIC", l, root.cal14);
         }
         function micToggle(): void {
-            const l = audio.micToggle();
-            if (l >= 0)
-                root.osdShow("MIC", l, root.cal14);
+            audio.micToggle();   // OSD comes from onMicMutedChanged
         }
         function briUp(): void {
             const l = bright.up();
@@ -633,6 +680,12 @@ ShellRoot {
         function dmenu(inputFile: string, outputFile: string, prompt: string): void {
             dmenu.open(inputFile, outputFile, prompt);
         }
+        function emoticonPicker(): void {
+            emoticonPicker.active = !emoticonPicker.active;
+        }
+        function wallpaper(): void {
+            wallpaperPicker.active = !wallpaperPicker.active;
+        }
         function cmd(): void {
             commandLauncher.active = !commandLauncher.active;
         }
@@ -667,17 +720,25 @@ ShellRoot {
         function random(): void {
             wallPaper.random();
         }
+        function prev(): void {
+            wallPaper.prev();
+        }
+        function picker(): void {
+            wallpaperPicker.active = !wallpaperPicker.active;
+        }
     }
 
-    // Bar
+    // Bar (never on the chroma-key output)
     Variants {
-        model: Quickshell.screens
+        model: Quickshell.screens.filter(s => s.name !== "OVERLAY")
 
         PanelWindow {
             required property var modelData
             readonly property bool isPrimary: PrimaryScreen.isPrimary(modelData)
 
             readonly property string localActiveWindow: {
+                if (PrivacyMode.active)
+                    return "Recording/Streaming";
                 const monitor = Hyprland.monitorFor(modelData);
                 const top = Hyprland.activeToplevel;
                 if (top && top.monitor && monitor && top.monitor.id === monitor.id) {
@@ -685,6 +746,12 @@ ShellRoot {
                 }
                 return "Desktop";
             }
+
+            id: barWindow
+            WlrLayershell.keyboardFocus: root.barFocus && isPrimary ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+            readonly property bool wantsKeys: root.barFocus && isPrimary
+            onWantsKeysChanged: if (wantsKeys)
+                Qt.callLater(() => barRow.nextItemInFocusChain(true).forceActiveFocus(Qt.TabFocusReason))
 
             screen: modelData
             anchors {
@@ -696,6 +763,8 @@ ShellRoot {
             color: root.cal0
 
             RowLayout {
+                id: barRow
+                Keys.onEscapePressed: root.barFocus = false
                 anchors.fill: parent
                 spacing: 8
                 anchors.leftMargin: 12
@@ -733,7 +802,7 @@ ShellRoot {
                             AnimatedImage {
                                 id: profileImgDefault
                                 anchors.fill: parent
-                                source: "icon.gif"
+                                source: "assets/icon.gif"
                                 fillMode: Image.PreserveAspectCrop
                                 visible: false
                                 playing: !profileMouse.containsMouse
@@ -743,7 +812,7 @@ ShellRoot {
                             AnimatedImage {
                                 id: profileImgHover
                                 anchors.fill: parent
-                                source: "icon-hover.gif"
+                                source: "assets/icon-hover.gif"
                                 fillMode: Image.PreserveAspectCrop
                                 visible: false
                                 playing: profileMouse.containsMouse
@@ -870,7 +939,7 @@ ShellRoot {
                         cursorShape: Qt.PointingHandCursor
                         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
                         hoverEnabled: true
-                        onClicked: m => {
+                        function press(m) {
                             if (media.showMedia) {
                                 if (m.button === Qt.LeftButton)
                                     media.playPause();
@@ -885,6 +954,7 @@ ShellRoot {
                                     root.powerMenuVisible = true;
                             }
                         }
+                        onClicked: m => press(m)
                         onWheel: wheel => {
                             if (media.showMedia) {
                                 if (wheel.angleDelta.y > 0)
@@ -893,6 +963,13 @@ ShellRoot {
                                     media.previous();
                             }
                         }
+                    }
+                    FocusRing {
+                        onActivated: {
+                            root.barFocus = false;
+                            profileMouse.press({ button: Qt.LeftButton });
+                        }
+                        onSecondary: profileMouse.press({ button: Qt.MiddleButton })
                     }
                 }
 
@@ -950,6 +1027,9 @@ ShellRoot {
                         onEntered: windowTitlePill.color = root.cal3
                         onExited: windowTitlePill.color = root.cal2
                         onClicked: audioMixer.active = true
+                    }
+                    FocusRing {
+                        onActivated: audioMixer.active = true
                     }
                 }
 
@@ -1013,6 +1093,7 @@ ShellRoot {
                     }
 
                     MouseArea {
+                        id: kbArea2
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
                         acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
@@ -1021,7 +1102,7 @@ ShellRoot {
                         onEntered: recordRow.hovered = true
                         onExited: recordRow.hovered = false
 
-                        onClicked: m => {
+                        function press(m) {
                             if (m.button === Qt.MiddleButton) {
                                 // Toggle permanent pin state
                                 recordRow.pinned = !recordRow.pinned;
@@ -1042,6 +1123,14 @@ ShellRoot {
                                 }
                             }
                         }
+                        onClicked: m => press(m)
+                    }
+                    FocusRing {
+                        onActivated: {
+                            root.barFocus = false;
+                            kbArea2.press({ button: Qt.LeftButton });
+                        }
+                        onSecondary: kbArea2.press({ button: Qt.MiddleButton })
                     }
                 }
 
@@ -1103,19 +1192,28 @@ ShellRoot {
                     }
 
                     MouseArea {
+                        id: kbArea3
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
                         acceptedButtons: Qt.LeftButton | Qt.MiddleButton
                         hoverEnabled: true
                         onEntered: weatherRow.hovered = true
                         onExited: weatherRow.hovered = false
-                        onClicked: m => {
+                        function press(m) {
                             if (m.button === Qt.MiddleButton) {
                                 weatherRow.pinned = !weatherRow.pinned;
                             } else if (m.button === Qt.LeftButton) {
                                 weather.active = !weather.active;
                             }
                         }
+                        onClicked: m => press(m)
+                    }
+                    FocusRing {
+                        onActivated: {
+                            root.barFocus = false;
+                            kbArea3.press({ button: Qt.LeftButton });
+                        }
+                        onSecondary: kbArea3.press({ button: Qt.MiddleButton })
                     }
                 }
 
@@ -1184,19 +1282,28 @@ ShellRoot {
                             }
 
                             MouseArea {
+                                id: kbArea4
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
                                 acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
                                 hoverEnabled: true
                                 onEntered: kernelRow.hovered = true
                                 onExited: kernelRow.hovered = false
-                                onClicked: m => {
+                                function press(m) {
                                     if (m.button === Qt.MiddleButton) {
                                         kernelRow.pinned = !kernelRow.pinned;
                                     } else if (m.button === Qt.LeftButton || m.button === Qt.RightButton) {
                                         root.sysMonVisible = !root.sysMonVisible;
                                     }
                                 }
+                                onClicked: m => press(m)
+                            }
+                            FocusRing {
+                                onActivated: {
+                                    root.barFocus = false;
+                                    kbArea4.press({ button: Qt.LeftButton });
+                                }
+                                onSecondary: kbArea4.press({ button: Qt.MiddleButton })
                             }
                         }
 
@@ -1247,16 +1354,25 @@ ShellRoot {
                                 }
                             }
                             MouseArea {
+                                id: kbArea5
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
                                 acceptedButtons: Qt.MiddleButton
                                 hoverEnabled: true
                                 onEntered: cpuRow.hovered = true
                                 onExited: cpuRow.hovered = false
-                                onClicked: m => {
+                                function press(m) {
                                     if (m.button === Qt.MiddleButton)
                                         cpuRow.pinned = !cpuRow.pinned;
                                 }
+                                onClicked: m => press(m)
+                            }
+                            FocusRing {
+                                onActivated: {
+                                    root.barFocus = false;
+                                    kbArea5.press({ button: Qt.LeftButton });
+                                }
+                                onSecondary: kbArea5.press({ button: Qt.MiddleButton })
                             }
                         }
 
@@ -1307,16 +1423,25 @@ ShellRoot {
                                 }
                             }
                             MouseArea {
+                                id: kbArea6
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
                                 acceptedButtons: Qt.MiddleButton
                                 hoverEnabled: true
                                 onEntered: gpuRow.hovered = true
                                 onExited: gpuRow.hovered = false
-                                onClicked: m => {
+                                function press(m) {
                                     if (m.button === Qt.MiddleButton)
                                         gpuRow.pinned = !gpuRow.pinned;
                                 }
+                                onClicked: m => press(m)
+                            }
+                            FocusRing {
+                                onActivated: {
+                                    root.barFocus = false;
+                                    kbArea6.press({ button: Qt.LeftButton });
+                                }
+                                onSecondary: kbArea6.press({ button: Qt.MiddleButton })
                             }
                         }
 
@@ -1373,13 +1498,14 @@ ShellRoot {
                                 }
                             }
                             MouseArea {
+                                id: kbArea7
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
                                 acceptedButtons: Qt.LeftButton | Qt.MiddleButton
                                 hoverEnabled: true
                                 onEntered: memRow.hovered = true
                                 onExited: memRow.hovered = false
-                                onClicked: m => {
+                                function press(m) {
                                     if (m.button === Qt.MiddleButton)
                                         memRow.pinned = !memRow.pinned;
                                     else if (m.button === Qt.LeftButton) {
@@ -1387,6 +1513,14 @@ ShellRoot {
                                         memProc.running = true;
                                     }
                                 }
+                                onClicked: m => press(m)
+                            }
+                            FocusRing {
+                                onActivated: {
+                                    root.barFocus = false;
+                                    kbArea7.press({ button: Qt.LeftButton });
+                                }
+                                onSecondary: kbArea7.press({ button: Qt.MiddleButton })
                             }
                         }
 
@@ -1437,16 +1571,25 @@ ShellRoot {
                                 }
                             }
                             MouseArea {
+                                id: kbArea8
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
                                 acceptedButtons: Qt.MiddleButton
                                 hoverEnabled: true
                                 onEntered: diskRow.hovered = true
                                 onExited: diskRow.hovered = false
-                                onClicked: m => {
+                                function press(m) {
                                     if (m.button === Qt.MiddleButton)
                                         diskRow.pinned = !diskRow.pinned;
                                 }
+                                onClicked: m => press(m)
+                            }
+                            FocusRing {
+                                onActivated: {
+                                    root.barFocus = false;
+                                    kbArea8.press({ button: Qt.LeftButton });
+                                }
+                                onSecondary: kbArea8.press({ button: Qt.MiddleButton })
                             }
                         }
 
@@ -1505,16 +1648,25 @@ ShellRoot {
                                 }
                             }
                             MouseArea {
+                                id: kbArea9
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
                                 acceptedButtons: Qt.MiddleButton
                                 hoverEnabled: true
                                 onEntered: brightRow.hovered = true
                                 onExited: brightRow.hovered = false
-                                onClicked: m => {
+                                function press(m) {
                                     if (m.button === Qt.MiddleButton)
                                         brightRow.pinned = !brightRow.pinned;
                                 }
+                                onClicked: m => press(m)
+                            }
+                            FocusRing {
+                                onActivated: {
+                                    root.barFocus = false;
+                                    kbArea9.press({ button: Qt.LeftButton });
+                                }
+                                onSecondary: kbArea9.press({ button: Qt.MiddleButton })
                             }
                         }
 
@@ -1574,6 +1726,7 @@ ShellRoot {
                                 }
                             }
                             MouseArea {
+                                id: kbArea10
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
                                 acceptedButtons: Qt.LeftButton | Qt.MiddleButton
@@ -1591,7 +1744,7 @@ ShellRoot {
                                         shellCmd.running = true;
                                     }
                                 }
-                                onClicked: m => {
+                                function press(m) {
                                     if (m.button === Qt.MiddleButton) {
                                         kbdRow.pinned = !kbdRow.pinned;
                                     } else if (m.button === Qt.LeftButton) {
@@ -1600,6 +1753,14 @@ ShellRoot {
                                         shellCmd.running = true;
                                     }
                                 }
+                                onClicked: m => press(m)
+                            }
+                            FocusRing {
+                                onActivated: {
+                                    root.barFocus = false;
+                                    kbArea10.press({ button: Qt.LeftButton });
+                                }
+                                onSecondary: kbArea10.press({ button: Qt.MiddleButton })
                             }
                         }
 
@@ -1659,16 +1820,25 @@ ShellRoot {
                                 }
                             }
                             MouseArea {
+                                id: kbArea11
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
                                 acceptedButtons: Qt.MiddleButton
                                 hoverEnabled: true
                                 onEntered: batRow.hovered = true
                                 onExited: batRow.hovered = false
-                                onClicked: m => {
+                                function press(m) {
                                     if (m.button === Qt.MiddleButton)
                                         batRow.pinned = !batRow.pinned;
                                 }
+                                onClicked: m => press(m)
+                            }
+                            FocusRing {
+                                onActivated: {
+                                    root.barFocus = false;
+                                    kbArea11.press({ button: Qt.LeftButton });
+                                }
+                                onSecondary: kbArea11.press({ button: Qt.MiddleButton })
                             }
                         }
 
@@ -1727,13 +1897,14 @@ ShellRoot {
                                 }
                             }
                             MouseArea {
+                                id: kbArea12
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
                                 acceptedButtons: Qt.MiddleButton | Qt.RightButton
                                 hoverEnabled: true
                                 onEntered: ethRow.hovered = true
                                 onExited: ethRow.hovered = false
-                                onClicked: m => {
+                                function press(m) {
                                     if (m.button === Qt.MiddleButton)
                                         ethRow.pinned = !ethRow.pinned;
                                     else if (m.button === Qt.RightButton) {
@@ -1742,6 +1913,14 @@ ShellRoot {
                                         shellCmd.running = true;
                                     }
                                 }
+                                onClicked: m => press(m)
+                            }
+                            FocusRing {
+                                onActivated: {
+                                    root.barFocus = false;
+                                    kbArea12.press({ button: Qt.LeftButton });
+                                }
+                                onSecondary: kbArea12.press({ button: Qt.MiddleButton })
                             }
                         }
 
@@ -1793,13 +1972,14 @@ ShellRoot {
                                 }
                             }
                             MouseArea {
+                                id: kbArea13
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
                                 acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
                                 hoverEnabled: true
                                 onEntered: wifiRow.hovered = true
                                 onExited: wifiRow.hovered = false
-                                onClicked: m => {
+                                function press(m) {
                                     if (m.button === Qt.MiddleButton)
                                         wifiRow.pinned = !wifiRow.pinned;
                                     else if (m.button === Qt.LeftButton) {
@@ -1810,6 +1990,14 @@ ShellRoot {
                                         shellCmd.running = true;
                                     }
                                 }
+                                onClicked: m => press(m)
+                            }
+                            FocusRing {
+                                onActivated: {
+                                    root.barFocus = false;
+                                    kbArea13.press({ button: Qt.LeftButton });
+                                }
+                                onSecondary: kbArea13.press({ button: Qt.MiddleButton })
                             }
                         }
 
@@ -1861,16 +2049,25 @@ ShellRoot {
                                 }
                             }
                             MouseArea {
+                                id: kbArea14
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
                                 acceptedButtons: Qt.MiddleButton
                                 hoverEnabled: true
                                 onEntered: tailRow.hovered = true
                                 onExited: tailRow.hovered = false
-                                onClicked: m => {
+                                function press(m) {
                                     if (m.button === Qt.MiddleButton)
                                         tailRow.pinned = !tailRow.pinned;
                                 }
+                                onClicked: m => press(m)
+                            }
+                            FocusRing {
+                                onActivated: {
+                                    root.barFocus = false;
+                                    kbArea14.press({ button: Qt.LeftButton });
+                                }
+                                onSecondary: kbArea14.press({ button: Qt.MiddleButton })
                             }
                         }
 
@@ -1927,6 +2124,7 @@ ShellRoot {
                                 }
                             }
                             MouseArea {
+                                id: kbArea15
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
                                 acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
@@ -1939,7 +2137,7 @@ ShellRoot {
                                     else
                                         audio.micDown();
                                 }
-                                onClicked: m => {
+                                function press(m) {
                                     if (m.button === Qt.MiddleButton)
                                         micRow.pinned = !micRow.pinned;
                                     else if (m.button === Qt.LeftButton) {
@@ -1948,6 +2146,14 @@ ShellRoot {
                                         audioSwitcher.active = true;
                                     }
                                 }
+                                onClicked: m => press(m)
+                            }
+                            FocusRing {
+                                onActivated: {
+                                    root.barFocus = false;
+                                    kbArea15.press({ button: Qt.LeftButton });
+                                }
+                                onSecondary: kbArea15.press({ button: Qt.MiddleButton })
                             }
                         }
 
@@ -1998,6 +2204,7 @@ ShellRoot {
                                 }
                             }
                             MouseArea {
+                                id: kbArea16
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
                                 acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
@@ -2010,7 +2217,7 @@ ShellRoot {
                                     else
                                         audio.volDown();
                                 }
-                                onClicked: m => {
+                                function press(m) {
                                     if (m.button === Qt.MiddleButton)
                                         volRow.pinned = !volRow.pinned;
                                     else if (m.button === Qt.LeftButton) {
@@ -2019,6 +2226,14 @@ ShellRoot {
                                         audioSwitcher.active = true;
                                     }
                                 }
+                                onClicked: m => press(m)
+                            }
+                            FocusRing {
+                                onActivated: {
+                                    root.barFocus = false;
+                                    kbArea16.press({ button: Qt.LeftButton });
+                                }
+                                onSecondary: kbArea16.press({ button: Qt.MiddleButton })
                             }
                         }
                     }
@@ -2057,6 +2272,9 @@ ShellRoot {
                         onExited: clockRect.hovered = false
                         onClicked: calendarPopup.active = !calendarPopup.active
                     }
+                    FocusRing {
+                        onActivated: calendarPopup.active = !calendarPopup.active
+                    }
                 }
 
                 // Notification center toggle
@@ -2087,15 +2305,24 @@ ShellRoot {
                         anchors.rightMargin: -1
                     }
                     MouseArea {
+                        id: kbArea17
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
                         acceptedButtons: Qt.LeftButton | Qt.RightButton
-                        onClicked: m => {
+                        function press(m) {
                             if (m.button === Qt.LeftButton)
                                 root.notifCenterVisible = !root.notifCenterVisible;
                             else if (m.button === Qt.RightButton)
                                 notifs.dismissAll();
                         }
+                        onClicked: m => press(m)
+                    }
+                    FocusRing {
+                        onActivated: {
+                            root.barFocus = false;
+                            kbArea17.press({ button: Qt.LeftButton });
+                        }
+                        onSecondary: kbArea17.press({ button: Qt.MiddleButton })
                     }
                 }
             }
@@ -2118,7 +2345,7 @@ ShellRoot {
         margins.bottom: 48
         implicitHeight: 44
         Rectangle {
-            width: 260
+            width: root.osdLevel < 0 ? 300 : 260
             height: 44
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom
@@ -2138,7 +2365,32 @@ ShellRoot {
                     font.family: root.fontFamily
                     font.bold: true
                 }
+                Item {
+                    visible: root.osdLevel < 0
+                    Layout.fillWidth: true
+                }
                 Rectangle {
+                    visible: root.osdLevel < 0
+                    Layout.preferredWidth: Math.min(200, stateLabel.implicitWidth + 24)
+                    Layout.preferredHeight: 26
+                    radius: 13
+                    color: root.osdStateActive ? root.osdAccent : "transparent"
+                    border.width: 2
+                    border.color: root.osdAccent
+                    Text {
+                        id: stateLabel
+                        anchors.centerIn: parent
+                        width: Math.min(implicitWidth, parent.width - 16)
+                        elide: Text.ElideMiddle
+                        text: root.osdStateText
+                        color: root.osdStateActive ? Theme.background : Theme.text
+                        font.family: root.fontFamily
+                        font.pixelSize: root.fontSize - 1
+                        font.bold: true
+                    }
+                }
+                Rectangle {
+                    visible: root.osdLevel >= 0
                     Layout.fillWidth: true
                     Layout.preferredHeight: 10
                     radius: 5
@@ -2494,6 +2746,7 @@ ShellRoot {
 
     // Notification center
     PanelWindow {
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
         id: notifCenterWindow
         screen: PrimaryScreen.screen
         visible: root.notifCenterVisible
@@ -2512,6 +2765,11 @@ ShellRoot {
         implicitWidth: 340
 
         Rectangle {
+            activeFocusOnTab: true
+            Keys.onEscapePressed: root.notifCenterVisible = false
+            onVisibleChanged: if (visible)
+                Qt.callLater(forceActiveFocus)
+            Component.onCompleted: forceActiveFocus()
             anchors.fill: parent
             radius: 13
             color: root.cal0
@@ -2580,6 +2838,9 @@ ShellRoot {
                                 parent.border.color = root.cal3;
                             }
                         }
+                        FocusRing {
+                            onActivated: notifs.dndEnabled = !notifs.dndEnabled
+                        }
                     }
 
                     Rectangle {
@@ -2617,6 +2878,16 @@ ShellRoot {
                             onExited: {
                                 parent.color = root.cal2;
                                 parent.border.color = root.cal3;
+                            }
+                        }
+                        FocusRing {
+                            onActivated: {
+                                // "Clear" previously only wiped history, leaving any
+                                // still-active popup on screen (and the bell icon
+                                // still showing its "unread" state) even though the
+                                // button reads as a clear-everything action.
+                                notifs.dismissAll();
+                                notifs.clearHistory();
                             }
                         }
                     }
@@ -2740,6 +3011,9 @@ ShellRoot {
                                         cursorShape: Qt.PointingHandCursor
                                         onClicked: media.seekBackward()
                                     }
+                                    FocusRing {
+                                        onActivated: media.seekBackward()
+                                    }
                                 }
 
                                 Text {
@@ -2751,6 +3025,9 @@ ShellRoot {
                                         anchors.fill: parent
                                         cursorShape: Qt.PointingHandCursor
                                         onClicked: media.previous()
+                                    }
+                                    FocusRing {
+                                        onActivated: media.previous()
                                     }
                                 }
 
@@ -2764,6 +3041,9 @@ ShellRoot {
                                         cursorShape: Qt.PointingHandCursor
                                         onClicked: media.playPause()
                                     }
+                                    FocusRing {
+                                        onActivated: media.playPause()
+                                    }
                                 }
 
                                 Text {
@@ -2776,6 +3056,9 @@ ShellRoot {
                                         cursorShape: Qt.PointingHandCursor
                                         onClicked: media.next()
                                     }
+                                    FocusRing {
+                                        onActivated: media.next()
+                                    }
                                 }
 
                                 Text {
@@ -2787,6 +3070,9 @@ ShellRoot {
                                         anchors.fill: parent
                                         cursorShape: Qt.PointingHandCursor
                                         onClicked: media.seekForward()
+                                    }
+                                    FocusRing {
+                                        onActivated: media.seekForward()
                                     }
                                 }
 
@@ -2836,17 +3122,19 @@ ShellRoot {
                     color: root.cal3
                 }
 
-                ListView {
+                NavList {
+                    // j/k move · x removes
+                    onSecondary: i => notifs.removeHistory(i)
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     clip: true
                     spacing: 6
-                    model: notifs.history
+                    model: PrivacyMode.active ? [] : notifs.history
 
                     Text {
-                        visible: notifs.history.length === 0
+                        visible: notifs.history.length === 0 || PrivacyMode.active
                         anchors.centerIn: parent
-                        text: "No notifications"
+                        text: PrivacyMode.active ? "Hidden while Privacy Mode is on" : "No notifications"
                         color: root.cal15
                         font.family: root.fontFamily
                         font.pixelSize: root.fontSize - 1
@@ -2858,6 +3146,8 @@ ShellRoot {
                         height: histRow.implicitHeight + 12
                         radius: 13
                         color: root.cal2
+                        border.width: ListView.isCurrentItem && ListView.view.activeFocus ? 2 : 0
+                        border.color: Theme.focusBorder
 
                         RowLayout {
                             id: histRow
@@ -2939,6 +3229,9 @@ ShellRoot {
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: notifs.removeHistory(index)
                                 }
+                                FocusRing {
+                                    onActivated: notifs.removeHistory(index)
+                                }
                             }
                         }
 
@@ -2960,6 +3253,7 @@ ShellRoot {
     PanelWindow {
         id: powerMenuWindow
         screen: PrimaryScreen.screen
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
         visible: root.powerMenuVisible
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
@@ -2977,7 +3271,8 @@ ShellRoot {
         Connections {
             target: screenshot
             function onBackgroundCaptured(filePath) {
-                powerMenuWindow.bgUrl = "file://" + filePath;
+                if (filePath === "/tmp/qs-bg.png")
+                    powerMenuWindow.bgUrl = "file://" + filePath;
             }
         }
         onVisibleChanged: {
@@ -2988,7 +3283,7 @@ ShellRoot {
             // power menu.
             if (visible) {
                 const now = Date.now();
-                if (powerMenuWindow.bgUrl === "" || (now - powerMenuWindow._lastCaptureTime) > 60000) {
+                if (!PrivacyMode.active && (powerMenuWindow.bgUrl === "" || now - powerMenuWindow._lastCaptureTime > 60000)) {
                     screenshot.captureFullForBackground();
                     powerMenuWindow._lastCaptureTime = now;
                 }
@@ -2997,15 +3292,32 @@ ShellRoot {
             }
         }
 
+        onBackingWindowVisibleChanged: if (backingWindowVisible)
+            powerKeys.forceActiveFocus()
+
         Rectangle {
+            id: powerKeys
             anchors.fill: parent
             color: Theme.background
+            activeFocusOnTab: true
+            Keys.onEscapePressed: {
+                if (powerMenuWindow.pendingConfirm !== "")
+                    powerMenuWindow.pendingConfirm = "";
+                else
+                    root.powerMenuVisible = false;
+            }
+            Keys.onPressed: e => {
+                if (!powerKeys.activeFocus || ![Qt.Key_H, Qt.Key_J, Qt.Key_K, Qt.Key_L, Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down].includes(e.key))
+                    return;
+                powerKeys.nextItemInFocusChain(true).forceActiveFocus(Qt.TabFocusReason);
+                e.accepted = true;
+            }
             Image {
                 id: powerBgImage
                 anchors.fill: parent
                 source: powerMenuWindow.bgUrl
                 fillMode: Image.PreserveAspectCrop
-                visible: powerMenuWindow.bgUrl !== ""
+                visible: powerMenuWindow.bgUrl !== "" && !PrivacyMode.active
                 asynchronous: true
             }
             FastBlur {
@@ -3148,6 +3460,9 @@ ShellRoot {
                     }
                     onClicked: root.powerMenuVisible = false
                 }
+                FocusRing {
+                    onActivated: root.powerMenuVisible = false
+                }
             }
         }
 
@@ -3209,6 +3524,9 @@ ShellRoot {
                         }
                         onClicked: powerMenuWindow.pendingConfirm = ""
                     }
+                    FocusRing {
+                        onActivated: powerMenuWindow.pendingConfirm = ""
+                    }
                 }
                 Rectangle {
                     Layout.fillWidth: true
@@ -3232,6 +3550,16 @@ ShellRoot {
                         onEntered: parent.border.color = root.cal6
                         onExited: parent.border.color = root.cal11
                         onClicked: {
+                            if (powerMenuWindow.pendingConfirm === "Reboot")
+                                powerController.reboot();
+                            else if (powerMenuWindow.pendingConfirm === "Shutdown")
+                                powerController.shutdown();
+                            powerMenuWindow.pendingConfirm = "";
+                            root.powerMenuVisible = false;
+                        }
+                    }
+                    FocusRing {
+                        onActivated: {
                             if (powerMenuWindow.pendingConfirm === "Reboot")
                                 powerController.reboot();
                             else if (powerMenuWindow.pendingConfirm === "Shutdown")

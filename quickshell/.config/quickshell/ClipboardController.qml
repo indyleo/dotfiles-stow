@@ -20,8 +20,8 @@ Item {
     // Clipboard monitoring
     property bool _copying: false
 
-    property string fontFamily: "sans-serif"
-    property int fontSize: 14
+    property string fontFamily: Theme.fontFamily
+    property int fontSize: Theme.fontSize + 1
 
     // UI state
     property string searchText: ""
@@ -206,13 +206,18 @@ Item {
                 if (root._copying)
                     return;
                 var data = line.trim();
-                console.log("[Clipboard] Watcher output:", data);
+                // Privacy Mode: drop the event, and the image the watcher
+                // script already wrote to disk.
+                if (PrivacyMode.active) {
+                    if (data.startsWith("IMAGE|"))
+                        deleteFileProc.run(["rm", "-f", data.substring(6)]);
+                    return;
+                }
 
                 if (data === "")
                     return;
                 if (data.startsWith("TEXT64|")) {
                     var encoded = data.substring(7);
-                    console.log("[Clipboard] Decoding base64, length:", encoded.length);
 
                     decodeProc.command = ["sh", "-c", "printf '%s' \"$1\" | base64 -d", "decode", encoded];
                     decodeProc.running = false;
@@ -252,7 +257,6 @@ Item {
         stdout: StdioCollector {
             onStreamFinished: {
                 if (text.length > 0) {
-                    console.log("[Clipboard] Decoded text:", text);
                     root.addClip("text", text, "");
                 } else {
                     console.warn("[Clipboard] Decoded text is empty (process may have failed)");
@@ -325,7 +329,8 @@ Item {
     }
 
     function addClip(type, content, imagePath, htmlContent) {
-        console.log("[Clipboard] addClip called:", type, content ? content.substring(0, 30) : "", imagePath);
+        if (PrivacyMode.active)
+            return;
 
         if ((type === "text" || type === "html") && (!content || content.length === 0)) {
             console.log("[Clipboard] Ignoring empty text");
@@ -513,6 +518,9 @@ Item {
                 searchInput.text = "";
                 newSnippetNameInput.text = "";
                 root.pendingSnippetContent = null;
+                gate.reset();
+                if (!gate.blocking)
+                    Qt.callLater(searchInput.forceActiveFocus);
             }
         }
 
@@ -526,7 +534,17 @@ Item {
         margins.bottom: 12
         implicitWidth: 380
 
+        PrivacyGate {
+            id: gate
+            anchors.centerIn: parent
+            what: "clipboard history"
+            onCancelled: root.active = false
+            onConfirmed: searchInput.forceActiveFocus()
+        }
+
         Rectangle {
+            visible: !gate.blocking
+            Keys.onEscapePressed: root.active = false
             anchors.fill: parent
             radius: 13
             color: Theme.background
@@ -553,8 +571,8 @@ Item {
                             anchors.centerIn: parent
                             text: " Clipboard"
                             color: Theme.textSubtle
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 13
+                            font.family: root.fontFamily
+                            font.pixelSize: root.fontSize - 1
                             font.bold: true
                         }
                     }
@@ -575,8 +593,8 @@ Item {
                             anchors.centerIn: parent
                             text: "Clear"
                             color: Theme.danger
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 13
+                            font.family: root.fontFamily
+                            font.pixelSize: root.fontSize - 1
                             font.bold: true
                         }
 
@@ -602,6 +620,17 @@ Item {
                                 parent.border.color = Theme.border;
                             }
                         }
+                        FocusRing {
+                            onActivated: {
+                                var cleared = root.history;
+                                root.history = [];
+                                root.saveHistory();
+                                for (var i = 0; i < cleared.length; i++) {
+                                    if (cleared[i].type === "image")
+                                        root.deleteImageIfUnreferenced(cleared[i].imagePath);
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -621,8 +650,8 @@ Item {
                             anchors.centerIn: parent
                             text: "History"
                             color: Theme.text
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 12
+                            font.family: root.fontFamily
+                            font.pixelSize: root.fontSize - 2
                             font.bold: root.activeTab === "history"
                         }
                         MouseArea {
@@ -641,6 +670,13 @@ Item {
                                 parent.color = Theme.buttonBg;
                             }
                         }
+                        FocusRing {
+                            onActivated: {
+                                root.activeTab = "history";
+                                root.searchText = "";
+                                searchInput.text = "";
+                            }
+                        }
                     }
                     Rectangle {
                         Layout.fillWidth: true
@@ -653,8 +689,8 @@ Item {
                             anchors.centerIn: parent
                             text: "Snippets" + (root.snippets.length > 0 ? " (" + root.snippets.length + ")" : "")
                             color: Theme.text
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 12
+                            font.family: root.fontFamily
+                            font.pixelSize: root.fontSize - 2
                             font.bold: root.activeTab === "snippets"
                         }
                         MouseArea {
@@ -672,6 +708,14 @@ Item {
                             }
                             onExited: {
                                 parent.color = Theme.buttonBg;
+                            }
+                        }
+                        FocusRing {
+                            onActivated: {
+                                root.activeTab = "snippets";
+                                root.searchText = "";
+                                searchInput.text = "";
+                                newSnippetNameInput.text = "";
                             }
                         }
                     }
@@ -694,25 +738,32 @@ Item {
                         Text {
                             text: ""
                             color: Theme.border
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 12
+                            font.family: root.fontFamily
+                            font.pixelSize: root.fontSize - 2
                         }
                         TextInput {
                             id: searchInput
                             Layout.fillWidth: true
                             text: root.searchText
                             onTextEdited: root.searchText = text
+                                activeFocusOnTab: true
+                                Keys.onDownPressed: (root.activeTab === "history" ? historyList : snippetList).move(1)
+                                Keys.onUpPressed: (root.activeTab === "history" ? historyList : snippetList).move(-1)
+                                Keys.onReturnPressed: {
+                                    const l = root.activeTab === "history" ? historyList : snippetList;
+                                    l.activated(l.currentIndex);
+                                }
                             color: Theme.text
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 13
+                            font.family: root.fontFamily
+                            font.pixelSize: root.fontSize - 1
                             clip: true
                         }
                         Text {
                             visible: root.searchText !== ""
                             text: "✕"
                             color: Theme.border
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 11
+                            font.family: root.fontFamily
+                            font.pixelSize: root.fontSize - 3
                             MouseArea {
                                 anchors.fill: parent
                                 anchors.margins: -6
@@ -732,7 +783,35 @@ Item {
                     color: Theme.surfaceAlt
                 }
 
-                ListView {
+                NavList {
+                    id: historyList
+                    function entry(i) {
+                        return root.filteredEntries[i];
+                    }
+                    // Return paste · x delete · m pin · s snippet · v preview
+                    onActivated: i => root.pasteClip(entry(i))
+                    onSecondary: i => root.removeClip(entry(i))
+                    onToggled: i => root.togglePin(entry(i))
+                    Keys.onPressed: e => {
+                        const c = entry(currentIndex);
+                        if (!c)
+                            return;
+                        if (e.key === Qt.Key_S && c.type !== "image") {
+                            root.pendingSnippetContent = {
+                                content: c.content,
+                                htmlContent: c.htmlContent || ""
+                            };
+                            root.activeTab = "snippets";
+                            newSnippetNameInput.forceActiveFocus();
+                        } else if (e.key === Qt.Key_V && c.type === "image") {
+                            root.previewImagePath = c.imagePath;
+                        } else if (e.key === Qt.Key_V && c.type === "html") {
+                            root.previewHtmlContent = c.htmlContent;
+                        } else {
+                            return;
+                        }
+                        e.accepted = true;
+                    }
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     visible: root.activeTab === "history"
@@ -745,14 +824,16 @@ Item {
                         anchors.centerIn: parent
                         text: root.searchText !== "" ? "No matches" : "No clipboard items"
                         color: Theme.textAlt
-                        font.family: "JetBrainsMono Nerd Font"
-                        font.pixelSize: 13
+                        font.family: root.fontFamily
+                        font.pixelSize: root.fontSize - 1
                     }
 
                     delegate: Rectangle {
                         required property var modelData
                         width: ListView.view.width
                         height: clipRow.implicitHeight + 12
+                        border.width: ListView.isCurrentItem && ListView.view.activeFocus ? 2 : 0
+                        border.color: Theme.focusBorder
                         radius: 13
                         color: Theme.surface
 
@@ -788,8 +869,8 @@ Item {
                                     visible: thumb.status !== Image.Ready
                                     text: ""
                                     color: Theme.textAlt
-                                    font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 13
+                                    font.family: root.fontFamily
+                                    font.pixelSize: root.fontSize - 1
                                 }
 
                                 MouseArea {
@@ -814,8 +895,8 @@ Item {
                                         return "";
                                     }
                                     color: Theme.text
-                                    font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 13
+                                    font.family: root.fontFamily
+                                    font.pixelSize: root.fontSize - 1
                                     font.bold: false
                                     horizontalAlignment: Text.AlignHCenter
                                     wrapMode: Text.Wrap
@@ -829,8 +910,8 @@ Item {
                                 visible: modelData.type === "html"
                                 text: "\uf06e"
                                 color: Theme.info
-                                font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 13
+                                font.family: root.fontFamily
+                                font.pixelSize: root.fontSize - 1
                                 Layout.alignment: Qt.AlignVCenter
                                 MouseArea {
                                     anchors.fill: parent
@@ -845,8 +926,8 @@ Item {
                                 visible: modelData.type === "text" || modelData.type === "html"
                                 text: "\uf0c7"
                                 color: Theme.success
-                                font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 13
+                                font.family: root.fontFamily
+                                font.pixelSize: root.fontSize - 1
                                 Layout.alignment: Qt.AlignVCenter
                                 MouseArea {
                                     anchors.fill: parent
@@ -860,14 +941,23 @@ Item {
                                         root.activeTab = "snippets";
                                     }
                                 }
+                                FocusRing {
+                                    onActivated: {
+                                        root.pendingSnippetContent = {
+                                            content: modelData.content,
+                                            htmlContent: modelData.htmlContent || ""
+                                        };
+                                        root.activeTab = "snippets";
+                                    }
+                                }
                             }
 
                             // Pin Button
                             Text {
                                 text: root.isPinned(modelData) ? "" : ""
                                 color: root.isPinned(modelData) ? Theme.accent : Theme.border
-                                font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 13
+                                font.family: root.fontFamily
+                                font.pixelSize: root.fontSize - 1
                                 Layout.alignment: Qt.AlignVCenter
                                 MouseArea {
                                     anchors.fill: parent
@@ -880,8 +970,8 @@ Item {
                             Text {
                                 text: ""
                                 color: Theme.info
-                                font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 13
+                                font.family: root.fontFamily
+                                font.pixelSize: root.fontSize - 1
                                 Layout.alignment: Qt.AlignVCenter
                                 MouseArea {
                                     anchors.fill: parent
@@ -894,8 +984,8 @@ Item {
                             Text {
                                 text: "✕"
                                 color: Theme.danger
-                                font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 13
+                                font.family: root.fontFamily
+                                font.pixelSize: root.fontSize - 1
                                 Layout.alignment: Qt.AlignVCenter
                                 MouseArea {
                                     anchors.fill: parent
@@ -942,8 +1032,8 @@ Item {
                             Text {
                                 text: root.pendingSnippetContent ? "Naming: " + (root.pendingSnippetContent.content || "").substring(0, 40) : "Save a clip as snippet first (\uf0c7 icon in History)"
                                 color: root.pendingSnippetContent ? Theme.text : Theme.border
-                                font.family: "JetBrainsMono Nerd Font"
-                                font.pixelSize: 12
+                                font.family: root.fontFamily
+                                font.pixelSize: root.fontSize - 2
                                 wrapMode: Text.Wrap
                                 Layout.fillWidth: true
                             }
@@ -962,13 +1052,14 @@ Item {
                                     border.color: newSnippetNameInput.activeFocus ? Theme.focusBorder : Theme.surfaceAlt
                                     TextInput {
                                         id: newSnippetNameInput
+                                        activeFocusOnTab: true
                                         anchors.fill: parent
                                         anchors.leftMargin: 8
                                         anchors.rightMargin: 8
                                         verticalAlignment: TextInput.AlignVCenter
                                         color: Theme.text
-                                        font.family: "JetBrainsMono Nerd Font"
-                                        font.pixelSize: 13
+                                        font.family: root.fontFamily
+                                        font.pixelSize: root.fontSize - 1
                                         Keys.onReturnPressed: addSnippetBtn.trigger()
                                     }
                                 }
@@ -990,8 +1081,8 @@ Item {
                                         anchors.centerIn: parent
                                         text: "Add"
                                         color: Theme.background
-                                        font.family: "JetBrainsMono Nerd Font"
-                                        font.pixelSize: 12
+                                        font.family: root.fontFamily
+                                        font.pixelSize: root.fontSize - 2
                                         font.bold: true
                                     }
                                     MouseArea {
@@ -999,12 +1090,18 @@ Item {
                                         cursorShape: Qt.PointingHandCursor
                                         onClicked: addSnippetBtn.trigger()
                                     }
+                                    FocusRing {
+                                        onActivated: addSnippetBtn.trigger()
+                                    }
                                 }
                             }
                         }
                     }
 
-                    ListView {
+                    NavList {
+                        id: snippetList
+                        onActivated: i => root.pasteSnippet(model[i])
+                        onSecondary: i => root.removeSnippet(model[i])
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         clip: true
@@ -1018,8 +1115,8 @@ Item {
                             anchors.centerIn: parent
                             text: "No snippets saved yet"
                             color: Theme.textAlt
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 13
+                            font.family: root.fontFamily
+                            font.pixelSize: root.fontSize - 1
                         }
 
                         delegate: Rectangle {
@@ -1030,7 +1127,7 @@ Item {
                             radius: 10
                             color: Theme.surface
                             border.width: 1
-                            border.color: Theme.surfaceAlt
+                            border.color: ListView.isCurrentItem && ListView.view.activeFocus ? Theme.focusBorder : Theme.surfaceAlt
 
                             MouseArea {
                                 anchors.fill: parent
@@ -1050,8 +1147,8 @@ Item {
                                     Text {
                                         text: snippetDelegate.modelData.name
                                         color: Theme.accent
-                                        font.family: "JetBrainsMono Nerd Font"
-                                        font.pixelSize: 13
+                                        font.family: root.fontFamily
+                                        font.pixelSize: root.fontSize - 1
                                         font.bold: true
                                         elide: Text.ElideRight
                                         Layout.fillWidth: true
@@ -1059,8 +1156,8 @@ Item {
                                     Text {
                                         text: (snippetDelegate.modelData.content || "").substring(0, 50)
                                         color: Theme.textAlt
-                                        font.family: "JetBrainsMono Nerd Font"
-                                        font.pixelSize: 11
+                                        font.family: root.fontFamily
+                                        font.pixelSize: root.fontSize - 3
                                         elide: Text.ElideRight
                                         Layout.fillWidth: true
                                     }
@@ -1069,8 +1166,8 @@ Item {
                                 Text {
                                     text: "✕"
                                     color: Theme.danger
-                                    font.family: "JetBrainsMono Nerd Font"
-                                    font.pixelSize: 13
+                                    font.family: root.fontFamily
+                                    font.pixelSize: root.fontSize - 1
                                     Layout.alignment: Qt.AlignVCenter
                                     MouseArea {
                                         anchors.fill: parent
@@ -1094,7 +1191,14 @@ Item {
     PanelWindow {
         id: previewWindow
         screen: PrimaryScreen.screen
-        visible: root.previewImagePath !== "" || root.previewHtmlContent !== ""
+        visible: (root.previewImagePath !== "" || root.previewHtmlContent !== "") && !gate.blocking
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+        onVisibleChanged: if (visible)
+            previewEsc.forceActiveFocus()
+        Item {
+            id: previewEsc
+            Keys.onEscapePressed: previewWindow.close()
+        }
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
@@ -1140,8 +1244,8 @@ Item {
                     Text {
                         text: root.previewImagePath !== "" ? "Image Preview" : "Rich Text Preview"
                         color: Theme.text
-                        font.family: "JetBrainsMono Nerd Font"
-                        font.pixelSize: 15
+                        font.family: root.fontFamily
+                        font.pixelSize: root.fontSize + 1
                         font.bold: true
                         Layout.fillWidth: true
                     }
@@ -1154,13 +1258,16 @@ Item {
                             anchors.centerIn: parent
                             text: "✕"
                             color: Theme.danger
-                            font.pixelSize: 13
-                            font.family: "JetBrainsMono Nerd Font"
+                            font.pixelSize: root.fontSize - 1
+                            font.family: root.fontFamily
                         }
                         MouseArea {
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
                             onClicked: previewWindow.close()
+                        }
+                        FocusRing {
+                            onActivated: previewWindow.close()
                         }
                     }
                 }
@@ -1190,7 +1297,7 @@ Item {
                         wrapMode: Text.Wrap
                         color: Theme.text
                         font.family: root.fontFamily
-                        font.pixelSize: 14
+                        font.pixelSize: root.fontSize
                     }
                 }
             }

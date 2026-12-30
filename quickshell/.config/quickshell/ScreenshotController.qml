@@ -624,6 +624,14 @@ PanelWindow {
                                 root.unfreezeAndHide();
                             }
                         }
+                        FocusRing {
+                            onActivated: {
+                                copyTextProc.command = ["wl-copy", "--", ocrResultText.text];
+                                copyTextProc.running = false;
+                                copyTextProc.running = true;
+                                root.unfreezeAndHide();
+                            }
+                        }
                     }
 
                     Rectangle {
@@ -648,6 +656,9 @@ PanelWindow {
                             cursorShape: Qt.PointingHandCursor
                             onClicked: root.unfreezeAndHide()
                         }
+                        FocusRing {
+                            onActivated: root.unfreezeAndHide()
+                        }
                     }
                 }
             }
@@ -668,7 +679,7 @@ PanelWindow {
                     copyTextProc.running = true;
                     qrNotifyProc.command = ["notify-send", "QR Code Scanned", decoded + " copied to clipboard."];
                     qrNotifyProc.running = false;
-                    qrNotifyProc.running = true;
+                    qrNotifyProc.running = !PrivacyMode.active;
                 } else {
                     root.screenshotFailed("No QR code detected in selection");
                 }
@@ -993,7 +1004,10 @@ fi
     }
 
     // --- Background capture ---
-    function captureFullForBackground() {
+    property string _bgTarget: "/tmp/qs-bg.png"
+
+    function captureFullForBackground(path) {
+        root._bgTarget = path || "/tmp/qs-bg.png";
         bgMonitorInfoProc.running = false;
         bgMonitorInfoProc.running = true;
     }
@@ -1017,7 +1031,7 @@ fi
                     root.screenshotFailed("background: could not determine focused output");
                     return;
                 }
-                grimBgProc.command = ["grim", "-o", outputName, "/tmp/qs-bg.png"];
+                grimBgProc.command = ["grim", "-o", outputName, root._bgTarget];
                 grimBgProc.running = false;
                 grimBgProc.running = true;
             }
@@ -1034,7 +1048,7 @@ fi
         id: grimBgProc
         onExited: (code, status) => {
             if (code === 0)
-                root.backgroundCaptured("/tmp/qs-bg.png");
+                root.backgroundCaptured(grimBgProc.command[3]);
             else {
                 console.warn("[Screenshot] grim background capture failed (exit code " + code + ")");
                 root.screenshotFailed("grim background capture failed (exit " + code + ")");

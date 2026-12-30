@@ -36,6 +36,35 @@ Item {
     readonly property color cal6: Theme.cal6
     readonly property color cal14: Theme.cal14
     readonly property color cal10: Theme.cal10
+    readonly property color cal8: Theme.danger
+
+    property var audio: null           // AudioController, set by shell.qml
+    readonly property bool micMuted: !!audio && audio.micMuted
+
+    // ---- stream overlays (toggles persist for the session) ----
+    property bool overlayController: false
+    property bool overlayChat: false
+    property bool overlayAvatar: false
+    readonly property bool anyOverlay: overlayController || overlayChat || overlayAvatar
+    property var periscopeCommand: ["periscope"]
+    property bool includeMicInStream: true
+
+    onRecordingChanged: Osd.toggle("REC", recording ? "● REC" : "STOPPED", recording, recording ? Theme.danger : Theme.info)
+    onStreamingChanged: Osd.toggle("LIVE", streaming ? "● LIVE" : "ENDED", streaming, streaming ? Theme.danger : Theme.info)
+    onRecordingGifChanged: Osd.toggle("GIF", recordingGif ? "● REC" : "STOPPED", recordingGif, recordingGif ? Theme.danger : Theme.info)
+
+    // Called by the stop* functions only. An unexpected exit deliberately
+    // leaves Privacy Mode on: you may still believe you're live.
+    function _releasePrivacy() {
+        if (!recording && !streaming && !recordingGif)
+            PrivacyMode.capture(false);
+    }
+
+    function closeOverlays() {
+        monitorPicker.dismiss();
+        actionPicker.dismiss();
+        overlayMenu.dismiss();
+    }
 
     readonly property int fpsRecord: 60
     readonly property int fpsStream: 30
@@ -54,7 +83,7 @@ Item {
     Component.onCompleted: {
         nvidiaCheckProc.running = true;
 
-        depCheckProc.command = ["sh", "-c", "for c in wf-recorder notify-send pactl hyprctl slurp; do command -v \"$c\" >/dev/null || echo \"$c\"; done"];
+        depCheckProc.command = ["sh", "-c", "for c in wf-recorder ffmpeg parec notify-send pactl hyprctl slurp; do command -v \"$c\" >/dev/null || echo \"$c\"; done"];
         depCheckProc.running = true;
     }
 
@@ -155,7 +184,8 @@ Item {
                     root._pendingAction = null;
                     return;
                 }
-                if (!monitors || monitors.length === 0) {
+                monitors = (monitors || []).filter(m => m.name !== "OVERLAY");
+                if (monitors.length === 0) {
                     root.actionFailed("no displays found");
                     root._pendingAction = null;
                     return;
@@ -236,6 +266,7 @@ Item {
     }
 
     function startRecord(target, isArea) {
+        PrivacyMode.capture(true);
         root.withAudioSource(function (audioSource) {
             var encoderOptsStr = root.hasNvidia ? "-p preset=p4 -p tune=hq" : "-p preset=ultrafast";
             var script = ["now=$(date '+%a__%b%d__%H_%M_%S')", "mkdir -p \"$HOME/Videos\"", "outputfile=\"$HOME/Videos/recording_${now}.mkv\"",
@@ -281,6 +312,7 @@ Item {
         root.recordingOutput = "";
         root.recordingStopped();
         notifyProc.send("Recording", "Stopped");
+        _releasePrivacy();
     }
 
     // ------------------------------------------------------------
@@ -292,6 +324,7 @@ Item {
     }
 
     function startGif(target, isArea) {
+        PrivacyMode.capture(true);
         var script = ["now=$(date '+%a__%b%d__%H_%M_%S')", "mkdir -p \"$HOME/Videos\"", "outputfile=\"$HOME/Videos/recording_${now}.gif\"", "if [ \"$3\" = \"area\" ]; then args=(-g \"$1\"); else args=(-o \"$1\"); fi",
             // wf-recorder's -c gif uses ffmpeg's built-in GIF encoder. It's
             // not as good as a proper gifski pipeline, but needs nothing
@@ -330,66 +363,101 @@ Item {
         root.gifOutput = "";
         root.gifStopped();
         notifyProc.send("GIF Recording", "Stopped - converting may take a moment");
+        _releasePrivacy();
     }
 
     // ------------------------------------------------------------
     // Streaming
     // ------------------------------------------------------------
 
-    Process {
-        id: streamKeyProc
-        property var callback
-        stdout: StdioCollector {
-            onStreamFinished: {
-                if (streamKeyProc.callback)
-                    streamKeyProc.callback(text.trim());
-            }
-        }
+    // Start Stream -> overlay menu -> prepare (token, audio, geometry) -> script
+    function startStream(output) {
+        overlayMenu.open(output);
     }
 
-    function startStream(output) {
-        streamKeyProc.callback = function (key) {
-            if (key === "") {
-                root.actionFailed("TWITCH_TOKEN is not set");
-                notifyProc.send("Stream Error", "TWITCH_TOKEN is not set!");
-                return;
-            }
-            root.withAudioSource(function (audioSource) {
-                var encoderOptsStr = root.hasNvidia ? "-p preset=p4 -p tune=hq" : "-p preset=ultrafast";
-                var script = ["args=(-o \"$1\")", "if [ -n \"$2\" ]; then args+=(-a \"$2\"); fi", "args+=(-r \"$3\" -c \"$4\" -x yuv420p " + encoderOptsStr + " -p rc=cbr -p bitrate=4500K -m flv -f \"rtmp://" + root.streamServer + ".live-video.net/app/$5\")", "wf-recorder \"${args[@]}\" &", "echo $! > \"$6\"", "wait"].join("\n");
+    property string _streamTarget: ""
 
-                streamProc.command = ["bash", "-c", script, "stream", output, audioSource, String(root.fpsStream), root.videoCodec, key, root.streamPidFile];
+    function launchStream(output) {
+        PrivacyMode.capture(true);
+        root._streamTarget = output;
+        prepProc.command = ["bash", "-c", `
+            [ -n "$TWITCH_TOKEN" ] || { echo '{"error":"TWITCH_TOKEN is not set"}'; exit; }
+            if [ "$1" = 1 ] && ! hyprctl monitors -j | grep -q '"name": *"OVERLAY"'; then
+                hyprctl output create headless OVERLAY >/dev/null; sleep 1
+            fi
+            sink=$(pactl get-default-sink 2>/dev/null)
+            src=$(pactl get-default-source 2>/dev/null)
+            printf '{"sink":"%s","source":"%s","monitors":%s}' "\${sink:+$sink.monitor}" "$src" "$(hyprctl monitors -j)"
+        `, "prep", root.anyOverlay ? "1" : "0"];
+        prepProc.running = false;
+        prepProc.running = true;
+    }
+
+    function _streamFailed(reason) {
+        root.actionFailed(reason);
+        notifyProc.send("Stream Error", reason);
+        Osd.toggle("LIVE", "FAILED", true, Theme.danger, 4000);
+    }
+
+    Process {
+        id: prepProc
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let info;
+                try {
+                    info = JSON.parse(text);
+                } catch (e) {
+                    root._streamFailed("could not prepare the stream");
+                    return;
+                }
+                if (info.error) {
+                    root._streamFailed(info.error);
+                    return;
+                }
+                const m = info.monitors.find(x => x.name === root._streamTarget);
+                if (!m || (root.anyOverlay && !info.monitors.some(x => x.name === "OVERLAY"))) {
+                    root._streamFailed("monitor not found");
+                    return;
+                }
+                const turned = m.transform % 2 === 1;
+                streamProc.environment = {
+                    "FPS": String(root.fpsStream),
+                    "CODEC": root.videoCodec,
+                    "INGEST_URL": "rtmp://" + root.streamServer + ".live-video.net/app"
+                };
+                streamProc.command = ["bash", Quickshell.shellPath("scripts/qs-stream.sh"), m.name, String(turned ? m.height : m.width), String(turned ? m.width : m.height), root.anyOverlay ? "1" : "0", info.sink, root.includeMicInStream ? info.source : "", root.streamPidFile];
                 streamProc.running = false;
                 streamProc.running = true;
 
                 root.streaming = true;
-                root.streamingOutput = output;
-                root.streamingStarted(output);
-                notifyProc.send("Stream", "Started on " + output);
-            });
-        };
-        streamKeyProc.command = ["sh", "-c", "printf '%s' \"$TWITCH_TOKEN\""];
-        streamKeyProc.running = false;
-        streamKeyProc.running = true;
+                root.streamingOutput = m.name;
+                root.streamingStarted(m.name);
+                notifyProc.send("Stream", "Started on " + m.name);
+            }
+        }
     }
 
     Process {
         id: streamProc
+        stderr: SplitParser {
+            // The script never prints the key.
+            onRead: line => console.warn("[stream]", line)
+        }
         onExited: (code, status) => {
-            // Mirrors recordProc's handling: if we're still marked as
-            // streaming when the process exits, it dropped on its own
-            // (network failure, RTMP rejection, etc.) rather than via
-            // stopStream(), and the user deserves to know their stream
-            // isn't actually live anymore instead of finding out later.
             if (root.streaming) {
-                console.warn("[ScreenRecorder] stream exited unexpectedly, code:", code);
                 root.streaming = false;
                 root.streamingOutput = "";
                 root.streamingStopped();
-                root.actionFailed("stream stopped unexpectedly (exit code " + code + ")");
-                notifyProc.send("Stream Error", "Stream exited unexpectedly (code " + code + ").");
+                root._streamFailed("stream stopped unexpectedly (exit code " + code + ")");
             }
         }
+    }
+
+    // Periscope is an ordinary window; a Hyprland rule sends it to OVERLAY.
+    // An instance you opened yourself is left alone.
+    Process {
+        running: root.streaming && root.overlayController
+        command: ["sh", "-c", 'pgrep -x "$0" >/dev/null || exec "$0" "$@"'].concat(root.periscopeCommand)
     }
 
     function stopStream() {
@@ -399,6 +467,151 @@ Item {
         root.streamingOutput = "";
         root.streamingStopped();
         notifyProc.send("Stream", "Stopped");
+        _releasePrivacy();
+    }
+
+    // ------------------------------------------------------------
+    // Pre-stream overlay menu
+    // ------------------------------------------------------------
+
+    component MenuButton: Rectangle {
+        id: mb
+        property string label
+        property color fill: Theme.buttonBg
+        property color ink: Theme.text
+        signal triggered
+        Layout.fillWidth: true
+        Layout.preferredHeight: 36
+        radius: 10
+        color: fill
+        border.width: 1
+        border.color: Theme.border
+        function grab() {
+            ring.forceActiveFocus();
+        }
+        Text {
+            anchors.centerIn: parent
+            text: mb.label
+            color: mb.ink
+            font.family: Theme.fontFamily
+            font.pixelSize: Theme.fontSize
+        }
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: mb.triggered()
+        }
+        FocusRing {
+            id: ring
+            onActivated: mb.triggered()
+        }
+    }
+
+    PanelWindow {
+        id: overlayMenu
+        screen: PrimaryScreen.screen
+        visible: false
+        color: "transparent"
+        exclusionMode: ExclusionMode.Normal
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+        anchors {
+            top: true
+            bottom: true
+            left: true
+            right: true
+        }
+
+        property string output: ""
+
+        function open(out) {
+            output = out;
+            visible = true;
+            menuFocus.restart();
+        }
+        function dismiss() {
+            visible = false;
+        }
+        Timer {
+            id: menuFocus
+            interval: 50
+            onTriggered: startBtn.grab()
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            onClicked: overlayMenu.dismiss()
+        }
+
+        Rectangle {
+            width: 360
+            height: menuColumn.implicitHeight + 32
+            anchors.centerIn: parent
+            radius: 16
+            color: Theme.background
+            border.width: 2
+            border.color: Theme.border
+            Keys.onEscapePressed: overlayMenu.dismiss()
+
+            MouseArea {
+                anchors.fill: parent
+            }
+
+            ColumnLayout {
+                id: menuColumn
+                anchors {
+                    left: parent.left
+                    right: parent.right
+                    top: parent.top
+                    margins: 16
+                }
+                spacing: 10
+
+                Text {
+                    text: "Show overlays on stream?"
+                    color: Theme.text
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSize + 3
+                    font.bold: true
+                    Layout.alignment: Qt.AlignHCenter
+                }
+                MenuButton {
+                    label: (root.overlayController ? "[x]" : "[ ]") + "  Controller (Periscope)"
+                    onTriggered: root.overlayController = !root.overlayController
+                }
+                MenuButton {
+                    label: (root.overlayChat ? "[x]" : "[ ]") + "  Twitch Chat"
+                    onTriggered: root.overlayChat = !root.overlayChat
+                }
+                MenuButton {
+                    label: (root.overlayAvatar ? "[x]" : "[ ]") + "  PNGTuber Avatar"
+                    onTriggered: root.overlayAvatar = !root.overlayAvatar
+                }
+                MenuButton {
+                    label: root.micMuted ? "Mic: MUTED" : "Mic: live"
+                    ink: root.micMuted ? Theme.danger : Theme.success
+                    onTriggered: if (root.audio)
+                        root.audio.micToggle()
+                }
+                RowLayout {
+                    spacing: 10
+                    MenuButton {
+                        label: "Cancel"
+                        onTriggered: overlayMenu.dismiss()
+                    }
+                    MenuButton {
+                        id: startBtn
+                        label: "Start Stream"
+                        fill: Theme.danger
+                        ink: Theme.background
+                        onTriggered: {
+                            overlayMenu.dismiss();
+                            root.launchStream(overlayMenu.output);
+                        }
+                    }
+                }
+            }
+        }
     }
 
     // ------------------------------------------------------------
@@ -430,6 +643,14 @@ Item {
 
         property var monitorNames: []
 
+        onVisibleChanged: if (visible)
+            monitorFocus.restart()
+        Timer {
+            id: monitorFocus
+            interval: 50
+            onTriggered: monitorCard.forceActiveFocus()
+        }
+
         function open(monitors) {
             monitorPicker.monitorNames = monitors.map(function (m) {
                 return m.name;
@@ -454,6 +675,9 @@ Item {
         }
 
         Rectangle {
+            id: monitorCard
+            activeFocusOnTab: true
+            Keys.onEscapePressed: monitorPicker.dismiss()
             width: 320
             height: Math.min(420, 130 + monitorPicker.monitorNames.length * 46)
             anchors.centerIn: parent
@@ -506,6 +730,9 @@ Item {
                             onExited: parent.border.color = root.cal3
                             onClicked: monitorPicker.pick(modelData)
                         }
+                        FocusRing {
+                            onActivated: monitorPicker.pick(modelData)
+                        }
                     }
                 }
 
@@ -531,6 +758,9 @@ Item {
                         cursorShape: Qt.PointingHandCursor
                         hoverEnabled: true
                         onClicked: monitorPicker.dismiss()
+                    }
+                    FocusRing {
+                        onActivated: monitorPicker.dismiss()
                     }
                 }
             }
@@ -558,6 +788,7 @@ Item {
 
         function open() {
             actionPicker.visible = true;
+            pickerFocus.restart();
         }
 
         function dismiss() {
@@ -565,6 +796,12 @@ Item {
         }
 
         // Applies to Record and GIF. Streaming stays full-output only.
+        Timer {
+            id: pickerFocus
+            interval: 50
+            onTriggered: pickerCard.forceActiveFocus()
+        }
+
         property bool useArea: false
 
         MouseArea {
@@ -574,8 +811,11 @@ Item {
         }
 
         Rectangle {
+            id: pickerCard
+            activeFocusOnTab: true
+            Keys.onEscapePressed: actionPicker.dismiss()
             width: 320
-            height: 300
+            height: 344
             anchors.centerIn: parent
             radius: 16
             color: root.cal0
@@ -628,6 +868,9 @@ Item {
                             parent.border.color = root.cal3;
                         }
                     }
+                    FocusRing {
+                        onActivated: actionPicker.useArea = !actionPicker.useArea
+                    }
                 }
 
                 RowLayout {
@@ -641,6 +884,18 @@ Item {
                         color: root.cal2
                         border.width: 1
                         border.color: root.cal3
+
+                        // red = privacy on, hollow ring = mic muted
+                        Rectangle {
+                            width: 10
+                            height: 10
+                            radius: 5
+                            x: 10
+                            anchors.verticalCenter: parent.verticalCenter
+                            color: root.micMuted ? "transparent" : (PrivacyMode.active ? Theme.danger : Theme.success)
+                            border.width: 2
+                            border.color: PrivacyMode.active ? Theme.danger : Theme.success
+                        }
 
                         Text {
                             anchors.centerIn: parent
@@ -667,6 +922,13 @@ Item {
                             onExited: {
                                 parent.color = Theme.buttonBg;
                                 parent.border.color = root.cal3;
+                            }
+                        }
+                        FocusRing {
+                            onActivated: {
+                                var useArea = actionPicker.useArea;
+                                actionPicker.dismiss();
+                                root.toggleRecord(useArea);
                             }
                         }
                     }
@@ -703,6 +965,12 @@ Item {
                             onExited: {
                                 parent.color = Theme.buttonBg;
                                 parent.border.color = root.cal3;
+                            }
+                        }
+                        FocusRing {
+                            onActivated: {
+                                actionPicker.dismiss();
+                                root.toggleStream();
                             }
                         }
                     }
@@ -742,6 +1010,28 @@ Item {
                             parent.color = Theme.buttonBg;
                             parent.border.color = root.cal3;
                         }
+                    }
+                    FocusRing {
+                        onActivated: {
+                            var useArea = actionPicker.useArea;
+                            actionPicker.dismiss();
+                            root.toggleGif(useArea);
+                        }
+                    }
+                }
+
+                RowLayout {
+                    spacing: 12
+                    MenuButton {
+                        label: root.micMuted ? "Mic: muted" : "Mic: live"
+                        ink: root.micMuted ? Theme.danger : Theme.text
+                        onTriggered: if (root.audio)
+                            root.audio.micToggle()
+                    }
+                    MenuButton {
+                        label: PrivacyMode.active ? "● Privacy: on" : "○ Privacy: off"
+                        ink: PrivacyMode.active ? Theme.danger : Theme.text
+                        onTriggered: PrivacyMode.toggle()
                     }
                 }
 
@@ -793,6 +1083,9 @@ Item {
                             parent.color = Theme.buttonBg;
                             parent.border.color = Theme.border;
                         }
+                    }
+                    FocusRing {
+                        onActivated: actionPicker.dismiss()
                     }
                 }
             }
