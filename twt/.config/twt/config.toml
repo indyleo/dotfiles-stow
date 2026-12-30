@@ -2,7 +2,7 @@
 username = "TWT_USER"
 channel = "TWT_USER"
 server = "wss://eventsub.wss.twitch.tv/ws"
-token = "TWT_TOKEN"
+token = "$TWT_TOKEN"
 keepalive_timeout_seconds = 30
 bypass_invalid_websocket_server = false
 
