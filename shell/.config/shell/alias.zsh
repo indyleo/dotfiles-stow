@@ -138,11 +138,8 @@ if command -v pacseek >/dev/null 2>&1; then
 fi
 
 # Random Aliases
-alias fusee="sudo fusee-nano ~/Bin/hekate_ctcaer_*.bin"
-alias ns="java -jar ~/Code/ns-usbloader-*.jar"
 alias clox="tty-clock -tcxBbC 4"
 alias matrix="cmatrix -abC cyan"
-alias fclaude='ANTHROPIC_AUTH_TOKEN="freecc" ANTHROPIC_BASE_URL="http://localhost:8082" claude'
 
 # For Vim Users
 # vim:ft=sh
