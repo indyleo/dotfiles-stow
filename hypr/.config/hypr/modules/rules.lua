@@ -164,7 +164,7 @@ place("org.prismlauncher.PrismLauncher", "^org.prismlauncher.PrismLauncher$", 11
 place("heroic", "^heroic$", 11, MON_MAIN)
 
 -- Eden -> Workspace 11, main monitor
-place("eden", "^heroic$", 11, MON_MAIN)
+place("eden", "^eden$", 11, MON_MAIN)
 
 -- LibreWolf -> Workspace 6, main monitor
 place("librewolf-workspace", "^librewolf$", 7, MON_MAIN)
