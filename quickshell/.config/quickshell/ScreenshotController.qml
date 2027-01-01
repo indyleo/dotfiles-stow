@@ -14,7 +14,10 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "qs-screenshot"
     WlrLayershell.keyboardFocus: (root.visible && !root.capturing) ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-    screen: PrimaryScreen.screen
+    FollowFocus {
+        window: root
+        hold: root.freezePending
+    }
     anchors {
         top: true
         bottom: true

@@ -109,7 +109,9 @@ Item {
 
     PanelWindow {
         id: weatherWindow
-        screen: PrimaryScreen.screen
+        FollowFocus {
+            window: weatherWindow
+        }
         visible: root.active
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore

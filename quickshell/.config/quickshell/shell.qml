@@ -2332,7 +2332,9 @@ ShellRoot {
     // OSD popup
     PanelWindow {
         id: osdWindow
-        screen: PrimaryScreen.screen
+        FollowFocus {
+            window: osdWindow
+        }
         visible: root.osdVisible
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
@@ -2418,7 +2420,9 @@ ShellRoot {
     // Media OSD popup
     PanelWindow {
         id: mosdWindow
-        screen: PrimaryScreen.screen
+        FollowFocus {
+            window: mosdWindow
+        }
         visible: root.mosdVisible
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
@@ -2748,7 +2752,9 @@ ShellRoot {
     PanelWindow {
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
         id: notifCenterWindow
-        screen: PrimaryScreen.screen
+        FollowFocus {
+            window: notifCenterWindow
+        }
         visible: root.notifCenterVisible
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
@@ -3252,7 +3258,9 @@ ShellRoot {
     // Power menu overlay (single primary monitor, blurred background)
     PanelWindow {
         id: powerMenuWindow
-        screen: PrimaryScreen.screen
+        FollowFocus {
+            window: powerMenuWindow
+        }
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
         visible: root.powerMenuVisible
         color: "transparent"

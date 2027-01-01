@@ -656,7 +656,9 @@ Item {
 
     PanelWindow {
         id: wifiWindow
-        screen: PrimaryScreen.screen
+        FollowFocus {
+            window: wifiWindow
+        }
         visible: root.active
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore

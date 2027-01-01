@@ -505,7 +505,9 @@ os.unlink(path)
 
     PanelWindow {
         id: calendarWindow
-        screen: PrimaryScreen.screen
+        FollowFocus {
+            window: calendarWindow
+        }
         visible: root.active
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore

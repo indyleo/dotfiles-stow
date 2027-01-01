@@ -1,11 +1,11 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 
 // Single source of truth for "which screen is the primary one".
-// Every picker / OSD / popup uses `PrimaryScreen.screen` instead of
-// hardcoding `Quickshell.screens[0]`, and the bar's `isPrimary` check
-// uses `PrimaryScreen.isPrimary(modelData)` too.
+// The bar and notification toasts use `screen` / `isPrimary()`. Menus,
+// pickers and OSDs follow `focused` through FollowFocus.qml.
 //
 // To re-target everything at once, change `preferredName`:
 //   ""            -> fall back to Quickshell.screens[0] (default)
@@ -34,6 +34,18 @@ QtObject {
         }
 
         return screens[0];
+    }
+
+    // Where menus and pickers open: the focused Hyprland monitor, or the
+    // primary screen if that's unknown (or is the OVERLAY stream output).
+    readonly property var focused: {
+        var mon = Hyprland.focusedMonitor;
+        if (mon && mon.name !== "OVERLAY") {
+            var match = Quickshell.screens.find(s => s.name === mon.name);
+            if (match)
+                return match;
+        }
+        return screen;
     }
 
     function isPrimary(s) {

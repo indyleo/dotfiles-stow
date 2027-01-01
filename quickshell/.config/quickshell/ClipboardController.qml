@@ -505,7 +505,9 @@ Item {
 
     PanelWindow {
         id: clipboardWindow
-        screen: PrimaryScreen.screen
+        FollowFocus {
+            window: clipboardWindow
+        }
         visible: root.active
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
@@ -1190,7 +1192,9 @@ Item {
 
     PanelWindow {
         id: previewWindow
-        screen: PrimaryScreen.screen
+        FollowFocus {
+            window: previewWindow
+        }
         visible: (root.previewImagePath !== "" || root.previewHtmlContent !== "") && !gate.blocking
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
         onVisibleChanged: if (visible)

@@ -509,7 +509,9 @@ Item {
 
     PanelWindow {
         id: overlayMenu
-        screen: PrimaryScreen.screen
+        FollowFocus {
+            window: overlayMenu
+        }
         visible: false
         color: "transparent"
         exclusionMode: ExclusionMode.Normal
@@ -628,7 +630,9 @@ Item {
 
     PanelWindow {
         id: monitorPicker
-        screen: PrimaryScreen.screen
+        FollowFocus {
+            window: monitorPicker
+        }
         visible: false
         color: "transparent"
         exclusionMode: ExclusionMode.Normal
@@ -773,7 +777,9 @@ Item {
 
     PanelWindow {
         id: actionPicker
-        screen: PrimaryScreen.screen
+        FollowFocus {
+            window: actionPicker
+        }
         visible: false
         color: "transparent"
         exclusionMode: ExclusionMode.Normal

@@ -30,7 +30,9 @@ PanelWindow {
     property bool active: false
     visible: active
 
-    screen: PrimaryScreen.screen
+    FollowFocus {
+        window: root
+    }
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay

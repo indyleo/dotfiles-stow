@@ -13,7 +13,9 @@ PanelWindow {
     readonly property var modes: ["pictures", "videos", "wallpaper-engine", "life-wallpaper"]
 
     visible: active
-    screen: PrimaryScreen.screen
+    FollowFocus {
+        window: root
+    }
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay

@@ -46,7 +46,9 @@ PanelWindow {
             && (q === "" || e.name.toLowerCase().includes(q) || e.category.includes(q) || e.text.toLowerCase().includes(q)));
     }
 
-    screen: PrimaryScreen.screen
+    FollowFocus {
+        window: root
+    }
     color: "transparent"
     exclusionMode: ExclusionMode.Normal
     WlrLayershell.layer: WlrLayer.Overlay
