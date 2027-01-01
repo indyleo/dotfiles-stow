@@ -1,4 +1,6 @@
 [Added Associations]
+application/x-tkcl=tkmm-uri-handler.desktop;
+x-scheme-handler/tkmm=tkmm-uri-handler.desktop;
 audio/aac=vlc.desktop;
 audio/mp4=vlc.desktop;
 audio/mpeg=vlc.desktop;
@@ -24,6 +26,8 @@ application/pdf=org.pwmt.zathura-pdf-poppler.desktop;
 application/zip=xarchiver.desktop;
 
 [Default Applications]
+application/x-tkcl=tkmm-uri-handler.desktop
+x-scheme-handler/tkmm=tkmm-uri-handler.desktop
 audio/aac=vlc.desktop;
 audio/mp4=vlc.desktop;
 audio/mpeg=vlc.desktop;
