@@ -6,8 +6,8 @@
   "deadzone": 0.08,
   "swapXY": false,
   "row": { "bottom": 24, "gap": 24, "avatarRight": 344 },
-  "controller": { "enabled": true, "scale": 1.0 },
-  "numpad":     { "enabled": false, "scale": 1.0 },
-  "keyboard":   { "enabled": true, "scale": 1.0 },
-  "mouse":      { "enabled": true, "scale": 1.0 }
+  "controller": { "enabled": true, "scale": 0.5 },
+  "numpad": { "enabled": false, "scale": 0.5 },
+  "keyboard": { "enabled": true, "scale": 0.5 },
+  "mouse": { "enabled": true, "scale": 0.5 }
 }
