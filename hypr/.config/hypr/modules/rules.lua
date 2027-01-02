@@ -169,8 +169,11 @@ place("eden", "^eden$", 11, MON_MAIN)
 -- Tkmm -> Workspace 11, main monitor
 place("Tkmm", "^Tkmm$", 11, MON_MAIN)
 
--- LibreWolf -> Workspace 6, main monitor
+-- LibreWolf -> Workspace 7, main monitor
 place("librewolf-workspace", "^librewolf$", 7, MON_MAIN)
+
+-- Obs Studios -> Workspace 12, main monitor
+place("com.obsproject.Studio", "^com.obsproject.Studio$", 12, MON_MAIN)
 
 -- ========================= LAYER RULES ============================== --
 
