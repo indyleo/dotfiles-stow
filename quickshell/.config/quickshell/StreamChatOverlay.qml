@@ -21,16 +21,15 @@ PanelWindow {
     WlrLayershell.namespace: "qs-stream"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     anchors {
-        right: true
+        left: true
         top: true
-        bottom: true
     }
     margins {
-        right: 24
+        left: 24
         top: 24
-        bottom: 24
     }
     implicitWidth: 460
+    implicitHeight: 660
 
     ListModel {
         id: messages

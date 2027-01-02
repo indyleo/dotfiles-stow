@@ -43,9 +43,11 @@ Item {
 
     // ---- stream overlays (toggles persist for the session) ----
     property bool overlayController: false
+    property bool overlayKeyboard: false
+    property bool overlayMouse: false
     property bool overlayChat: false
     property bool overlayAvatar: false
-    readonly property bool anyOverlay: overlayController || overlayChat || overlayAvatar
+    readonly property bool anyOverlay: overlayController || overlayKeyboard || overlayMouse || overlayChat || overlayAvatar
     property var periscopeCommand: ["periscope"]
     property bool includeMicInStream: true
 
@@ -423,7 +425,8 @@ Item {
                 streamProc.environment = {
                     "FPS": String(root.fpsStream),
                     "CODEC": root.videoCodec,
-                    "INGEST_URL": "rtmp://" + root.streamServer + ".live-video.net/app"
+                    // QS_INGEST_URL sends a test stream to a file instead of Twitch.
+                    "INGEST_URL": Quickshell.env("QS_INGEST_URL") || "rtmp://" + root.streamServer + ".live-video.net/app"
                 };
                 streamProc.command = ["bash", Quickshell.shellPath("scripts/qs-stream.sh"), m.name, String(turned ? m.height : m.width), String(turned ? m.width : m.height), root.anyOverlay ? "1" : "0", info.sink, root.includeMicInStream ? info.source : "", root.streamPidFile];
                 streamProc.running = false;
@@ -456,7 +459,7 @@ Item {
     // Periscope is an ordinary window; a Hyprland rule sends it to OVERLAY.
     // An instance you opened yourself is left alone.
     Process {
-        running: root.streaming && root.overlayController
+        running: root.streaming && root.overlayController && InputState.controllerSource === "periscope"
         command: ["sh", "-c", 'pgrep -x "$0" >/dev/null || exec "$0" "$@"'].concat(root.periscopeCommand)
     }
 
@@ -578,8 +581,16 @@ Item {
                     Layout.alignment: Qt.AlignHCenter
                 }
                 MenuButton {
-                    label: (root.overlayController ? "[x]" : "[ ]") + "  Controller (Periscope)"
+                    label: (root.overlayController ? "[x]" : "[ ]") + (InputState.controllerSource === "periscope" ? "  Controller (Periscope)" : "  Controller")
                     onTriggered: root.overlayController = !root.overlayController
+                }
+                MenuButton {
+                    label: (root.overlayKeyboard ? "[x]" : "[ ]") + "  Keyboard"
+                    onTriggered: root.overlayKeyboard = !root.overlayKeyboard
+                }
+                MenuButton {
+                    label: (root.overlayMouse ? "[x]" : "[ ]") + "  Mouse"
+                    onTriggered: root.overlayMouse = !root.overlayMouse
                 }
                 MenuButton {
                     label: (root.overlayChat ? "[x]" : "[ ]") + "  Twitch Chat"

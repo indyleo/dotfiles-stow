@@ -193,6 +193,66 @@ ShellRoot {
         micMuted: audio.micMuted
     }
 
+    // ---- input overlay ----
+    Binding {
+        target: InputState
+        property: "stream"
+        value: ({
+                controller: screenRecorder.streaming && screenRecorder.overlayController,
+                keyboard: screenRecorder.streaming && screenRecorder.overlayKeyboard,
+                mouse: screenRecorder.streaming && screenRecorder.overlayMouse
+            })
+    }
+    // Pre-stretch when the captured monitor's shape differs from OVERLAY's.
+    readonly property real inputXFix: {
+        const o = Quickshell.screens.find(s => s.name === "OVERLAY");
+        const c = Quickshell.screens.find(s => s.name === screenRecorder.streamingOutput);
+        return o && c ? (o.width * c.height) / (o.height * c.width) : 1;
+    }
+    ControllerOverlay {
+        xFix: root.inputXFix
+    }
+    KeyboardOverlay {
+        xFix: root.inputXFix
+    }
+    MouseOverlay {
+        xFix: root.inputXFix
+    }
+    Process {
+        id: createOverlay
+        command: ["hyprctl", "output", "create", "headless", "OVERLAY"]
+    }
+    IpcHandler {
+        target: "inputoverlay"
+        // element: all | controller | keyboard | mouse. monitor: OVERLAY or a real output.
+        function preview(element: string, monitor: string): void {
+            if (monitor === "OVERLAY" && !Quickshell.screens.some(s => s.name === "OVERLAY"))
+                createOverlay.running = true;
+            const p = Object.assign({}, InputState.preview);
+            for (const n of ["controller", "keyboard", "mouse"])
+                if (element === "all" || element === n)
+                    p[n] = monitor;
+            InputState.preview = p;
+            InputState.hidden = false;
+        }
+        function stop(): void {
+            InputState.preview = ({
+                    controller: "",
+                    keyboard: "",
+                    mouse: ""
+                });
+        }
+        function hide(): void {
+            InputState.hidden = true;
+        }
+        function show(): void {
+            InputState.hidden = false;
+        }
+        function toggleHide(): void {
+            InputState.hidden = !InputState.hidden;
+        }
+    }
+
     // ---- OSD sources ----
     Connections {
         target: Osd

@@ -138,6 +138,10 @@ hl.bind(mainMod .. " + ALT + O", hl.dsp.exec_cmd("qs ipc call screenshot ocr"))
 hl.bind(mainMod .. " + SHIFT + W", hl.dsp.exec_cmd("qs ipc call wallpaper random"))
 hl.bind(mainMod .. " + ALT + W", hl.dsp.exec_cmd("qs ipc call wallpaper picker"))
 
+-- Input overlay
+hl.bind(mainMod .. " + SHIFT + I", hl.dsp.exec_cmd("qs ipc call inputoverlay toggleHide"), { locked = true })
+hl.bind(mainMod .. " + CTRL + I", hl.dsp.exec_cmd("qs ipc call numpad toggle"))
+
 -- Privacy
 hl.bind(mainMod .. " + SHIFT + X", hl.dsp.exec_cmd("qs ipc call privacy toggle"))
 
